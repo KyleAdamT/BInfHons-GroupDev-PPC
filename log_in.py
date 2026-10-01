@@ -14,12 +14,33 @@ if "logged_in" not in st.session_state:
 if "user_info" not in st.session_state:
     st.session_state.user_info = None
 
-#radio selector for login or sign up
+
 
 if not st.session_state.logged_in:
+    #custom css to center the login form and limit its width
+    st.markdown(
+        """
+        <style>
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="collapsedControl"] {
+            display: none;
+        }
+
+        [data-testid="stMainBlockContainer"] {
+            max-width: 42rem;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     st.title("PPC Sign-In")
     st.info("Welcome to the PPC Sign-In page. Please enter your credentials below.", icon="ℹ️")
 
+    #radio selector for login or sign up
     login_mode = st.radio("Choose Action:", ["Login", "Sign Up"], horizontal=True)
 
     if login_mode == "Sign Up":
