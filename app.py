@@ -42,6 +42,11 @@ if st.session_state.get("logged_in", False):
                 align-items: center;
                 justify-content: center;
                 position: relative;
+                transition: transform 0.3s ease
+            }
+
+            .st-key-account_menu button:hover {
+                transform: scale(1.1);
             }
 
             .st-key-account_menu button [data-testid="stIconMaterial"]:first-of-type {
