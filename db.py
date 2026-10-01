@@ -27,3 +27,8 @@ PPC_VENDOR_TYPES = execute_query(
     connection.table("vendor_type").select("*"),
     ttl="5m",
 )
+
+PPC_USERS = execute_query(
+    connection.table("users").select("*"),
+    ttl="5m",
+)
