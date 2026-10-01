@@ -14,8 +14,6 @@ if "logged_in" not in st.session_state:
 if "user_info" not in st.session_state:
     st.session_state.user_info = None
 
-
-
 #radio selector for login or sign up
 
 if not st.session_state.logged_in:
@@ -31,10 +29,14 @@ if not st.session_state.logged_in:
         with col2:
             last_name = st.text_input("Last Name:")
         username = st.text_input("Create Username:")
-        phone = st.text_input("Enter Phone Number:")
+        phone = st.text_input("Phone Number:")
         
     email = st.text_input("Email:")
-    password = st.text_input("Password:", type="password")
+    if login_mode == "Sign Up":
+        password = st.text_input("Password:", type="password", key="signup_password")
+        password_repeat = st.text_input("Repeat Password:", type="password", key="signup_password_repeat")
+    else:
+        password = st.text_input("Password:", type="password")
 
     #login button and logic for login
     #references supabase auth to verify user credentials and retrieve user profile from the database
@@ -47,12 +49,39 @@ if not st.session_state.logged_in:
                     st.session_state.logged_in = True
                     st.session_state.user_info = user_profile.data
                     st.success(f"Welcome back, {user_profile.data['first_name']}!")
-                    st.rerun()
+                    st.switch_page("home.py")
                 #exception handling for login failure    
                 except Exception as e:
                     st.error(f"Login failed: {e}")
             else:
                 st.warning("Please enter both email and password to log in.")
 
-    if login_mode == "Sign Up":
-        st.button("Sign Up", type="primary")
+    #sign up button and logic for sign up
+    #data inserted into connected supabase database
+    #TODO: strengthen password requirements and validation (ex. minimum length, special characters, etc.)
+    #TODO: handle case where user attempts to sign up with an email that is already registered
+    elif login_mode == "Sign Up":
+        if st.button("Sign Up", type="primary"):
+            if password != password_repeat:
+                st.warning("Passwords must match exactly, including capitalization and spaces.")
+            elif first_name and last_name and username and phone and email and password and len(phone) == 10:
+                try:    
+                    #create new user in supabase auth
+                    session = supabase_auth.sign_up({"email": email, "password": password})
+                    #insert new user profile into users table in the supabase database
+                    conn.session_client().table("users").insert({
+                        "user_id": session.user.id,
+                        "first_name": first_name,
+                        "last_name": last_name,
+                        "username": username,
+                        "phone": phone,
+                        "email": email
+                    }).execute()
+                    st.success("Sign up successful! Please log in with your new credentials.")
+                except Exception as e:
+                    st.error(f"Sign up failed: {e}")
+            #TODO: display multiple warnings at once rather than first one that is encountered, and display them in a list format        
+            elif not (first_name and last_name and username and phone and email and password):
+                st.warning("Please fill in all fields.")
+            else:
+                st.warning("Please enter a valid 10-digit phone number.")
