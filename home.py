@@ -2,10 +2,68 @@ import base64
 from pathlib import Path
 import streamlit as st
 
-st.set_page_config(layout="wide")
+st.set_page_config(layout="wide") 
 
+#logo
 IMG_DIR = Path(__file__).parent / "images"
+LOGO_PATH = IMG_DIR / "logo.png"  
 
+st.logo(str(LOGO_PATH), size="large")
+
+st.markdown(
+    """
+    <style>
+    /* Taller header */
+    [data-testid="stHeader"] {
+        height: 5.5rem;
+    }
+
+    /* The logo itself */
+    [data-testid="stLogo"],
+    [data-testid="stHeaderLogo"] {
+        height: 4.5rem;
+        max-width: none;
+    }
+
+    /* Push page content down */
+    [data-testid="stMainBlockContainer"] {
+        padding-top: 7rem;
+    }
+        
+    /* Baby blue header */
+    [data-testid="stHeader"] {
+        background-color: #BFE3F5 !important;
+    }
+
+    /* Dark text/icons so they stay readable on the light background */
+    [data-testid="stHeader"] a,
+    [data-testid="stHeader"] button,
+    [data-testid="stHeader"] span,
+    [data-testid="stHeader"] p,
+    [data-testid="stHeader"] svg {
+        color: #1F2A44 !important;
+        fill: #1F2A44;
+    }
+
+        /* Nav tab size */
+    [data-testid="stHeader"] a,
+    [data-testid="stHeader"] a p,
+    [data-testid="stHeader"] a span {
+        font-size: 1.25rem !important;
+        font-weight: 600 !important;
+    }
+
+    /* subtle highlight for the active/hovered nav link */
+    [data-testid="stHeader"] a:hover,
+    [data-testid="stHeader"] button:hover {
+        background-color: rgba(255, 255, 255, 0.5) !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+#Image types
 MIME_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -26,6 +84,7 @@ def img_to_data_uri(stem: str) -> str:
     encoded = base64.b64encode(path.read_bytes()).decode()
     return f"data:{MIME_TYPES[path.suffix.lower()]};base64,{encoded}"
 
+#Cards
 def card_css(key: str, image_file: str) -> str:
     uri = img_to_data_uri(image_file)
     return f"""
@@ -53,12 +112,12 @@ def card_css(key: str, image_file: str) -> str:
     """
 
 def home():
-    st.title("Welcome to PPC")
+    st.title("Welcome to PPC Ltd.")
 
     cards = {
         "f1": "student_spending",
         "f2": "promo",
-        "f3": "calander",   # check the spelling matches your file
+        "f3": "calander", 
     }
 
     css = "".join(card_css(key, file) for key, file in cards.items())
@@ -84,7 +143,7 @@ def home():
         #if row2[1].button("Settings", key="settings", use_container_width=True):
             #st.switch_page("pages/settings.py")
 
-# ---------- Navigation ----------
+# Navigation
 pages = [
     st.Page(home, title="Home", icon=":material/home:", default=True),
     st.Page("pages/student_spending.py", title="Spending"),
@@ -93,5 +152,5 @@ pages = [
     #st.Page("pages/settings.py", title="Settings"),
 ]
 
-nav = st.navigation(pages, position="top")  # top bar like your wireframe
+nav = st.navigation(pages, position="top")  # top bar 
 nav.run()
