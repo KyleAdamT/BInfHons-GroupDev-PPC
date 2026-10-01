@@ -1,56 +1,88 @@
+import base64
+from pathlib import Path
 import streamlit as st
 
-# ---------- Pages ----------
+st.set_page_config(layout="wide")
+
+IMG_DIR = Path(__file__).parent / "images"
+
+MIME_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+@st.cache_data
+def img_to_data_uri(stem: str) -> str:
+    # Match by filename without extension, case-insensitive
+    matches = [
+        p for p in IMG_DIR.iterdir()
+        if p.stem.lower() == stem.lower() and p.suffix.lower() in MIME_TYPES
+    ]
+    if not matches:
+        raise FileNotFoundError(f"No image named '{stem}' in {IMG_DIR}")
+    path = matches[0]
+    encoded = base64.b64encode(path.read_bytes()).decode()
+    return f"data:{MIME_TYPES[path.suffix.lower()]};base64,{encoded}"
+
+def card_css(key: str, image_file: str) -> str:
+    uri = img_to_data_uri(image_file)
+    return f"""
+    .st-key-{key} button {{
+        height: 240px;
+        border: none;
+        border-radius: 8px;
+        background-image: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url("{uri}");
+        background-size: cover;
+        background-position: center;
+    }}
+    .st-key-{key} button:hover {{
+        background-image: linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), url("{uri}");
+    }}
+    .st-key-{key} button p {{
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: white;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.15;
+    }}
+    """
+
 def home():
     st.title("Welcome to PPC")
 
-    # Make the buttons big, block-like and grey, like the wireframe
-    st.markdown(
-        """
-        <style>
-        div.stButton > button {
-            height: 160px;
-            font-size: 1.4rem;
-            font-weight: 700;
-            background-color: #D9D9D9;
-            color: black;
-            border: none;
-            border-radius: 4px;
-        }
-        div.stButton > button:hover {
-            background-color: #BDBDBD;
-            color: black;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    cards = {
+        "f1": "student_spending",
+        "f2": "promo",
+        "f3": "calander",   # check the spelling matches your file
+    }
+
+    css = "".join(card_css(key, file) for key, file in cards.items())
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
     about_col, grid_col = st.columns([1, 3], gap="large")
 
-    # Left: About Us panel
     with about_col:
         with st.container(border=True, height=360):
             st.subheader("About Us")
             st.write("PPC Ltd. ...your company description here...")
 
-    # Right: 2x2 grid of feature blocks
     with grid_col:
         row1 = st.columns(2)
         row2 = st.columns(2)
 
         if row1[0].button("Student Spending", key="f1", use_container_width=True):
             st.switch_page("pages/student_spending.py")
-
         if row1[1].button("Promotion Analysis", key="f2", use_container_width=True):
             st.switch_page("pages/promo.py")
-
         if row2[0].button("Seasonal Demand", key="f3", use_container_width=True):
             st.switch_page("pages/ops_hrs.py")
-
         #if row2[1].button("Settings", key="settings", use_container_width=True):
             #st.switch_page("pages/settings.py")
-
 
 # ---------- Navigation ----------
 pages = [
