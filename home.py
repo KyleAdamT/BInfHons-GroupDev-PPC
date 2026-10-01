@@ -2,13 +2,7 @@ import base64
 from pathlib import Path
 import streamlit as st
 
-st.set_page_config(layout="wide") 
-
-#logo
 IMG_DIR = Path(__file__).parent / "images"
-LOGO_PATH = IMG_DIR / "logo.png"  
-
-st.logo(str(LOGO_PATH), size="large")
 
 st.markdown(
     """
@@ -143,14 +137,4 @@ def home():
         #if row2[1].button("Settings", key="settings", use_container_width=True):
             #st.switch_page("pages/settings.py")
 
-# Navigation
-pages = [
-    st.Page(home, title="Home", icon=":material/home:", default=True),
-    st.Page("pages/student_spending.py", title="Spending"),
-    st.Page("pages/promo.py", title="Promotions"),
-    st.Page("pages/ops_hrs.py", title="Demand"),
-    #st.Page("pages/settings.py", title="Settings"),
-]
-
-nav = st.navigation(pages, position="top")  # top bar 
-nav.run()
+home()
