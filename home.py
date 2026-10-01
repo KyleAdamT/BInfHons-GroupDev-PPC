@@ -1,4 +1,5 @@
 import base64
+import random
 from pathlib import Path
 import streamlit as st
 
@@ -83,21 +84,58 @@ def img_to_data_uri(stem: str) -> str:
     return f"data:{MIME_TYPES[path.suffix.lower()]};base64,{encoded}"
 
 #Cards
-def card_css(key: str, image_file: str) -> str:
+def card_css(key: str, image_file: str, tilt_degrees: int) -> str:
     uri = img_to_data_uri(image_file)
     return f"""
     .st-key-{key} button {{
         height: 240px;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
         border: none;
         border-radius: 8px;
         background-image: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url("{uri}");
         background-size: cover;
         background-position: center;
+        transform-origin: center;
+        transition: transform 220ms ease-out;
+    }}
+    .st-key-{key} button::after {{
+        content: "";
+        position: absolute;
+        top: -60%;
+        left: -55%;
+        width: 38%;
+        height: 220%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.42), transparent);
+        transform: translateX(-150%) rotate(22deg);
+        pointer-events: none;
+        z-index: 1;
     }}
     .st-key-{key} button:hover {{
         background-image: linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), url("{uri}");
     }}
+    .st-key-{key} button:hover,
+    .st-key-{key} button:focus-visible {{
+        z-index: 3;
+        animation: card-select-{key} 300ms ease-out 1 both;
+    }}
+    .st-key-{key} button:hover::after,
+    .st-key-{key} button:focus-visible::after {{
+        animation: card-glint-{key} 850ms ease-out 1 both;
+    }}
+    @keyframes card-select-{key} {{
+        0% {{ transform: scale(1) rotate(0deg); }}
+        60% {{ transform: scale(1.035) rotate(0deg); }}
+        100% {{ transform: scale(1.025) rotate({tilt_degrees}deg); }}
+    }}
+    @keyframes card-glint-{key} {{
+        from {{ transform: translateX(-150%) rotate(22deg); }}
+        to {{ transform: translateX(520%) rotate(22deg); }}
+    }}
     .st-key-{key} button p {{
+        position: relative;
+        z-index: 2;
         font-size: 2.2rem;
         font-weight: 800;
         color: white;
@@ -106,6 +144,20 @@ def card_css(key: str, image_file: str) -> str:
         overflow: visible;
         text-overflow: clip;
         line-height: 1.15;
+    }}
+    @media (prefers-reduced-motion: reduce) {{
+        .st-key-{key} button {{
+            transition: none;
+        }}
+        .st-key-{key} button:hover,
+        .st-key-{key} button:focus-visible {{
+            animation: none;
+            transform: none;
+        }}
+        .st-key-{key} button:hover::after,
+        .st-key-{key} button:focus-visible::after {{
+            animation: none;
+        }}
     }}
     """
 
@@ -118,7 +170,14 @@ def home():
         "f3": "calander", 
     }
 
-    css = "".join(card_css(key, file) for key, file in cards.items())
+    tilt_directions = st.session_state.get("card_tilt_directions")
+    if tilt_directions is None:
+        tilt_directions = {key: random.choice((-1, 1)) for key in cards}
+        st.session_state.card_tilt_directions = tilt_directions
+
+    css = "".join(
+        card_css(key, file, tilt_directions[key]) for key, file in cards.items()
+    )
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
     about_col, grid_col = st.columns([1, 3], gap="large")
