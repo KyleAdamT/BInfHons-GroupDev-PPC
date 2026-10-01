@@ -16,6 +16,28 @@ def do_logout() -> None:
     st.switch_page("log_in.py")
 
 
+def apply_theme() -> None:
+    """Shared look (header bar colors, nav size). Call once per page, or once in app.py.
+    Header styling copied from home.py so every page matches."""
+    st.markdown(
+        """
+        <style>
+        [data-testid="stHeader"] {height: 5.5rem; background-color: #BFE3F5 !important;}
+        [data-testid="stLogo"], [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
+        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        [data-testid="stHeader"] a, [data-testid="stHeader"] button,
+        [data-testid="stHeader"] span, [data-testid="stHeader"] p,
+        [data-testid="stHeader"] svg {color: #1F2A44 !important; fill: #1F2A44;}
+        [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
+        [data-testid="stHeader"] a span {font-size: 1.25rem !important; font-weight: 600 !important;}
+        [data-testid="stHeader"] a:hover, [data-testid="stHeader"] button:hover {
+            background-color: rgba(255, 255, 255, 0.5) !important;}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def setup_page(title: str, icon: str = "📈") -> None:
     """Call first in every page. Sets the page layout (safe if already set)."""
     try: 
@@ -25,9 +47,11 @@ def setup_page(title: str, icon: str = "📈") -> None:
     except st.errors.StreamlitAPIException:
         pass # app.py already called it (happens when app.py uses st.navigation)
 
+    apply_theme()
+
     #Keep logged-out visitors off the page (like after a browser refresh)
     if not st.session_state.get("logged_in"):
-        st.switch_page("log-in.py")
+        st.switch_page("log_in.py")
 
 
 def page_header(title: str) -> None:
