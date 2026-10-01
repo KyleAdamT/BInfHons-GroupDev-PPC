@@ -2,6 +2,10 @@ import base64
 from pathlib import Path
 import streamlit as st
 
+current_user = st.session_state.get("user_info")
+if not st.session_state.get("logged_in") or current_user is None:
+    st.switch_page("log_in.py")
+
 IMG_DIR = Path(__file__).parent / "images"
 
 st.markdown(
