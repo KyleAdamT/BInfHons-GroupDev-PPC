@@ -1,0 +1,108 @@
+import streamlit as st
+from st_supabase_connection import SupabaseConnection
+
+# initialise supabase connection
+conn = st.connection("supabase_connection", type=SupabaseConnection)
+
+# initialise individual auth session for user
+supabase_auth = conn.session_client().auth
+
+# initialise the user's session state variables
+# set as false initially, will be set to true if login is successful
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+if "user_info" not in st.session_state:
+    st.session_state.user_info = None
+
+
+
+if not st.session_state.logged_in:
+    #custom css to center the login form and limit its width
+    st.markdown(
+        """
+        <style>
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="collapsedControl"] {
+            display: none;
+        }
+
+        [data-testid="stMainBlockContainer"] {
+            max-width: 42rem;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.title("PPC Sign-In")
+    st.info("Welcome to the PPC Sign-In page. Please enter your credentials below.", icon="ℹ️")
+
+    #radio selector for login or sign up
+    login_mode = st.radio("Choose Action:", ["Login", "Sign Up"], horizontal=True)
+
+    if login_mode == "Sign Up":
+        col1, col2 = st.columns(2)
+        with col1:
+            first_name = st.text_input("First Name:")
+        with col2:
+            last_name = st.text_input("Last Name:")
+        username = st.text_input("Create Username:")
+        phone = st.text_input("Phone Number:")
+        
+    email = st.text_input("Email:")
+    if login_mode == "Sign Up":
+        password = st.text_input("Password:", type="password", key="signup_password")
+        password_repeat = st.text_input("Repeat Password:", type="password", key="signup_password_repeat")
+    else:
+        password = st.text_input("Password:", type="password")
+
+    #login button and logic for login
+    #references supabase auth to verify user credentials and retrieve user profile from the database
+    if login_mode == "Login":
+        if st.button("Log In", type="primary"):
+            if email and password:
+                try:
+                    session = supabase_auth.sign_in_with_password({"email": email, "password": password})
+                    user_profile = conn.session_client().table("users").select("*").eq("user_id", session.user.id).single().execute()
+                    st.session_state.logged_in = True
+                    st.session_state.user_info = user_profile.data
+                    st.success(f"Welcome back, {user_profile.data['first_name']}!")
+                    st.switch_page("home.py")
+                #exception handling for login failure    
+                except Exception as e:
+                    st.error(f"Login failed: {e}")
+            else:
+                st.warning("Please enter both email and password to log in.")
+
+    #sign up button and logic for sign up
+    #data inserted into connected supabase database
+    #TODO: strengthen password requirements and validation (ex. minimum length, special characters, etc.)
+    #TODO: handle case where user attempts to sign up with an email that is already registered
+    elif login_mode == "Sign Up":
+        if st.button("Sign Up", type="primary"):
+            if password != password_repeat:
+                st.warning("Passwords must match exactly, including capitalization and spaces.")
+            elif first_name and last_name and username and phone and email and password and len(phone) == 10:
+                try:    
+                    #create new user in supabase auth
+                    session = supabase_auth.sign_up({"email": email, "password": password})
+                    #insert new user profile into users table in the supabase database
+                    conn.session_client().table("users").insert({
+                        "user_id": session.user.id,
+                        "first_name": first_name,
+                        "last_name": last_name,
+                        "username": username,
+                        "phone": phone,
+                        "email": email
+                    }).execute()
+                    st.success("Sign up successful! Please log in with your new credentials.")
+                except Exception as e:
+                    st.error(f"Sign up failed: {e}")
+            #TODO: display multiple warnings at once rather than first one that is encountered, and display them in a list format        
+            elif not (first_name and last_name and username and phone and email and password):
+                st.warning("Please fill in all fields.")
+            else:
+                st.warning("Please enter a valid 10-digit phone number.")
