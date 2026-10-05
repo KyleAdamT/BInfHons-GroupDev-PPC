@@ -1,4 +1,5 @@
 import streamlit as st
+import string
 from st_supabase_connection import SupabaseConnection
 
 # initialise supabase connection
@@ -83,6 +84,22 @@ if not st.session_state.logged_in:
     #TODO: handle case where user attempts to sign up with an email that is already registered
     elif login_mode == "Sign Up":
         if st.button("Sign Up", type="primary"):
+            password_criteria = []
+
+            if not first_name.strip():
+                password_criteria.append("First name cannot be empty.")
+            if not last_name.strip():   
+                password_criteria.append("Last name cannot be empty.")
+            if not username.strip():
+                password_criteria.append("Username cannot be empty.")
+            if not email.strip():
+                password_criteria.append("Email cannot be empty.")
+
+            phone_digits = phone.strip()
+            if not phone_digits.isdigit() or len(phone_digits) != 10:
+                password_criteria.append("Phone number must be exactly 10 digits.")
+
+            
             if password != password_repeat:
                 st.warning("Passwords must match exactly, including capitalization and spaces.")
             elif first_name and last_name and username and phone and email and password and len(phone) == 10:
