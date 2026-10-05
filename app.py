@@ -102,6 +102,14 @@ if st.session_state.get("logged_in", False):
                 padding-bottom: 0.75rem;
             }
 
+            .st-key-account_footer [data-testid="stVerticalBlock"] {
+                gap: 0.4rem;
+            }
+
+            .st-key-account_footer hr {
+                margin: 0.25rem 0;
+            }
+
             </style>
             """
         )
@@ -129,10 +137,11 @@ if st.session_state.get("logged_in", False):
             with st.container(key="account_profile"):
                 st.markdown("  \n".join(profile_lines))
             st.button("Settings", width="stretch", key="btn_settings")
-            st.button("My Profile", width="stretch", key="btn_profile")
-            st.divider()
-            if st.button("Log out", width="stretch", key="btn_logout"):
-                do_logout()
+            with st.container(key="account_footer"):
+                st.button("My Profile", width="stretch", key="btn_profile")
+                st.divider()
+                if st.button("Log out", width="stretch", key="btn_logout"):
+                    do_logout()
 
     pages = [
         st.Page("home.py", title="Home", icon=":material/home:", default=True),
