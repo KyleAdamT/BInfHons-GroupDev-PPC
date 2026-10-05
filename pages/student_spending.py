@@ -2,41 +2,59 @@
 
 Student Spending page.
 
-"""
-from datetime import timedelta
+Page layout (top to bottom):
+    1. Metrics + bar chart       -> Frequency of visits Graph
+    2. Line graph                -> Average basket value Graph
+    3. Two line graphs           -> Average basket value (Age) Graphs (Girls | Boys)
 
+The sidebar filter and the time helpers are NOT written in this file any more.
+They live in ui.py and are imported below.
+"""
 import pandas as pd
 import streamlit as st
 
 from db import PPC_STUDENTS, PPC_TRANSACTIONS
-from ui import page_header, render_disclaimer, setup_page
 
 
-setup_page("Spending")
+# ============================================================================
+# >>> IMPORTS FROM ui.py <<<
+#   setup_page            -> page config, theme and login check
+#   render_disclaimer     -> red "!" icon bottom right
+#   sidebar_date_filter   -> the sidebar: calendar + "View by" radio
+#   TZ                    -> time zone ("Africa/Johannesburg")
+#   X_TITLE               -> text under the x-axis for each "View by" option
+#   period_start          -> rounds each timestamp down to its hour/day/week/month/year
+#   all_periods_in_range  -> one slot for every period in the range (gaps show as 0)
+#   sorted_labels         -> x-axis text + invisible prefix so bars stay in time order
+# ============================================================================
+from ui import (
+    TZ,
+    X_TITLE,
+    all_periods_in_range,
+    period_start,
+    render_disclaimer,
+    setup_page,
+    sidebar_date_filter,
+    sorted_labels,
+)
 
-# SETTINGS
 
-TZ = "Africa/Johannesburg"        # transactions are stored in UTC; show local time
-GIRL_COLOR = "#ff5757"            # bar colour for girls
-BOY_COLOR = "#1f5f99"             # bar colour for boys
-
-# Options for the "View by" time filter
-TIME_LEVELS = ["Hour", "Day", "Week", "Month", "Year"]
-
-# frequency used to create an (empty) slot for every period in the range
-FREQ = {"Hour": "h", "Day": "D", "Week": "W-MON", "Month": "MS", "Year": "YS"}
-
-# Text shown under the x-axis for each time filter option
-X_TITLE = {
-    "Hour": "Time of day",
-    "Day": "Day",
-    "Week": "Weeks",
-    "Month": "Month",
-    "Year": "Year",
-}
+# ============================================================================
+# PAGE SETUP
+# ============================================================================
+setup_page("Spending")      # <- from ui.py
 
 
+# ============================================================================
+# SETTINGS (for girl/boy)
+# ============================================================================
+GIRL_COLOR = "#ff5757"      # bar / line colour for girls
+BOY_COLOR = "#1f5f99"       # bar / line colour for boys
+
+
+# ============================================================================
 # LOAD DATA FROM SUPABASE
+# ============================================================================
 
 def normalise_gender(value):
     """Turn whatever is stored in students.gender into 'Girls' or 'Boys'."""
@@ -45,7 +63,7 @@ def normalise_gender(value):
         return "Girls"
     if s[:1] in ("m", "b"):       # male / boy
         return "Boys"
-    return None                   # anything else is left out of the chart
+    return None                   # anything else is left out of the charts
 
 
 @st.cache_data(ttl=600, show_spinner="Loading transactions...")
@@ -61,6 +79,7 @@ def load_data() -> pd.DataFrame:
     )
 
     # Convert the UTC timestamp to local time and drop the timezone info
+    # (TZ is imported from ui.py)
     df["datetime"] = (
         pd.to_datetime(df["datetime"], utc=True)
         .dt.tz_convert(TZ)
@@ -69,72 +88,6 @@ def load_data() -> pd.DataFrame:
     df["gender"] = df["gender"].map(normalise_gender)
     return df.dropna(subset=["gender", "datetime"])
 
-
-# TIME GROUPING HELPERS
-
-def period_start(ts: pd.Series, level: str) -> pd.Series:
-    """Round each timestamp down to the start of its hour / day / week /
-    month / year, so transactions can be counted per period."""
-    day = ts.dt.floor("D")
-    if level == "Hour":
-        return ts.dt.floor("h")
-    if level == "Day":
-        return day
-    if level == "Week":           # weeks start on Monday
-        return day - pd.to_timedelta(ts.dt.weekday, unit="D")
-    if level == "Month":          # 1st of the month
-        return day - pd.to_timedelta(ts.dt.day - 1, unit="D")
-    return day - pd.to_timedelta(ts.dt.dayofyear - 1, unit="D")   # 1 Jan
-
-
-def period_start_one(ts: pd.Timestamp, level: str) -> pd.Timestamp:
-    """Same as period_start() but for a single timestamp."""
-    return period_start(pd.Series([ts]), level).iloc[0]
-
-
-def make_labels(periods: pd.DatetimeIndex, level: str, multi_day: bool, multi_year: bool) -> list:
-    """Visible x-axis text for each period of the chosen 'View by' option.
-
-    Hour  -> '14:00' (one day) or 'Monday 08/04 14:00' (several days)
-    Day   -> 'Monday 08/04'
-    Week  -> '08/04 - 08/10'  (first day - last day of that week, Monday to Sunday)
-    Month -> 'August 2026'
-    Year  -> '2026'
-    Dates are month/day, the same order as the calendar filter.
-    A year is added to the day and week labels only if the range crosses two years.
-    """
-    year = "/%Y" if multi_year else ""
-    if level == "Hour":
-        return list(periods.strftime("%A %m/%d %H:%M" if multi_day else "%H:%M"))
-    if level == "Day":
-        return list(periods.strftime("%A %m/%d" + year))
-    if level == "Week":
-        week_ends = periods + pd.Timedelta(days=6)
-        return [
-            f"{s_:%m/%d}{year.replace('/%Y', '/' + str(s_.year)) if multi_year else ''} - "
-            f"{e_:%m/%d}{year.replace('/%Y', '/' + str(e_.year)) if multi_year else ''}"
-            for s_, e_ in zip(periods, week_ends)
-        ]
-    if level == "Month":
-        return list(periods.strftime("%B %Y"))
-    return list(periods.strftime("%Y"))
-
-
-# Invisible characters so the bars stay in time order 
-
-_SORT_CHARS = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"]
-
-
-def sort_prefix(position: int, length: int = 5) -> str:
-    """Invisible prefix that encodes the position of a period in time order."""
-    digits = []
-    for _ in range(length):
-        digits.append(_SORT_CHARS[position % 5])
-        position //= 5
-    return "".join(reversed(digits))
-
-
-# PAGE
 
 df = load_data()
 
@@ -146,93 +99,65 @@ if df.empty:
 DATA_MIN = df["datetime"].min().date()
 DATA_MAX = df["datetime"].max().date()
 
-# Filters live in the sidebar, so they stay visible while scrolling.
-# Metrics and charts go in the main area (chart_col).
+# Metrics and charts go in the main area (chart_col)
 chart_col = st.container()
 
-with st.sidebar:
-    st.subheader("Filter")
 
-    # Calendar filter: pick a start and end date (shown as MM.DD.YYYY).
-    # Starts on the most recent 30 days of data.
-    date_range = st.date_input(
-        "Select date range.",
-        value=(max(DATA_MIN, DATA_MAX - timedelta(days=29)), DATA_MAX),
-        min_value=DATA_MIN,
-        max_value=DATA_MAX,
-        format="MM.DD.YYYY",
-        help="Pick a start date and an end date.",
-    )
+# ============================================================================
+# >>> THE FILTER (CALLED FROM ui.py) <<<
+#   range_start -> first moment to include (already stretched to a Monday in Week view)
+#   range_end   -> the day AFTER the chosen end date (already stretched in Week view)
+#   view_by     -> "Hour", "Day", "Week", "Month" or "Year"
+# The filter code itself is in ui.py -> sidebar_date_filter()
+# ============================================================================
+range_start, range_end, view_by = sidebar_date_filter(
+    DATA_MIN, DATA_MAX, default_days=30, show_view_by=True
+)
 
-    # Time filter
-    view_by = st.radio(
-        "View by",
-        TIME_LEVELS,
-        index=1,                      # default: Day
-        horizontal=True,
-        help="Group the visits by hour, day, week, month or year.",
-    )
 
-# date_input returns only one date while the user is still choosing the end date
-if not isinstance(date_range, (tuple, list)) or len(date_range) != 2:
-    with chart_col:
-        st.info("Select an end date to show the chart.")
-    st.stop()
-
-start, end = date_range
-
+# ============================================================================
 # FILTER + COUNT TRANSACTIONS
-
-range_start = pd.Timestamp(start)
-range_end = pd.Timestamp(end) + pd.Timedelta(days=1)    # end date is included
-
-# Week view: stretch the range to whole weeks (Monday to Sunday) 
-if view_by == "Week":
-    range_start = range_start - pd.Timedelta(days=range_start.weekday())
-    range_end = range_end + pd.Timedelta(days=(7 - range_end.weekday()) % 7)
+# (shared by ALL the graphs)
+# ============================================================================
 
 # Keep only transactions inside the date range chosen in the calendar
 in_range = df[(df["datetime"] >= range_start) & (df["datetime"] < range_end)].copy()
+
+# Give each transaction its period (hour / day / week / month / year)
+# period_start() is imported from ui.py
 in_range["period"] = period_start(in_range["datetime"], view_by)
+
+# One slot for every period in the range, so gaps show up as empty space
+# all_periods_in_range() is imported from ui.py
+all_periods = all_periods_in_range(range_start, range_end, view_by)
 
 # Count transactions per period, with one column for Girls and one for Boys
 counts = (
     in_range.groupby(["period", "gender"]).size().unstack("gender", fill_value=0)
     .reindex(columns=["Girls", "Boys"], fill_value=0)
 )
-
-# Add a zero row for periods with no visits, so gaps show up as empty space
-all_periods = pd.date_range(
-    period_start_one(range_start, view_by),
-    period_start_one(range_end - pd.Timedelta(seconds=1), view_by),
-    freq=FREQ[view_by],
-)
 counts = counts.reindex(all_periods, fill_value=0)
 
-# SHOW METRICS + BAR CHART
+chart_data = counts[["Girls", "Boys"]].copy()    # x-axis = time period (the index)
 
-chart_data = counts[["Girls", "Boys"]]      # x-axis = time period (the index)
+# Replace the index with the visible x-axis text 
+# Every graph below re-uses this same index.
+# sorted_labels() is imported from ui.py
+chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 
+
+# ============================================================================
+# FREQUENCY OF VISITS GRAPH (BAR CHART)
+# Metrics (Total / Girls / Boys) + side-by-side bar chart of visits per period
+# ============================================================================
 with chart_col:
-    # Totals for the selected date range
+    # --- Metrics: totals for the selected date range ---
     total_col, girls_col, boys_col = st.columns(3)
     total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
     girls_col.metric("Girls", f"{int(chart_data['Girls'].sum()):,}")
     boys_col.metric("Boys", f"{int(chart_data['Boys'].sum()):,}")
 
-    # Bar chart: x = time (hour/day/week/month/year chosen in "View by"),
-    # y = frequency of visits (number of transactions), girls red, boys blue.
-    # If anything goes wrong, the error is shown on the page instead of a blank gap.
-    last_day = range_end - pd.Timedelta(days=1)
-    visible_labels = make_labels(
-        chart_data.index,
-        view_by,
-        multi_day=last_day.date() > range_start.date(),
-        multi_year=last_day.year != range_start.year,
-    )
-    chart_data.index = [sort_prefix(i) + text for i, text in enumerate(visible_labels)]
-
-    # Heading for the bar chart
+    # --- Bar chart: x = time (chosen in "View by"), y = number of transactions ---
     st.subheader("Frequency of visits")
 
     try:
@@ -240,22 +165,23 @@ with chart_col:
             chart_data,                            # columns: Girls, Boys
             color=[GIRL_COLOR, BOY_COLOR],         # same order as the columns
             stack=False,                           # side by side, not stacked
-            x_label=X_TITLE[view_by],
+            x_label=X_TITLE[view_by],              # X_TITLE is imported from ui.py
             y_label="Frequency of visits (number of transactions)",
             height=450,
         )
     except Exception as e:
         st.exception(e)
 
-    # The numbers behind the chart (handy for checking the data is correct)
+    # --- The numbers behind the bar chart ---
     with st.expander("Show chart data"):
         st.dataframe(chart_data, use_container_width=True)
 
 
-# AVERAGE BASKET VALUE (LINE GRAPH)
-# Sits underneath the bar chart and uses the same calendar filter ("in_range",
-# which already respects the date range and the whole-week rule) and the same
-# "View by" periods and x-axis labels as the bar chart above.
+# ============================================================================
+# AVERAGE BASKET VALUE GRAPH (LINE GRAPH)
+# One line for everyone (black), one for girls (red), one for boys (blue).
+# Uses the same "in_range", "all_periods" and x-axis labels as the Frequency of visits Graph.
+# ============================================================================
 
 AVERAGE_COLOR = "#000000"         # line colour for the average of all students
 
@@ -272,7 +198,6 @@ with chart_col:
     # Heading first, so something always shows even if a step below fails
     st.subheader("Average basket value")
 
-    # Anything that goes wrong below is shown on the page, right under the bar chart
     try:
         # Add the transaction value to the transactions that passed the filter
         priced = in_range.merge(load_values(), on="transaction_id", how="left")
@@ -296,28 +221,29 @@ with chart_col:
         if priced.empty:
             st.info("No transactions with a value in this date range.")
         else:
-            # Line graph: x = time (chosen in "View by"), y = average transaction value.
-            # Black = average of all students, red = girls, blue = boys.
+            # Line graph: x = time, y = average transaction value
             st.line_chart(
                 avg_data,                                      # columns: Average, Girls, Boys
                 color=[AVERAGE_COLOR, GIRL_COLOR, BOY_COLOR],  # same order as the columns
-                x_label=X_TITLE[view_by],
+                x_label=X_TITLE[view_by],                      # imported from ui.py
                 y_label="Average basket value (transaction value)",
                 height=450,
             )
             st.caption(f"Based on {len(priced):,} transactions in the selected range.")
 
-        # The numbers behind the line graph
+        # --- The numbers behind the line graph ---
         with st.expander("Show average basket value data"):
             st.dataframe(avg_data, use_container_width=True)
     except Exception as e:
         st.exception(e)
 
 
-# AVERAGE BASKET VALUE BY AGE GROUP (TWO LINE GRAPHS: GIRLS | BOYS)
-# Same calendar filter 
+# ============================================================================
+# AVERAGE BASKET VALUE (AGE) GRAPHS (TWO LINE GRAPHS: GIRLS | BOYS)
+# Same calendar filter, "View by" periods and x-axis labels as the graphs above.
+# ============================================================================
 
-# Age groups and their line colours 
+# Age groups and their line colours
 AGE_GROUPS = ["17-20", "21-25", "26-30"]
 AGE_COLORS = ["#ff5757", "#1f5f99", "#6fbbdb"]
 
@@ -336,10 +262,9 @@ def age_group_of(age: pd.Series) -> pd.Series:
 
 
 with chart_col:
-    # One heading above graphs
+    # One heading above both graphs
     st.subheader("Average basket value (Age)")
 
-    # Anything that goes wrong below is shown on the page, right under the graphs
     try:
         # Transactions that passed the filter, plus their value and the student's birthday
         by_age = in_range.merge(load_values(), on="transaction_id", how="left")
@@ -362,7 +287,7 @@ with chart_col:
                 rows.groupby(["period", "age_group"], observed=True)["value"].mean()
                 .unstack("age_group")
                 .reindex(columns=AGE_GROUPS)
-                .reindex(all_periods).fillna(0)        # no sales -> drops to 0 
+                .reindex(all_periods).fillna(0)        # no sales -> drops to 0
             )
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
@@ -371,28 +296,28 @@ with chart_col:
 
         girls_graph, boys_graph = st.columns(2)
 
-        # Left graph: girls only
+        # --- Left graph: girls only ---
         with girls_graph:
             st.markdown("##### Girls")
             if (in_groups["gender"] == "Girls").any():
                 st.line_chart(
                     girls_lines,                       # columns: 17-20, 21-25, 26-30
                     color=AGE_COLORS,                  # same order as the columns
-                    x_label=X_TITLE[view_by],
+                    x_label=X_TITLE[view_by],          # imported from ui.py
                     y_label="Average basket value (transaction value)",
                     height=400,
                 )
             else:
                 st.info("No girls aged 17-30 with a transaction in this date range.")
 
-        # Right graph: boys only
+        # --- Right graph: boys only ---
         with boys_graph:
             st.markdown("##### Boys")
             if (in_groups["gender"] == "Boys").any():
                 st.line_chart(
                     boys_lines,
                     color=AGE_COLORS,
-                    x_label=X_TITLE[view_by],
+                    x_label=X_TITLE[view_by],          # imported from ui.py
                     y_label="Average basket value (transaction value)",
                     height=400,
                 )
@@ -405,7 +330,7 @@ with chart_col:
             "without a date of birth, are not shown."
         )
 
-        # The numbers behind the two graphs
+        # --- The numbers behind the two graphs ---
         with st.expander("Show average basket value (Age) data"):
             girls_table, boys_table = st.columns(2)
             girls_table.write("Girls")
@@ -415,4 +340,8 @@ with chart_col:
     except Exception as e:
         st.exception(e)
 
+
+# ============================================================================
+# DISCLAIMER (red "!" icon bottom right) - from ui.py
+# ============================================================================
 render_disclaimer()
