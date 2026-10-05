@@ -132,7 +132,6 @@ def sort_prefix(position: int, length: int = 5) -> str:
 
 # PAGE
 
-st.title("Student Spending")
 df = load_data()
 
 if df.empty:
@@ -228,6 +227,9 @@ with chart_col:
         multi_year=last_day.year != range_start.year,
     )
     chart_data.index = [sort_prefix(i) + text for i, text in enumerate(visible_labels)]
+
+    # Heading for the bar chart
+    st.subheader("Frequency of visits")
 
     try:
         st.bar_chart(
