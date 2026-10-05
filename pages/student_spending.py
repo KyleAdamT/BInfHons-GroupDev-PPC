@@ -7,8 +7,6 @@ Page layout (top to bottom):
     2. Line graph                -> Average basket value Graph
     3. Two line graphs           -> Average basket value (Age) Graphs (Girls | Boys)
 
-The sidebar filter and the time helpers are NOT written in this file any more.
-They live in ui.py and are imported below.
 """
 import pandas as pd
 import streamlit as st
