@@ -1,7 +1,22 @@
 from pathlib import Path
 import streamlit as st
+from st_supabase_connection import SupabaseConnection
 
 st.set_page_config(layout="wide")
+
+#logs out the user, clears session state. app is rerun and shows log in screen once more
+def do_logout():
+    try:
+        st.connection(
+            "supabase_connection",
+            type=SupabaseConnection,
+        ).session_client().auth.sign_out()
+    except Exception as e:
+        st.error(f"Logout failed: {e}")
+        return
+    st.session_state.logged_in = False
+    st.session_state.user_info = None
+    st.rerun()
 
 #hide streamlit default deploy button, it is irrelevant...
 st.html(
@@ -67,6 +82,26 @@ if st.session_state.get("logged_in", False):
                 overflow: hidden;
                 font-size: 0;
             }
+
+            [data-testid="stPopoverBody"] {
+                box-sizing: border-box;
+                width: 17rem !important;
+                min-width: 0 !important;
+                max-width: calc(100vw - 2rem) !important;
+                max-height: calc(100vh - 2rem) !important;
+                padding: 0.75rem !important;
+                overflow-y: auto;
+            }
+
+            [data-testid="stPopoverBody"] p {
+                margin: 0 !important;
+                line-height: 1.35;
+            }
+
+            .st-key-account_profile {
+                padding-bottom: 0.75rem;
+            }
+
             </style>
             """
         )
@@ -84,11 +119,20 @@ if st.session_state.get("logged_in", False):
             )
             #display relevant account information drawing from supabase, with fallbacks for missing data
             st.subheader(full_name or "Account")
-            st.write(f"**Email:** {current_user.get('email', 'Not provided')}")
-            st.write(f"**Username:** {current_user.get('username', 'Not provided')}")
-            st.write(f"**Phone:** {current_user.get('phone', 'Not provided')}")
+            profile_lines = [
+                f"**Email:** {current_user.get('email', 'Not provided')}",
+                f"**Username:** {current_user.get('username', 'Not provided')}",
+                f"**Phone:** {current_user.get('phone', 'Not provided')}",
+            ]
             if current_user.get("role"):
-                st.write(f"**Role:** {current_user['role']}")
+                profile_lines.append(f"**Role:** {current_user['role']}")
+            with st.container(key="account_profile"):
+                st.markdown("  \n".join(profile_lines))
+            st.button("Settings", width="stretch", key="btn_settings")
+            st.button("My Profile", width="stretch", key="btn_profile")
+            st.divider()
+            if st.button("Log out", width="stretch", key="btn_logout"):
+                do_logout()
 
     pages = [
         st.Page("home.py", title="Home", icon=":material/home:", default=True),
