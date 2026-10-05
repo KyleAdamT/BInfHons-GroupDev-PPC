@@ -1,5 +1,12 @@
-"""Shared UI pieces used by every page: page setup, logo, profile menu, disclaimer. Usage in a page: from ui import setup_page, page header, render_disclaimer"""
+"""Shared UI pieces used by every page: page setup, logo, profile menu,
+disclaimer, and the sidebar date filter + time helpers.
 
+Usage in a page:
+    from ui import setup_page, page_header, render_disclaimer, sidebar_date_filter
+"""
+from datetime import timedelta
+
+import pandas as pd
 import streamlit as st
 
 DISCLAIMER_TEXT = "Insight Disclaimer! Remember that the insights and suggestion provided by PPC Ltd. are based on inference and therefore cannot guarantee increased sales. All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
@@ -29,24 +36,24 @@ def apply_theme() -> None:
 
 def setup_page(title: str, icon: str = "📈") -> None:
     """Call first in every page. Sets the page layout (safe if already set)."""
-    try: 
+    try:
         st.set_page_config(
             page_title=title, page_icon=icon, layout="wide", initial_sidebar_state="expanded",
         )
     except st.errors.StreamlitAPIException:
-        pass # app.py already called it (happens when app.py uses st.navigation)
+        pass  # app.py already called it (happens when app.py uses st.navigation)
 
     apply_theme()
 
-    #Keep logged-out visitors off the page (like after a browser refresh)
+    # Keep logged-out visitors off the page (like after a browser refresh)
     if not st.session_state.get("logged_in"):
         st.switch_page("log_in.py")
 
 
 def page_header(title: str) -> None:
     """Page title on the left."""
-    title_col =st.columns([6, 1])
-    # title_col.title(title)
+    st.title(title)
+
 
 def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
     """Red '!' fixed at bottom right corner; shows text while hovering over"""
@@ -75,5 +82,159 @@ def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
             <div class="icon">!</div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
+
+
+# SHARED TIME / FILTER SETTINGS
+
+TZ = "Africa/Johannesburg"        # transactions are stored in UTC; show local time
+
+# Options for the "View by" time filter
+TIME_LEVELS = ["Hour", "Day", "Week", "Month", "Year"]
+
+# Frequency used to create an (empty) slot for every period in the range
+FREQ = {"Hour": "h", "Day": "D", "Week": "W-MON", "Month": "MS", "Year": "YS"}
+
+# Text shown under the x-axis for each time filter option
+X_TITLE = {
+    "Hour": "Time of day",
+    "Day": "Day",
+    "Week": "Weeks",
+    "Month": "Month",
+    "Year": "Year",
+}
+
+
+# SIDEBAR FILTER
+
+def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False):
+    """Calendar date-range filter (and optionally the 'View by' picker) in the sidebar.
+
+    data_min / data_max must be datetime.date objects (e.g. df["datetime"].min().date()).
+
+    Returns (range_start, range_end)               when show_view_by=False
+    Returns (range_start, range_end, view_by)      when show_view_by=True
+
+    range_end is the day AFTER the chosen end date, so filter with:
+        df["datetime"] >= range_start   and   df["datetime"] < range_end
+
+    When view_by == "Week" the range is stretched to whole weeks (Mon-Sun).
+    """
+    with st.sidebar:
+        st.subheader("Filter")
+
+        date_range = st.date_input(
+            "Select date range.",
+            value=(max(data_min, data_max - timedelta(days=default_days - 1)), data_max),
+            min_value=data_min,
+            max_value=data_max,
+            format="MM.DD.YYYY",
+            help="Pick a start date and an end date.",
+        )
+
+        view_by = None
+        if show_view_by:
+            view_by = st.radio(
+                "View by",
+                TIME_LEVELS,
+                index=1,                      # default: Day
+                horizontal=True,
+                help="Group the visits by hour, day, week, month or year.",
+            )
+
+    # date_input returns only one date while the user is still picking the end date
+    if not isinstance(date_range, (tuple, list)) or len(date_range) != 2:
+        st.info("Select an end date to show the chart.")
+        st.stop()
+
+    start, end = date_range
+    range_start = pd.Timestamp(start)
+    range_end = pd.Timestamp(end) + pd.Timedelta(days=1)      # end date is included
+
+    # Week view: stretch the range to whole weeks (Monday to Sunday)
+    if view_by == "Week":
+        range_start = range_start - pd.Timedelta(days=range_start.weekday())
+        range_end = range_end + pd.Timedelta(days=(7 - range_end.weekday()) % 7)
+
+    if show_view_by:
+        return range_start, range_end, view_by
+    return range_start, range_end
+
+
+# TIME GROUPING HELPERS
+
+def period_start(ts: pd.Series, level: str) -> pd.Series:
+    """Round each timestamp down to the start of its hour / day / week /
+    month / year, so rows can be counted per period."""
+    day = ts.dt.floor("D")
+    if level == "Hour":
+        return ts.dt.floor("h")
+    if level == "Day":
+        return day
+    if level == "Week":           # weeks start on Monday
+        return day - pd.to_timedelta(ts.dt.weekday, unit="D")
+    if level == "Month":          # 1st of the month
+        return day - pd.to_timedelta(ts.dt.day - 1, unit="D")
+    return day - pd.to_timedelta(ts.dt.dayofyear - 1, unit="D")   # 1 Jan
+
+
+def period_start_one(ts: pd.Timestamp, level: str) -> pd.Timestamp:
+    """Same as period_start() but for a single timestamp."""
+    return period_start(pd.Series([ts]), level).iloc[0]
+
+
+def all_periods_in_range(range_start, range_end, view_by) -> pd.DatetimeIndex:
+    """One slot for every period in the range (so gaps show as empty space)."""
+    return pd.date_range(
+        period_start_one(range_start, view_by),
+        period_start_one(range_end - pd.Timedelta(seconds=1), view_by),
+        freq=FREQ[view_by],
+    )
+
+
+def make_labels(periods: pd.DatetimeIndex, level: str, range_start, range_end) -> list:
+    """Visible x-axis text for each period.
+
+    Hour  -> '14:00' (one day) or 'Monday 08/04 14:00' (several days)
+    Day   -> 'Monday 08/04'
+    Week  -> '08/04 - 08/10'
+    Month -> 'August 2026'
+    Year  -> '2026'
+    A year is added to day / week labels only if the range crosses two years.
+    """
+    last_day = range_end - pd.Timedelta(days=1)
+    multi_day = last_day.date() > range_start.date()
+    multi_year = last_day.year != range_start.year
+    year = "/%Y" if multi_year else ""
+
+    if level == "Hour":
+        return list(periods.strftime("%A %m/%d %H:%M" if multi_day else "%H:%M"))
+    if level == "Day":
+        return list(periods.strftime("%A %m/%d" + year))
+    if level == "Week":
+        fmt = "%m/%d" + year
+        week_ends = periods + pd.Timedelta(days=6)
+        return [f"{s:{fmt}} - {e:{fmt}}" for s, e in zip(periods, week_ends)]
+    if level == "Month":
+        return list(periods.strftime("%B %Y"))
+    return list(periods.strftime("%Y"))
+
+
+# Invisible characters so the bars stay in time order on the x-axis
+_SORT_CHARS = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"]
+
+
+def sort_prefix(position: int, length: int = 5) -> str:
+    """Invisible prefix that encodes the position of a period in time order."""
+    digits = []
+    for _ in range(length):
+        digits.append(_SORT_CHARS[position % 5])
+        position //= 5
+    return "".join(reversed(digits))
+
+
+def sorted_labels(periods, level, range_start, range_end) -> list:
+    """make_labels() + the invisible sort prefix. Use this as the chart index."""
+    labels = make_labels(periods, level, range_start, range_end)
+    return [sort_prefix(i) + text for i, text in enumerate(labels)]

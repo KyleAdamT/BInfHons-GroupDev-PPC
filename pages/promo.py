@@ -8,7 +8,7 @@ from db import PPC_TRANSACTIONS
 from ui import page_header, render_disclaimer, setup_page
  
 setup_page("Promotions")
- 
+#TODO: call page_header, idk where 
 # ---------- Settings the team / client may want to change ----------
 STEP = 10  # bracket width in percentage points (use a number that divides 100: 5, 10, 20, 25)
 DISCOUNT_IS_FRACTION = False  # True if the discount column stores 0.15 for 15%, False if it stores 15
