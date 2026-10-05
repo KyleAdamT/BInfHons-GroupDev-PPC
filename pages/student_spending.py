@@ -1,0 +1,246 @@
+"""pages/student_spending.py
+
+Student Spending page.
+
+"""
+from datetime import timedelta
+
+import pandas as pd
+import streamlit as st
+
+from db import PPC_STUDENTS, PPC_TRANSACTIONS
+
+# SETTINGS
+
+TZ = "Africa/Johannesburg"        # transactions are stored in UTC; show local time
+GIRL_COLOR = "#ff5757"            # bar colour for girls
+BOY_COLOR = "#1f5f99"             # bar colour for boys
+
+# Options for the "View by" time filter
+TIME_LEVELS = ["Hour", "Day", "Week", "Month", "Year"]
+
+# frequency used to create an (empty) slot for every period in the range
+FREQ = {"Hour": "h", "Day": "D", "Week": "W-MON", "Month": "MS", "Year": "YS"}
+
+# Text shown under the x-axis for each time filter option
+X_TITLE = {
+    "Hour": "Time of day",
+    "Day": "Day",
+    "Week": "Weeks",
+    "Month": "Month",
+    "Year": "Year",
+}
+
+
+# LOAD DATA FROM SUPABASE
+
+def normalise_gender(value):
+    """Turn whatever is stored in students.gender into 'Girls' or 'Boys'."""
+    s = str(value or "").strip().lower()
+    if s[:1] in ("f", "g"):       # female / girl
+        return "Girls"
+    if s[:1] in ("m", "b"):       # male / boy
+        return "Boys"
+    return None                   # anything else is left out of the chart
+
+
+@st.cache_data(ttl=600, show_spinner="Loading transactions...")
+def load_data() -> pd.DataFrame:
+    """Join transactions to students so every transaction has a gender."""
+    students = pd.DataFrame(PPC_STUDENTS.data)[["id_number", "gender"]]
+    transactions = pd.DataFrame(PPC_TRANSACTIONS.data)[
+        ["transaction_id", "student_id", "datetime"]
+    ]
+
+    df = transactions.merge(
+        students, left_on="student_id", right_on="id_number", how="inner"
+    )
+
+    # Convert the UTC timestamp to local time and drop the timezone info
+    df["datetime"] = (
+        pd.to_datetime(df["datetime"], utc=True)
+        .dt.tz_convert(TZ)
+        .dt.tz_localize(None)
+    )
+    df["gender"] = df["gender"].map(normalise_gender)
+    return df.dropna(subset=["gender", "datetime"])
+
+
+# TIME GROUPING HELPERS
+
+def period_start(ts: pd.Series, level: str) -> pd.Series:
+    """Round each timestamp down to the start of its hour / day / week /
+    month / year, so transactions can be counted per period."""
+    day = ts.dt.floor("D")
+    if level == "Hour":
+        return ts.dt.floor("h")
+    if level == "Day":
+        return day
+    if level == "Week":           # weeks start on Monday
+        return day - pd.to_timedelta(ts.dt.weekday, unit="D")
+    if level == "Month":          # 1st of the month
+        return day - pd.to_timedelta(ts.dt.day - 1, unit="D")
+    return day - pd.to_timedelta(ts.dt.dayofyear - 1, unit="D")   # 1 Jan
+
+
+def period_start_one(ts: pd.Timestamp, level: str) -> pd.Timestamp:
+    """Same as period_start() but for a single timestamp."""
+    return period_start(pd.Series([ts]), level).iloc[0]
+
+
+def make_labels(periods: pd.DatetimeIndex, level: str, multi_day: bool, multi_year: bool) -> list:
+    """Visible x-axis text for each period of the chosen 'View by' option.
+
+    Hour  -> '14:00' (one day) or 'Monday 08/04 14:00' (several days)
+    Day   -> 'Monday 08/04'
+    Week  -> '08/04 - 08/10'  (first day - last day of that week, Monday to Sunday)
+    Month -> 'August 2026'
+    Year  -> '2026'
+    Dates are month/day, the same order as the calendar filter.
+    A year is added to the day and week labels only if the range crosses two years.
+    """
+    year = "/%Y" if multi_year else ""
+    if level == "Hour":
+        return list(periods.strftime("%A %m/%d %H:%M" if multi_day else "%H:%M"))
+    if level == "Day":
+        return list(periods.strftime("%A %m/%d" + year))
+    if level == "Week":
+        week_ends = periods + pd.Timedelta(days=6)
+        return [
+            f"{s_:%m/%d}{year.replace('/%Y', '/' + str(s_.year)) if multi_year else ''} - "
+            f"{e_:%m/%d}{year.replace('/%Y', '/' + str(e_.year)) if multi_year else ''}"
+            for s_, e_ in zip(periods, week_ends)
+        ]
+    if level == "Month":
+        return list(periods.strftime("%B %Y"))
+    return list(periods.strftime("%Y"))
+
+
+# Invisible characters so the bars stay in time order 
+
+_SORT_CHARS = ["\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"]
+
+
+def sort_prefix(position: int, length: int = 5) -> str:
+    """Invisible prefix that encodes the position of a period in time order."""
+    digits = []
+    for _ in range(length):
+        digits.append(_SORT_CHARS[position % 5])
+        position //= 5
+    return "".join(reversed(digits))
+
+
+# PAGE
+
+st.title("Student Spending")
+df = load_data()
+
+if df.empty:
+    st.warning("No transactions found.")
+    st.stop()
+
+# Earliest and latest transaction dates; the calendar can't go outside these
+DATA_MIN = df["datetime"].min().date()
+DATA_MAX = df["datetime"].max().date()
+
+# Left column = filters, right column = metrics and bar chart
+filter_col, chart_col = st.columns([1, 3], gap="large")
+
+with filter_col:
+    with st.container(border=True):
+        st.subheader("Filter")
+
+        # Calendar filter: pick a start and end date (shown as MM.DD.YYYY).
+        # Starts on the most recent 30 days of data.
+        date_range = st.date_input(
+            "Select date range.",
+            value=(max(DATA_MIN, DATA_MAX - timedelta(days=29)), DATA_MAX),
+            min_value=DATA_MIN,
+            max_value=DATA_MAX,
+            format="MM.DD.YYYY",
+            help="Pick a start date and an end date.",
+        )
+
+        # Time filter
+        view_by = st.radio(
+            "View by",
+            TIME_LEVELS,
+            index=1,                      # default: Day
+            horizontal=True,
+            help="Group the visits by hour, day, week, month or year.",
+        )
+
+# date_input returns only one date while the user is still choosing the end date
+if not isinstance(date_range, (tuple, list)) or len(date_range) != 2:
+    with chart_col:
+        st.info("Select an end date to show the chart.")
+    st.stop()
+
+start, end = date_range
+
+# FILTER + COUNT TRANSACTIONS
+
+range_start = pd.Timestamp(start)
+range_end = pd.Timestamp(end) + pd.Timedelta(days=1)    # end date is included
+
+# Week view: stretch the range to whole weeks (Monday to Sunday) 
+if view_by == "Week":
+    range_start = range_start - pd.Timedelta(days=range_start.weekday())
+    range_end = range_end + pd.Timedelta(days=(7 - range_end.weekday()) % 7)
+
+# Keep only transactions inside the date range chosen in the calendar
+in_range = df[(df["datetime"] >= range_start) & (df["datetime"] < range_end)].copy()
+in_range["period"] = period_start(in_range["datetime"], view_by)
+
+# Count transactions per period, with one column for Girls and one for Boys
+counts = (
+    in_range.groupby(["period", "gender"]).size().unstack("gender", fill_value=0)
+    .reindex(columns=["Girls", "Boys"], fill_value=0)
+)
+
+# Add a zero row for periods with no visits, so gaps show up as empty space
+all_periods = pd.date_range(
+    period_start_one(range_start, view_by),
+    period_start_one(range_end - pd.Timedelta(seconds=1), view_by),
+    freq=FREQ[view_by],
+)
+counts = counts.reindex(all_periods, fill_value=0)
+
+# SHOW METRICS + BAR CHART
+
+chart_data = counts[["Girls", "Boys"]]      # x-axis = time period (the index)
+
+with chart_col:
+    # Totals for the selected date range
+    total_col, girls_col, boys_col = st.columns(3)
+    total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
+    girls_col.metric("Girls", f"{int(chart_data['Girls'].sum()):,}")
+    boys_col.metric("Boys", f"{int(chart_data['Boys'].sum()):,}")
+
+    # Bar chart: x = time (hour/day/week/month/year chosen in "View by"),
+    # y = frequency of visits (number of transactions), girls red, boys blue.
+    # If anything goes wrong, the error is shown on the page instead of a blank gap.
+    last_day = range_end - pd.Timedelta(days=1)
+    visible_labels = make_labels(
+        chart_data.index,
+        view_by,
+        multi_day=last_day.date() > range_start.date(),
+        multi_year=last_day.year != range_start.year,
+    )
+    chart_data.index = [sort_prefix(i) + text for i, text in enumerate(visible_labels)]
+
+    try:
+        st.bar_chart(
+            chart_data,                            # columns: Girls, Boys
+            color=[GIRL_COLOR, BOY_COLOR],         # same order as the columns
+            stack=False,                           # side by side, not stacked
+            x_label=X_TITLE[view_by],
+            y_label="Frequency of visits (number of transactions)",
+            height=450,
+        )
+    except Exception as e:
+        st.exception(e)
+
+    # The numbers behind the chart (handy for checking the data is correct)
+    with st.expander("Show chart data"):
+        st.dataframe(chart_data, use_container_width=True)
