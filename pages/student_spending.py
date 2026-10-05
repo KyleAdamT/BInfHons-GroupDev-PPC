@@ -143,32 +143,32 @@ if df.empty:
 DATA_MIN = df["datetime"].min().date()
 DATA_MAX = df["datetime"].max().date()
 
-# Left column = filters, right column = metrics and bar chart
-filter_col, chart_col = st.columns([1, 3], gap="large")
+# Filters live in the sidebar, so they stay visible while scrolling.
+# Metrics and charts go in the main area (chart_col).
+chart_col = st.container()
 
-with filter_col:
-    with st.container(border=True):
-        st.subheader("Filter")
+with st.sidebar:
+    st.subheader("Filter")
 
-        # Calendar filter: pick a start and end date (shown as MM.DD.YYYY).
-        # Starts on the most recent 30 days of data.
-        date_range = st.date_input(
-            "Select date range.",
-            value=(max(DATA_MIN, DATA_MAX - timedelta(days=29)), DATA_MAX),
-            min_value=DATA_MIN,
-            max_value=DATA_MAX,
-            format="MM.DD.YYYY",
-            help="Pick a start date and an end date.",
-        )
+    # Calendar filter: pick a start and end date (shown as MM.DD.YYYY).
+    # Starts on the most recent 30 days of data.
+    date_range = st.date_input(
+        "Select date range.",
+        value=(max(DATA_MIN, DATA_MAX - timedelta(days=29)), DATA_MAX),
+        min_value=DATA_MIN,
+        max_value=DATA_MAX,
+        format="MM.DD.YYYY",
+        help="Pick a start date and an end date.",
+    )
 
-        # Time filter
-        view_by = st.radio(
-            "View by",
-            TIME_LEVELS,
-            index=1,                      # default: Day
-            horizontal=True,
-            help="Group the visits by hour, day, week, month or year.",
-        )
+    # Time filter
+    view_by = st.radio(
+        "View by",
+        TIME_LEVELS,
+        index=1,                      # default: Day
+        horizontal=True,
+        help="Group the visits by hour, day, week, month or year.",
+    )
 
 # date_input returns only one date while the user is still choosing the end date
 if not isinstance(date_range, (tuple, list)) or len(date_range) != 2:
@@ -244,3 +244,65 @@ with chart_col:
     # The numbers behind the chart (handy for checking the data is correct)
     with st.expander("Show chart data"):
         st.dataframe(chart_data, use_container_width=True)
+
+
+# AVERAGE BASKET VALUE (LINE GRAPH)
+# Sits underneath the bar chart and uses the same calendar filter ("in_range",
+# which already respects the date range and the whole-week rule) and the same
+# "View by" periods and x-axis labels as the bar chart above.
+
+AVERAGE_COLOR = "#000000"         # line colour for the average of all students
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_values() -> pd.DataFrame:
+    """The value (basket value) of every transaction, keyed by transaction_id."""
+    values = pd.DataFrame(PPC_TRANSACTIONS.data)[["transaction_id", "value"]]
+    values["value"] = pd.to_numeric(values["value"], errors="coerce")
+    return values
+
+
+with chart_col:
+    # Heading first, so something always shows even if a step below fails
+    st.subheader("Average basket value")
+
+    # Anything that goes wrong below is shown on the page, right under the bar chart
+    try:
+        # Add the transaction value to the transactions that passed the filter
+        priced = in_range.merge(load_values(), on="transaction_id", how="left")
+        priced = priced.dropna(subset=["value"])
+
+        # Average basket value per period: girls, boys and everyone together
+        avg_by_gender = (
+            priced.groupby(["period", "gender"])["value"].mean().unstack("gender")
+            .reindex(columns=["Girls", "Boys"])
+        )
+        avg_all = priced.groupby("period")["value"].mean()
+
+        avg_data = pd.DataFrame(
+            {"Average": avg_all, "Girls": avg_by_gender["Girls"], "Boys": avg_by_gender["Boys"]}
+        ).reindex(all_periods).fillna(0)       # periods with no sales drop to 0 (no gap)
+
+        # Same x-axis labels (and time order) as the bar chart
+        avg_data.index = chart_data.index
+        avg_data = avg_data.round(2)
+
+        if priced.empty:
+            st.info("No transactions with a value in this date range.")
+        else:
+            # Line graph: x = time (chosen in "View by"), y = average transaction value.
+            # Black = average of all students, red = girls, blue = boys.
+            st.line_chart(
+                avg_data,                                      # columns: Average, Girls, Boys
+                color=[AVERAGE_COLOR, GIRL_COLOR, BOY_COLOR],  # same order as the columns
+                x_label=X_TITLE[view_by],
+                y_label="Average basket value (transaction value)",
+                height=450,
+            )
+            st.caption(f"Based on {len(priced):,} transactions in the selected range.")
+
+        # The numbers behind the line graph
+        with st.expander("Show average basket value data"):
+            st.dataframe(avg_data, use_container_width=True)
+    except Exception as e:
+        st.exception(e)
