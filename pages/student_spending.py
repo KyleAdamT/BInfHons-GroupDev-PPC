@@ -308,3 +308,105 @@ with chart_col:
             st.dataframe(avg_data, use_container_width=True)
     except Exception as e:
         st.exception(e)
+
+
+# AVERAGE BASKET VALUE BY AGE GROUP (TWO LINE GRAPHS: GIRLS | BOYS)
+# Same calendar filter 
+
+# Age groups and their line colours 
+AGE_GROUPS = ["17-20", "21-25", "26-30"]
+AGE_COLORS = ["#ff5757", "#1f5f99", "#6fbbdb"]
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_birthdays() -> pd.DataFrame:
+    """Date of birth of every student"""
+    students = pd.DataFrame(PPC_STUDENTS.data)[["id_number", "dob"]]
+    students["dob"] = pd.to_datetime(students["dob"], errors="coerce", dayfirst=True)
+    return students.rename(columns={"id_number": "student_id"})
+
+
+def age_group_of(age: pd.Series) -> pd.Series:
+    """Put each age into 17-20, 21-25 or 26-30 (any other age becomes empty)."""
+    return pd.cut(age, bins=[16, 20, 25, 30], labels=AGE_GROUPS)
+
+
+with chart_col:
+    # One heading above graphs
+    st.subheader("Average basket value (Age)")
+
+    # Anything that goes wrong below is shown on the page, right under the graphs
+    try:
+        # Transactions that passed the filter, plus their value and the student's birthday
+        by_age = in_range.merge(load_values(), on="transaction_id", how="left")
+        by_age = by_age.merge(load_birthdays(), on="student_id", how="left")
+        by_age = by_age.dropna(subset=["value", "dob"])
+
+        # Age of the student on the day of the transaction
+        tx_date, dob = by_age["datetime"], by_age["dob"]
+        had_birthday = (tx_date.dt.month > dob.dt.month) | (
+            (tx_date.dt.month == dob.dt.month) & (tx_date.dt.day >= dob.dt.day)
+        )
+        by_age["age"] = tx_date.dt.year - dob.dt.year - (~had_birthday).astype(int)
+        by_age["age_group"] = age_group_of(by_age["age"])
+        in_groups = by_age.dropna(subset=["age_group"])
+
+        def age_lines(gender: str) -> pd.DataFrame:
+            """Average basket value per period, one column per age group."""
+            rows = in_groups[in_groups["gender"] == gender]
+            lines = (
+                rows.groupby(["period", "age_group"], observed=True)["value"].mean()
+                .unstack("age_group")
+                .reindex(columns=AGE_GROUPS)
+                .reindex(all_periods).fillna(0)        # no sales -> drops to 0 
+            )
+            lines.index = chart_data.index             # same x-axis labels as above
+            return lines.round(2)
+
+        girls_lines, boys_lines = age_lines("Girls"), age_lines("Boys")
+
+        girls_graph, boys_graph = st.columns(2)
+
+        # Left graph: girls only
+        with girls_graph:
+            st.markdown("##### Girls")
+            if (in_groups["gender"] == "Girls").any():
+                st.line_chart(
+                    girls_lines,                       # columns: 17-20, 21-25, 26-30
+                    color=AGE_COLORS,                  # same order as the columns
+                    x_label=X_TITLE[view_by],
+                    y_label="Average basket value (transaction value)",
+                    height=400,
+                )
+            else:
+                st.info("No girls aged 17-30 with a transaction in this date range.")
+
+        # Right graph: boys only
+        with boys_graph:
+            st.markdown("##### Boys")
+            if (in_groups["gender"] == "Boys").any():
+                st.line_chart(
+                    boys_lines,
+                    color=AGE_COLORS,
+                    x_label=X_TITLE[view_by],
+                    y_label="Average basket value (transaction value)",
+                    height=400,
+                )
+            else:
+                st.info("No boys aged 17-30 with a transaction in this date range.")
+
+        st.caption(
+            f"Based on {len(in_groups):,} transactions by students aged 17-30 "
+            "(age on the day of the transaction). Transactions by other ages, or "
+            "without a date of birth, are not shown."
+        )
+
+        # The numbers behind the two graphs
+        with st.expander("Show average basket value (Age) data"):
+            girls_table, boys_table = st.columns(2)
+            girls_table.write("Girls")
+            girls_table.dataframe(girls_lines, use_container_width=True)
+            boys_table.write("Boys")
+            boys_table.dataframe(boys_lines, use_container_width=True)
+    except Exception as e:
+        st.exception(e)
