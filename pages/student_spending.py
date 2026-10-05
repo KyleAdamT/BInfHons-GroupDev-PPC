@@ -160,7 +160,7 @@ with st.sidebar:
         value=(max(DATA_MIN, DATA_MAX - timedelta(days=29)), DATA_MAX),
         min_value=DATA_MIN,
         max_value=DATA_MAX,
-        format="MM.DD.YYYY",
+        format="DD.MM.YYYY",
         help="Pick a start date and an end date.",
     )
 
