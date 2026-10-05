@@ -1,5 +1,7 @@
 """Shared UI pieces used by every page: page setup, logo, profile menu, disclaimer. Usage in a page: from ui import setup_page, page header, render_disclaimer"""
+from datetime import timedelta
 
+import pandas as pd
 import streamlit as st
 
 DISCLAIMER_TEXT = "Insight Disclaimer! Remember that the insights and suggestion provided by PPC Ltd. are based on inference and therefore cannot guarantee increased sales. All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
@@ -45,8 +47,7 @@ def setup_page(title: str, icon: str = "📈") -> None:
 
 def page_header(title: str) -> None:
     """Page title on the left."""
-    title_col =st.columns([6, 1])
-    # title_col.title(title)
+    st.title(title)
 
 def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
     """Red '!' fixed at bottom right corner; shows text while hovering over"""
@@ -77,3 +78,53 @@ def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
         """,
         unsafe_allow_html=True
     )
+
+#Filter side bar
+
+# Options for the "View by" time filter
+TIME_LEVELS = ["Hour", "Day", "Week", "Month", "Year"]
+
+#Filter side bar
+def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False):
+    """Calendar date-range filter (and optionally the 'View by' picker) in the sidebar.
+
+    Returns (range_start, range_end)               when show_view_by=False
+    Returns (range_start, range_end, view_by)      when show_view_by=True
+
+    range_end is the day AFTER the chosen end date, so use:
+        df["datetime"] >= range_start   and   df["datetime"] < range_end
+    view_by is one of "Hour", "Day", "Week", "Month", "Year".
+    """
+    with st.sidebar:
+        st.subheader("Filter")
+        date_range = st.date_input(
+            "Select date range.",
+            value=(max(data_min, data_max - timedelta(days=default_days - 1)), data_max),
+            min_value=data_min,
+            max_value=data_max,
+            format="MM.DD.YYYY",
+            help="Pick a start date and an end date.",
+        )
+
+        view_by = None
+        if show_view_by:
+            view_by = st.radio(
+                "View by",
+                TIME_LEVELS,
+                index=1,                      # default: Day
+                horizontal=True,
+                help="Group the visits by hour, day, week, month or year.",
+            )
+
+    # date_input returns only one date while the user is still picking the end date
+    if not isinstance(date_range, (tuple, list)) or len(date_range) != 2:
+        st.info("Select an end date to show the chart.")
+        st.stop()
+
+    start, end = date_range
+    range_start = pd.Timestamp(start)
+    range_end = pd.Timestamp(end) + pd.Timedelta(days=1)
+
+    if show_view_by:
+        return range_start, range_end, view_by
+    return range_start, range_end
