@@ -107,6 +107,10 @@ def card_css(key: str, image_file: str) -> str:
 
 def home():
     st.title("Welcome to PPC Ltd.")
+    #displays a success message if the user has just signed up. only displays once.
+    signup_success_message = st.session_state.pop("signup_success_message", None)
+    if signup_success_message:
+        st.success(signup_success_message)
 
     cards = {
         "f1": "student_spending",
