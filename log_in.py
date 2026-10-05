@@ -86,19 +86,47 @@ if not st.session_state.logged_in:
             if password != password_repeat:
                 st.warning("Passwords must match exactly, including capitalization and spaces.")
             elif first_name and last_name and username and phone and email and password and len(phone) == 10:
-                try:    
-                    #create new user in supabase auth
-                    session = supabase_auth.sign_up({"email": email, "password": password})
-                    #insert new user profile into users table in the supabase database
-                    conn.session_client().table("users").insert({
-                        "user_id": session.user.id,
-                        "first_name": first_name,
-                        "last_name": last_name,
-                        "username": username,
-                        "phone": phone,
-                        "email": email
-                    }).execute()
-                    st.success("Sign up successful! Please log in with your new credentials.")
+                try:
+                    #create a new user in the supabase auth system with the provided email and password, and store additional user data in the database    
+                    signup_response = supabase_auth.sign_up({
+                        "email": email,
+                        "password": password,
+                        "options": {
+                            "data": {
+                                "first_name": first_name,
+                                "last_name": last_name,
+                                "username": username,
+                                "phone": phone,
+                            }
+                        },
+                    })
+                    #fallback for auto login failure
+                    if signup_response.session is None:
+                        st.success(
+                            "Account created, but automatic login was unavailable. Please log in."
+                        )
+                    else:
+                        #attempts to retrieve the user's profile from the database after successful sign up and automatic login
+                        try:
+                            user_profile = (
+                                conn.session_client()
+                                .table("users")
+                                .select("*") #grabs all columns from the users table
+                                .eq("user_id", signup_response.session.user.id) #match column with newly created user's id
+                                .single() #retrives a single row ONLY
+                                
+                                .execute() 
+                            )
+                        except Exception as e:
+                            st.error(f"Account created, but automatic login failed: {e}")
+                        else:
+                            st.session_state.logged_in = True
+                            st.session_state.user_info = user_profile.data
+                            st.session_state.signup_success_message = (
+                                f"Account created successfully. Welcome, "
+                                f"{user_profile.data['first_name']}!"
+                            )
+                            st.switch_page("home.py")
                 except Exception as e:
                     st.error(f"Sign up failed: {e}")
             #TODO: display multiple warnings at once rather than first one that is encountered, and display them in a list format        
