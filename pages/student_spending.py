@@ -9,6 +9,10 @@ import pandas as pd
 import streamlit as st
 
 from db import PPC_STUDENTS, PPC_TRANSACTIONS
+from ui import page_header, render_disclaimer, setup_page
+
+
+setup_page("Spending")
 
 # SETTINGS
 
@@ -410,3 +414,5 @@ with chart_col:
             boys_table.dataframe(boys_lines, use_container_width=True)
     except Exception as e:
         st.exception(e)
+
+render_disclaimer()
