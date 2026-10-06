@@ -105,14 +105,14 @@ def make_labels(periods: pd.DatetimeIndex, level: str, multi_day: bool, multi_ye
     """
     year = "/%Y" if multi_year else ""
     if level == "Hour":
-        return list(periods.strftime("%A %m/%d %H:%M" if multi_day else "%H:%M"))
+        return list(periods.strftime("%A %d/%m %H:%M" if multi_day else "%H:%M"))
     if level == "Day":
-        return list(periods.strftime("%A %m/%d" + year))
+        return list(periods.strftime("%A %d/%m" + year))
     if level == "Week":
         week_ends = periods + pd.Timedelta(days=6)
         return [
-            f"{s_:%m/%d}{year.replace('/%Y', '/' + str(s_.year)) if multi_year else ''} - "
-            f"{e_:%m/%d}{year.replace('/%Y', '/' + str(e_.year)) if multi_year else ''}"
+            f"{s_:%d/%m}{year.replace('/%Y', '/' + str(s_.year)) if multi_year else ''} - "
+            f"{e_:%d/%m}{year.replace('/%Y', '/' + str(e_.year)) if multi_year else ''}"
             for s_, e_ in zip(periods, week_ends)
         ]
     if level == "Month":
@@ -160,7 +160,7 @@ with st.sidebar:
         value=(max(DATA_MIN, DATA_MAX - timedelta(days=29)), DATA_MAX),
         min_value=DATA_MIN,
         max_value=DATA_MAX,
-        format="MM.DD.YYYY",
+        format="DD.MM.YYYY",
         help="Pick a start date and an end date.",
     )
 
