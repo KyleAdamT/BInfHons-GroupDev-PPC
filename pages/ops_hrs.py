@@ -66,26 +66,12 @@ in_range = df[(df["datetime"] >= range_start) & (df["datetime"] < range_end)].co
 left_col, calendar_col = st.columns([1, 1], gap="large")
 
 with left_col:
-    st.subheader("Total sales")
+    st.subheader("Total sales (value)")
 
-    #Total value per period
-    in_range["period"] = period_start(in_range["datetime"], view_by)
-    sales = in_range.groupby("period")["value"].sum()
+    total_sales = in_range["value"].sum()
 
-    #0 value is shown 
-    periods = all_periods_in_range(range_start, range_end, view_by)
-    sales = sales.reindex(periods, fill_value=0)
-
-    #keep in time order
-    sales.index = sorted_labels(periods, view_by, range_start, range_end)
-
-    st.line_chart(
-        sales,
-        color="#1f5f99",
-        x_label=X_TITLE[view_by],
-        y_label="Total sales",
-    )
-
+    with st.container(border=True):
+        st.metric("Total sales (value) in selected period", f"R {total_sales:,.2f}")
 
 @st.fragment
 def render_calendar_view():
@@ -135,5 +121,25 @@ def render_calendar_view():
 with calendar_col:
     st.subheader("Calendar")
     render_calendar_view()
+
+
+st.subheader("Total sales (value)")
+
+#Total value per period
+in_range["period"] = period_start(in_range["datetime"], view_by)
+sales = in_range.groupby("period")["value"].sum()
+#0 value is shown 
+periods = all_periods_in_range(range_start, range_end, view_by)
+sales = sales.reindex(periods, fill_value=0)
+
+#keep in time order
+sales.index = sorted_labels(periods, view_by, range_start, range_end)
+
+st.line_chart(
+    sales,
+    color="#1f5f99",
+    x_label=X_TITLE[view_by],
+    y_label="Total sales (Rands)",
+)
 
 render_disclaimer()
