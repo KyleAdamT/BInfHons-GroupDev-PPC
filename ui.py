@@ -209,11 +209,11 @@ def make_labels(periods: pd.DatetimeIndex, level: str, range_start, range_end) -
     year = "/%Y" if multi_year else ""
 
     if level == "Hour":
-        return list(periods.strftime("%A %m/%d %H:%M" if multi_day else "%H:%M"))
+        return list(periods.strftime("%A %d/%m %H:%M" if multi_day else "%H:%M"))
     if level == "Day":
-        return list(periods.strftime("%A %m/%d" + year))
+        return list(periods.strftime("%A %d/%m" + year))
     if level == "Week":
-        fmt = "%m/%d" + year
+        fmt = "%d/%m" + year
         week_ends = periods + pd.Timedelta(days=6)
         return [f"{s:{fmt}} - {e:{fmt}}" for s, e in zip(periods, week_ends)]
     if level == "Month":
