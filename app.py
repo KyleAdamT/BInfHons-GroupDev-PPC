@@ -1,6 +1,7 @@
 from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
+from ui import apply_logo
 
 st.set_page_config(layout="wide")
 
@@ -31,7 +32,7 @@ st.html(
 
 # check if user is logged in, display logo, store user info in current_user variable
 if st.session_state.get("logged_in", False):
-    st.logo(str(Path(__file__).parent / "images" / "logo.png"), size="large")
+    apply_logo()
     current_user = st.session_state.get("user_info")
     #style the st.popover to be a circular button with a user icon in its centre
     if current_user is not None:
