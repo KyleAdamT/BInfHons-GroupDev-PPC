@@ -35,12 +35,16 @@ def get_user_client():
 def _apply_pharmacy_scope(query):
     profile = get_user_profile()
 
-    if profile["role"] != "superuser":
+    if profile["role"] == "superuser":
+        vendor_id = st.session_state.get("selected_vendor_id")
+    else:
         vendor_id = profile.get("vendor_id")
         if vendor_id is None:
             st.error("Your account is not assigned to a pharmacy.")
             st.stop()
 
+    # none means a superuser has selected the "All pharmacies" option
+    if vendor_id is not None:
         query = query.eq("vendor_id", vendor_id)
 
     return query

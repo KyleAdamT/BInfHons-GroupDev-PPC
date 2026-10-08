@@ -33,6 +33,36 @@ st.html(
 if st.session_state.get("logged_in", False):
     st.logo(str(Path(__file__).parent / "images" / "logo.png"), size="large")
     current_user = st.session_state.get("user_info")
+    # check users current role, if superuser display a pharmacy selection dropdown in the sidebar
+    if current_user and current_user.get("role") == "superuser":
+        vendor_rows = (
+            st.connection(
+                "supabase_connection",
+                type=SupabaseConnection,
+            )
+            .session_client()
+            .table("vendors")
+            .select("vendor_id, name")
+            .order("name")
+            .execute()
+            .data
+        )
+
+        vendor_names = {row["vendor_id"]: row["name"] for row in vendor_rows}
+        vendor_options = [None, *vendor_names.keys()]
+
+        with st.sidebar:
+            st.selectbox(
+                "Pharmacy",
+                options=vendor_options,
+                format_func=lambda vendor_id: (
+                    "All pharmacies"
+                    if vendor_id is None
+                    else vendor_names[vendor_id]
+                ),
+                key="selected_vendor_id",
+            )
+
     #style the st.popover to be a circular button with a user icon in its centre
     if current_user is not None:
         st.html(
