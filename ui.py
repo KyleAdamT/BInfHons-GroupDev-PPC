@@ -10,15 +10,15 @@ import pandas as pd
 import streamlit as st
 
 IMG_DIR = Path(__file__).parent / "assets"
-LOGO_WIDE = IMG_DIR / "PPC_new_logo.svg"   
-LOGO_ICON = IMG_DIR / "PPC_new_log.svg"
+LOGO_BADGE = IMG_DIR / "PPC_new_logo.svg"
+COMPANY_NAME = "PPC Ltd."
 
 # -------- DISCLAIMER --------
 DISCLAIMER_TEXT = "Insight Disclaimer! Insights and suggestion provided by PPC Ltd. do not guarantee increased sales. " \
 "All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
 
 def apply_logo() -> None:
-    st.logo(str(LOGO_WIDE))
+    st.logo(str(LOGO_BADGE))
     
 def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Call once per page, or once in app.py.
