@@ -44,9 +44,7 @@ LOGO_BADGE = IMG_DIR / "PPC_new_logo.svg"
 COMPANY_NAME = "PPC Ltd."
 
 # -------- DISCLAIMER --------
-DISCLAIMER_TEXT = "Insight Disclaimer! Insights and suggestion provided by PPC Ltd. do not guarantee increased sales. " \
-"All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
-
+DISCLAIMER_TEXT = "Disclaimer! Insights provided by PPC Ltd. do not guarantee increased sales. "
 def apply_logo() -> None:
     st.logo(str(LOGO_BADGE))
     
@@ -104,14 +102,14 @@ def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
         .disclaimer {{position: fixed; bottom: 24px; right: 24px; z-index: 9999;}}
         .disclaimer .icon {{
             width: 42px; height: 42px; border-radius: 50%;
-             background: #d93025; color: #ffffff; font-weight: 800; font-size: 26px;
+             background: {ALERT_COLOR}; color: {ALERT_TEXT}; font-weight: 800; font-size: 26px;
             display: flex; align-items: center; justify-content: center;
             cursor: help; box-shadow: 0 2px 8px rgba(0,0,0,.3);
         }}
         .disclaimer .text {{
             position: absolute; bottom: 52px; right: 0; width: 280px;
             background: {ALERT_COLOR} ; border: 2px solid {ALERT_COLOR}; color: {ALERT_TEXT}; padding: 12px; border-radius: 8px;
-            font-size: 13px; line-height: 1.4;
+            font-size: 18px; line-height: 1.4;
             opacity: 0; visibility: hidden; transition: opacity 4s ease 3s, visibility 0s linear 6s;
         }}
         .disclaimer:hover .text {{
