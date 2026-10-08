@@ -66,17 +66,58 @@ if not st.session_state.logged_in:
         if st.button("Log In", type="primary"):
             if email and password:
                 try:
-                    session = supabase_auth.sign_in_with_password({"email": email, "password": password})
-                    user_profile = conn.session_client().table("users").select("*").eq("user_id", session.user.id).single().execute()
+                    auth_session = supabase_auth.sign_in_with_password(
+                        {"email": email, "password": password}
+                    )
+
+                    # identifies this person resides in public.users table.
+                    auth_user_id = auth_session.user.id
+
+                    profile_result = (
+                        conn.session_client()
+                        .table("users")
+                        .select(
+                            "user_id, first_name, last_name, username, "
+                            "email, phone, role, vendor_id"
+                        )
+                        .eq("user_id", auth_user_id)
+                        .single()
+                        .execute()
+                    )
+
+                    profile = profile_result.data
+                    #role validation to ensure only users with allowed roles can log in
+                    if profile["role"] not in {"superuser", "manager", "employee"}:
+                        raise ValueError("This account does not have an allowed role.")
+
+                    if profile["role"] in {"manager", "employee"} and profile["vendor_id"] is None:
+                        raise ValueError("This account is not assigned to a pharmacy.")
+
+                    # set logged-in state only after the profile is fetched and validated.
                     st.session_state.logged_in = True
-                    st.session_state.user_info = user_profile.data
-                    st.success(f"Welcome back, {user_profile.data['first_name']}!")
+                    st.session_state.auth_user_id = auth_user_id
+                    st.session_state.user_info = profile
+
+                    st.success(f"Welcome back, {profile['first_name']}!")
                     st.switch_page("home.py")
-                #exception handling for login failure    
+
                 except Exception as e:
+                    # if the auth succeeded but the profile was missing or invalid,
+                    # don't leave this app session marked as logged in.
+                    st.session_state.logged_in = False
+                    st.session_state.auth_user_id = None
+                    st.session_state.user_info = None
                     st.error(f"Login failed: {e}")
             else:
                 st.warning("Please enter both email and password to log in.")
+
+    
+    
+    
+    #SIGN UP LOGIC BEING CONSIDERED FOR REMOVAL... FOR THE TIME BEING AT LEAST. 
+    #COULD BE REPURPOSED FOR FUTURE USE? 
+    #LIKE WHEN A MANAGER WANTS TO CREATE AN ACCOUNT FOR AN EMPLOYEE.
+
 
     #sign up button and logic for sign up
     #data inserted into connected supabase database

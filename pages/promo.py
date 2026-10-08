@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
  
-from db import PPC_TRANSACTIONS
+from db import fetch_transactions
 from ui import (
     TZ,
     X_TITLE,
@@ -40,14 +40,14 @@ def bracket_scheme(step: int):
  
 # LOAD DATA
 
-@st.cache_data(ttl=600, show_spinner="Loading transactions...")
-def load_data(step: int, is_fraction: bool) -> pd.DataFrame:
-    """One row per transaction: local datetime, value and discount bracket."""
-    rows = PPC_TRANSACTIONS.data
+transaction_rows = fetch_transactions("datetime,value,discount")
+
+
+def load_data(rows: list[dict], step: int, is_fraction: bool) -> pd.DataFrame:
+    # check if there are any transactions, if not return an empty dataframe with appropriate columns
     if not rows:
-        return pd.DataFrame()
- 
-    df = pd.DataFrame(rows)[["datetime", "value", "discount"]]
+        return pd.DataFrame(columns=["datetime", "value", "discount", "bracket"])
+    df = pd.DataFrame(rows, columns=["datetime", "value", "discount"])
     df["datetime"] = (
         pd.to_datetime(df["datetime"], utc=True)
         .dt.tz_convert(TZ)
@@ -61,13 +61,17 @@ def load_data(step: int, is_fraction: bool) -> pd.DataFrame:
     df["bracket"] = pd.cut(pct, bins=edges, labels=labels)
     return df.dropna(subset=["datetime", "value", "bracket"])
 
-df = load_data(STEP, DISCOUNT_IS_FRACTION)
+
+df = load_data(transaction_rows, STEP, DISCOUNT_IS_FRACTION)
+
 if df.empty:
     st.warning("Not enough transaction data to draw the chart yet.")
     st.stop()
 
-if len(PPC_TRANSACTIONS.data) >= 1000:
-    st.warning("**1000 or more transactions were loaded. The database may be cutting results off, so these total could be incomplete.**")
+if len(transaction_rows) >= 1000:
+    st.warning(
+        "**1000 or more transactions were loaded. The database may be cutting results off, so these totals could be incomplete.**"
+    )
  
 # FILTER (sidebar filter from ui.py)
 

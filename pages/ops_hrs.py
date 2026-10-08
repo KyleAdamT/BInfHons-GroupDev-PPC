@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from streamlit_calendar import calendar as render_calendar
 
-from db import PPC_TRANSACTIONS
+from db import fetch_transactions
 from ui import (
     TZ,
     X_TITLE,
@@ -25,9 +25,14 @@ page_header("Demand")
 
 # LOAD DATA
 
-@st.cache_data(ttl=600, show_spinner="Loading transactions...")
 def load_data() -> pd.DataFrame:
-    df = pd.DataFrame(PPC_TRANSACTIONS.data)[["transaction_id", "datetime", "value"]]
+    #grab transaction data from supabase, convert to local timezone - return it
+    rows = fetch_transactions("transaction_id,datetime,value")
+    df = pd.DataFrame(rows, columns=["transaction_id", "datetime", "value"])
+
+    if df.empty:
+        return df
+
     df["datetime"] = (
         pd.to_datetime(df["datetime"], utc=True)
         .dt.tz_convert(TZ)
