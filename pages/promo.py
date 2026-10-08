@@ -1,93 +1,120 @@
-"""Promotions page: total sales over time by discount bracket, vs a no-discount baseline."""
+"""pages/promo.py
+
+Promotions page: total sales over time by discount bracket, vs a no-discount baseline.
+Uses the shared sidebar filter and time helpers from ui.py."""
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
  
 from db import PPC_TRANSACTIONS
-from ui import page_header, render_disclaimer, setup_page
+from ui import (
+    TZ,
+    X_TITLE,
+    all_periods_in_range,
+    page_header, 
+    period_start,
+    render_disclaimer, 
+    setup_page,
+    sidebar_date_filter,
+)
  
-setup_page("Promotions")
-#TODO: call page_header, idk where 
+setup_page("Promotion Analysis")
+page_header("Promotion Analysis")
+
+
 # ---------- Settings the team / client may want to change ----------
 STEP = 10  # bracket width in percentage points (use a number that divides 100: 5, 10, 20, 25)
 DISCOUNT_IS_FRACTION = False  # True if the discount column stores 0.15 for 15%, False if it stores 15
 GREY = "#cfcfcf"
 PALETTE = ["#636EFA", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A",
            "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
-FREQS = {"Day": "D", "Week": "W", "Month": "MS"}   # label shown -> pandas code
+
+def bracket_scheme(step: int):
+    """Bin edges and labels. Baseline = exactly 0% discount. Brackets are (0,10], (10,20], ... so a discount of exactly 10% falls in "0-10%"."""
+    edges = [-0.001,0] + list(range(step, 101, step))
+    labels =["Baseline"] + [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
+    return edges, labels
  
  
-# The three arguments are part of the cache key, so changing any of them
-# (or the settings above, which are passed in below) never shows stale data.
-@st.cache_data(ttl="5m")
-def load_data(freq: str, step: int, is_fraction: bool) -> pd.DataFrame:
-    """Total sales per period. Rows = periods, columns = Baseline + discount brackets."""
+# LOAD DATA
+
+@st.cache_data(ttl=600, show_spinner="Loading transactions...")
+def load_data(step: int, is_fraction: bool) -> pd.DataFrame:
+    """One row per transaction: local datetime, value and discount bracket."""
     rows = PPC_TRANSACTIONS.data
     if not rows:
         return pd.DataFrame()
  
-    df = pd.DataFrame(rows)
-    df["datetime"] = pd.to_datetime(df["datetime"], utc=True).dt.tz_localize(None)
-    df["value"] = pd.to_numeric(df["value"])
-    discount = pd.to_numeric(df["discount"])
-    pct = discount * 100 if is_fraction else discount
- 
-    # Baseline = exactly 0% discount. Brackets are (0,10], (10,20], ... so a
-    # discount of exactly 10% falls in the lower bracket ("0–10%").
-    edges = [-0.001, 0] + list(range(step, 101, step))
-    labels = ["Baseline"] + [f"{lo}–{lo + step}%" for lo in range(0, 100, step)]
-    df["bracket"] = pd.cut(pct, bins=edges, labels=labels)
- 
-    totals = (
-        df.groupby([pd.Grouper(key="datetime", freq=freq), "bracket"], observed=True)["value"]
-        .sum()
-        .unstack("bracket")
+    df = pd.DataFrame(rows)[["datetime", "value", "discount"]]
+    df["datetime"] = (
+        pd.to_datetime(df["datetime"], utc=True)
+        .dt.tz_convert(TZ)
+        .dt.tz_localize(None)
     )
-    # Periods with no sales at all count as 0 instead of being skipped
-    all_periods = pd.date_range(totals.index.min(), totals.index.max(), freq=freq)
-    totals = totals.reindex(all_periods).fillna(0)
-    totals = totals[[c for c in labels if c in totals.columns]]  # hides brackets with no sales
-    totals.index.name = "period"
-    return totals
- 
- 
-# ---------- Sidebar: reserve the Filters spot first, then Preferences ----------
-with st.sidebar:
-    filters_box = st.container()   # filled in later, once the data is loaded
-    st.header("Preferences")
-    freq_name = st.selectbox("Group sales by", list(FREQS), index=2)
-    scale = st.radio("Show as", ["Total sales", "% of baseline"])
-    show_markers = st.toggle("Show data points", value=False)
- 
-df = load_data(FREQS[freq_name], STEP, DISCOUNT_IS_FRACTION)
- 
-# ---------- Header ----------
-page_header("Promotions: sales by discount bracket")
- 
-if df.empty or "Baseline" not in df.columns or len(df) < 2:
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    discount = pd.to_numeric(df["discount"], errors="coerce")
+    pct = discount * 100 if is_fraction else discount
+
+    edges, labels = bracket_scheme(step)
+    df["bracket"] = pd.cut(pct, bins=edges, labels=labels)
+    return df.dropna(subset=["datetime", "value", "bracket"])
+
+df = load_data(STEP, DISCOUNT_IS_FRACTION)
+if df.empty:
     st.warning("Not enough transaction data to draw the chart yet.")
     st.stop()
- 
+
 if len(PPC_TRANSACTIONS.data) >= 1000:
-    st.warning("1000 or more transactions were loaded. The database may be cutting results "
-               "off, so these totals could be incomplete. Ask whoever owns db.py about this.")
+    st.warning("**1000 or more transactions were loaded. The database may be cutting results off, so these total could be incomplete.**")
  
-# ---------- Sidebar: filters ----------
-brackets = [c for c in df.columns if c != "Baseline"]
+# FILTER (sidebar filter from ui.py)
+
+DATA_MIN = df["datetime"].min().date()
+DATA_MAX = df["datetime"].max().date()
+
+range_start, range_end, view_by = sidebar_date_filter(
+    DATA_MIN,
+    DATA_MAX,
+    default_days=(DATA_MAX - DATA_MIN).days + 1,
+    show_view_by=True
+)
+
+in_range = df[(df["datetime"] >= range_start) & (df["datetime"] < range_end)].copy()
+if in_range.empty:
+    st.warning("No transactions in this date range.")
+    st.stop()
+
+# TOTAL SALES PER PERIOD (rows = periods, columns = Baseline + discount brackets)
+
+in_range['period'] = period_start(in_range["datetime"], view_by)
+all_periods = all_periods_in_range(range_start, range_end, view_by)
+
+_, all_labels = bracket_scheme(STEP)
+totals = (
+    in_range.groupby(["period", "bracket"], observed=True)["value"].sum().unstack("bracket")
+)
+totals.columns = totals.columns.astype(str)
+totals = totals.reindex(all_periods).fillna(0)       #periods with no sales count as 0
+totals = totals[[c for c in all_labels if c in totals.columns]]      #hides brackets with no sales
+if "Baseline" not in totals.columns:
+    totals.insert(0, "Baseline", 0.0)
+
+brackets = [c for c in totals.columns if c != "Baseline"]
 colours = {b: PALETTE[i % len(PALETTE)] for i, b in enumerate(brackets)}
+
+# SIDEBAR: bracket checkboxes + preferences (below the shared date filter)
  
-with filters_box:
-    st.header("Filters")
-    dmin, dmax = df.index.min().to_pydatetime(), df.index.max().to_pydatetime()
-    start, end = st.slider(
-        "Date range", min_value=dmin, max_value=dmax, value=(dmin, dmax),
-        format="MMM YYYY" if freq_name == "Month" else "D MMM YYYY",
-    )
+with st.sidebar:
     st.subheader("Discount brackets")
     selected = {b: st.checkbox(b, value=True, key=f"chk_{b}") for b in brackets}
  
-df_view = df.loc[start:end]
+    st.subheader("Preferences")
+    scale = st.radio("Show as", ["Total sales", "% of baseline"])
+    show_markers = st.toggle("Show data points", value=False)
+ 
+df_view = totals
 if scale == "% of baseline":
     base = df_view["Baseline"].replace(0, np.nan)   # avoid dividing by 0
     df_view = df_view.div(base, axis=0) * 100
@@ -95,7 +122,9 @@ if scale == "% of baseline":
 else:
     y_title = "Total sales"
  
-# ---------- Chart ----------
+ 
+# CHART
+ 
 if not any(selected.values()):
     st.info("Tick at least one discount bracket in the left panel to compare it with the baseline.")
  
@@ -116,9 +145,8 @@ fig.add_trace(go.Scatter(  # baseline is always shown
     line=dict(color="black", width=3, dash="dash")))
 fig.update_layout(height=550, hovermode="x unified",
                   margin=dict(l=10, r=10, t=10, b=10),
-                  xaxis_title="Time", yaxis_title=y_title,
+                  xaxis_title=X_TITLE[view_by], yaxis_title=y_title,
                   legend=dict(orientation="h", y=1.08))
 st.plotly_chart(fig, width="stretch")
  
 render_disclaimer()
- 
