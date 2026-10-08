@@ -24,6 +24,7 @@ HEADER_BG = BLUE_01          # header bar (same as the logo)
 HEADER_TEXT = NAVY_01        # text and icons on the header
 ALERT_COLOR = RED_01         # disclaimer icon and box
 
+#student spending roles
 GIRL_COLOR = RED_02
 BOY_COLOR = BLUE_02
 OTHER_COLOR = BLUE_03
