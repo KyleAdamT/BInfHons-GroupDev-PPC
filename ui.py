@@ -59,16 +59,16 @@ def apply_theme() -> None:
     st.markdown(
         """
         <style>
-        [data-testid="stHeader"] {height: 5.5rem; background-color: #A0C8EB  !important;}
+        [data-testid="stHeader"] {height: 5.5rem; background-color: var(--header-bg)  !important;}
         [data-testid="stLogo"], [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
-        [data-testid="stHeader"] svg {color: #1F2A44 !important; fill: #1F2A44;}
+        [data-testid="stHeader"] svg {color: var(--header-text) !important; fill: var(--header-text);}
         [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
         [data-testid="stHeader"] a span {font-size: 1.25rem !important; font-weight: 600 !important;}
         [data-testid="stHeader"] a:hover, [data-testid="stHeader"] button:hover {
-            background-color: rgba(255, 255, 255, 0.5) !important;}
+            background-color: color-mix(in srgb, var(--header-hover) 50%, transparent) !important;}
         </style>
         """,
         unsafe_allow_html=True,
