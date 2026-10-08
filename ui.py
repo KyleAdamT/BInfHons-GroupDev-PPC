@@ -10,25 +10,28 @@ import pandas as pd
 import streamlit as st
 
 # ------ COLOUR PALETTE -------
-RED_01 = "#d93025"       # strong red
-RED_02 = "#ff5757"       # softer red
-BLUE_01 = "#A0C8EB"      # logo blue
-BLUE_02 = "#1f5f99"      # mid blue
-BLUE_03 = "#6fbbdb"      # light blue
-NAVY_01 = "#1F2A44"      # dark text colour
+RED_01 = "#d93025"       #strong red
+RED_02 = "#ff5757"       #softer red
+BLUE_01 = "#A0C8EB"      #logo blue
+BLUE_02 = "#1f5f99"      #mid blue
+BLUE_03 = "#6fbbdb"      #light blue
+NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
+WHITE_01 = "#ffffff"
 
 # ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
-HEADER_BG = BLUE_01          # header bar (same as the logo)
-HEADER_TEXT = NAVY_01        # text and icons on the header
-ALERT_COLOR = RED_01         # disclaimer icon and box
+HEADER_BG = BLUE_01          #header bar (same as the logo)
+HEADER_TEXT = NAVY_01        #text and icons on the header
+HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
+ALERT_COLOR = RED_01         #disclaimer icon and box
+ALERT_TEXT = WHITE_01        #disclaimer text
 
 #student spending roles
 GIRL_COLOR = RED_02
 BOY_COLOR = BLUE_02
 OTHER_COLOR = BLUE_03
-AVERAGE_COLOR = BLACK_01     # "everyone" line on Spending
+AVERAGE_COLOR = BLACK_01    
 AGE_GROUPS = ["17-20", "21-25", "26-30"]
 AGE_COLORS = [RED_02, BLUE_02, BLUE_03]
 
@@ -48,8 +51,11 @@ def apply_logo() -> None:
     st.logo(str(LOGO_BADGE))
     
 def apply_theme() -> None:
-    """Shared look (header bar colors, nav size). Call once per page, or once in app.py.
-    Header styling copied from home.py so every page matches."""
+    """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
+    st.markdown(
+        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT}; }}</style>",
+        unsafe_allow_html=True
+    )
     st.markdown(
         """
         <style>
