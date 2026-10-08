@@ -33,6 +33,7 @@ st.html(
 if st.session_state.get("logged_in", False):
     st.logo(str(Path(__file__).parent / "images" / "logo.png"), size="large")
     current_user = st.session_state.get("user_info")
+
     #style the st.popover to be a circular button with a user icon in its centre
     if current_user is not None:
         st.html(
