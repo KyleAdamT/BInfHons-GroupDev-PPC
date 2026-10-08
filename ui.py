@@ -9,6 +9,8 @@ from datetime import timedelta
 import pandas as pd
 import streamlit as st
 
+from db import get_user_client
+
 DISCLAIMER_TEXT = "Insight Disclaimer! Remember that the insights and suggestion provided by PPC Ltd. are based on inference and therefore cannot guarantee increased sales. All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
 
 
@@ -48,6 +50,31 @@ def setup_page(title: str, icon: str = "📈") -> None:
     # Keep logged-out visitors off the page (like after a browser refresh)
     if not st.session_state.get("logged_in"):
         st.switch_page("log_in.py")
+        st.stop()
+
+    current_user = st.session_state.get("user_info") or {}
+    if current_user.get("role") == "superuser":
+        vendor_rows = (
+            get_user_client()
+            .table("vendors")
+            .select("vendor_id, name")
+            .order("name")
+            .execute()
+            .data
+        )
+        vendor_names = {row["vendor_id"]: row["name"] for row in vendor_rows}
+
+        with st.sidebar:
+            st.selectbox(
+                "Pharmacy",
+                options=[None, *vendor_names],
+                format_func=lambda vendor_id: (
+                    "All pharmacies"
+                    if vendor_id is None
+                    else vendor_names[vendor_id]
+                ),
+                key="selected_vendor_id",
+            )
 
 
 def page_header(title: str) -> None:
