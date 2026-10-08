@@ -1,4 +1,5 @@
 import streamlit as st
+import string
 from st_supabase_connection import SupabaseConnection
 
 # initialise supabase connection
@@ -83,20 +84,59 @@ if not st.session_state.logged_in:
     #TODO: handle case where user attempts to sign up with an email that is already registered
     elif login_mode == "Sign Up":
         if st.button("Sign Up", type="primary"):
+            password_criteria = []
+            #handle empty fields
+            if not first_name.strip():
+                password_criteria.append("First name cannot be empty.")
+            if not last_name.strip():   
+                password_criteria.append("Last name cannot be empty.")
+            if not username.strip():
+                password_criteria.append("Username cannot be empty.")
+            if not email.strip():
+                password_criteria.append("Email cannot be empty.")
+
+            #check if phone number is exactly 10 digits and contains only numbers
+            phone_digits = phone.strip()
+            if not phone_digits.isdigit() or len(phone_digits) != 10:
+                password_criteria.append("Phone number must be exactly 10 digits.")
+
+            #handle empty password and password validation criteria
+            if not password:
+                password_criteria.append("Password cannot be empty.")
+            else:
+                if len(password) < 6:
+                    password_criteria.append("Password must be at least 6 characters long.")
+                if not any(character.islower() for character in password):
+                    password_criteria.append("Password must contain at least one lowercase letter.")
+                if not any(character.isupper() for character in password):
+                    password_criteria.append("Password must contain at least one uppercase letter.")
+                if not any(character.isdigit() for character in password):
+                    password_criteria.append("Password must contain at least one digit.")
+                if not any(character in string.punctuation for character in password):
+                    password_criteria.append("Password must contain at least one special character.")
+
+            #check if password and repeated password match
             if password != password_repeat:
-                st.warning("Passwords must match exactly, including capitalization and spaces.")
-            elif first_name and last_name and username and phone and email and password and len(phone) == 10:
+                password_criteria.append("Passwords must match. Please re-enter your password.")
+
+            #display password criteria warnings
+            if password_criteria:
+                st.warning("Please address the following issues before signing up:")
+                for error in password_criteria:
+                    st.write(f"- {error}")
+
+            else:
                 try:
                     #create a new user in the supabase auth system with the provided email and password, and store additional user data in the database    
                     signup_response = supabase_auth.sign_up({
-                        "email": email,
+                        "email": email.strip(),
                         "password": password,
                         "options": {
                             "data": {
-                                "first_name": first_name,
-                                "last_name": last_name,
-                                "username": username,
-                                "phone": phone,
+                                "first_name": first_name.strip(),
+                                "last_name": last_name.strip(),
+                                "username": username.strip(),
+                                "phone": phone_digits,
                             }
                         },
                     })
@@ -129,8 +169,3 @@ if not st.session_state.logged_in:
                             st.switch_page("home.py")
                 except Exception as e:
                     st.error(f"Sign up failed: {e}")
-            #TODO: display multiple warnings at once rather than first one that is encountered, and display them in a list format        
-            elif not (first_name and last_name and username and phone and email and password):
-                st.warning("Please fill in all fields.")
-            else:
-                st.warning("Please enter a valid 10-digit phone number.")
