@@ -110,7 +110,7 @@ def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
         }}
         .disclaimer .text {{
             position: absolute; bottom: 52px; right: 0; width: 280px;
-            background: #d93025e6 ; border: 2px solid #d93025; color: #ffffff; padding: 12px; border-radius: 8px;
+            background: {ALERT_COLOR} ; border: 2px solid {ALERT_COLOR}; color: {ALERT_TEXT}; padding: 12px; border-radius: 8px;
             font-size: 13px; line-height: 1.4;
             opacity: 0; visibility: hidden; transition: opacity 4s ease 3s, visibility 0s linear 6s;
         }}
