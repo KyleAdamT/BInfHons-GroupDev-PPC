@@ -18,7 +18,8 @@ BLUE_03 = "#6fbbdb"      # light blue
 NAVY_01 = "#1F2A44"      # dark text colour
 BLACK_01 = "#000000"
 
-# ------- COLOUR ROLES --------
+# ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
+# these are what should be imported to pages, not colours from the palette directly
 HEADER_BG = BLUE_01          # header bar (same as the logo)
 HEADER_TEXT = NAVY_01        # text and icons on the header
 ALERT_COLOR = RED_01         # disclaimer icon and box
