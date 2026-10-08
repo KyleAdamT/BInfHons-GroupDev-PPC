@@ -11,7 +11,7 @@ Page layout (top to bottom):
 import pandas as pd
 import streamlit as st
 
-from db import PPC_STUDENTS, PPC_TRANSACTIONS
+from db import fetch_student_insights, fetch_transactions
 
 
 # ============================================================================
@@ -65,26 +65,47 @@ def normalise_gender(value):
         return "Males"
     return "Other"                          # "other", blank or anything unrecognised                         #Other or missing
 
-@st.cache_data(ttl=600, show_spinner="Loading transactions...")
-def load_data() -> pd.DataFrame:
-    """Join transactions to students so every transaction has a gender."""
-    students = pd.DataFrame(PPC_STUDENTS.data)[["id_number", "gender"]]
-    transactions = pd.DataFrame(PPC_TRANSACTIONS.data)[
-        ["transaction_id", "student_id", "datetime"]
-    ]
 
+def load_data() -> pd.DataFrame:
+    #grab transaction and student data from supabase, merge into one dataframe, and return it
+    transaction_rows = fetch_transactions(
+        "transaction_id,student_id,vendor_id,datetime,value"
+    )
+    student_rows = fetch_student_insights(
+        "vendor_id,student_id,gender,dob"
+    )
+    columns = [
+        "transaction_id",
+        "student_id",
+        "vendor_id",
+        "datetime",
+        "value",
+        "gender",
+        "dob",
+    ]
+    # iff either table is empty, return empty dataframe
+    if not transaction_rows or not student_rows:
+        return pd.DataFrame(columns=columns)
+    transactions = pd.DataFrame(transaction_rows)
+    students = pd.DataFrame(student_rows)
+
+    # merge tables on student_id and vendor_id, keeping only transactions that have a matching student record
     df = transactions.merge(
-        students, left_on="student_id", right_on="id_number", how="inner"
+        students,
+        on=["student_id", "vendor_id"],
+        how="inner",
     )
 
-    # Convert the UTC timestamp to local time and drop the timezone info
-    # (TZ is imported from ui.py)
+    # convert datetime to local timezone, value to numeric, dob to datetime, and normalise gender
     df["datetime"] = (
         pd.to_datetime(df["datetime"], utc=True)
         .dt.tz_convert(TZ)
         .dt.tz_localize(None)
     )
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    df["dob"] = pd.to_datetime(df["dob"], errors="coerce", dayfirst=True)
     df["gender"] = df["gender"].map(normalise_gender)
+
     return df.dropna(subset=["gender", "datetime"])
 
 
@@ -186,22 +207,13 @@ with chart_col:
 AVERAGE_COLOR = "#000000"         # line colour for the average of all students
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def load_values() -> pd.DataFrame:
-    """The value (basket value) of every transaction, keyed by transaction_id."""
-    values = pd.DataFrame(PPC_TRANSACTIONS.data)[["transaction_id", "value"]]
-    values["value"] = pd.to_numeric(values["value"], errors="coerce")
-    return values
-
-
 with chart_col:
     # Heading first, so something always shows even if a step below fails
     st.subheader("Average basket value")
 
     try:
         # Add the transaction value to the transactions that passed the filter
-        priced = in_range.merge(load_values(), on="transaction_id", how="left")
-        priced = priced.dropna(subset=["value"])
+        priced = in_range.dropna(subset=["value"]).copy()
 
         # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
@@ -252,14 +264,6 @@ AGE_GROUPS = ["17-20", "21-25", "26-30"]
 AGE_COLORS = ["#ff5757", "#1f5f99", "#6fbbdb"]
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def load_birthdays() -> pd.DataFrame:
-    """Date of birth of every student"""
-    students = pd.DataFrame(PPC_STUDENTS.data)[["id_number", "dob"]]
-    students["dob"] = pd.to_datetime(students["dob"], errors="coerce", dayfirst=True)
-    return students.rename(columns={"id_number": "student_id"})
-
-
 def age_group_of(age: pd.Series) -> pd.Series:
     """Put each age into 17-20, 21-25 or 26-30 (any other age becomes empty)."""
     return pd.cut(age, bins=[16, 20, 25, 30], labels=AGE_GROUPS)
@@ -271,9 +275,7 @@ with chart_col:
 
     try:
         # Transactions that passed the filter, plus their value and the student's birthday
-        by_age = in_range.merge(load_values(), on="transaction_id", how="left")
-        by_age = by_age.merge(load_birthdays(), on="student_id", how="left")
-        by_age = by_age.dropna(subset=["value", "dob"])
+        by_age = in_range.dropna(subset=["value", "dob"]).copy()
 
         # Age of the student on the day of the transaction
         tx_date, dob = by_age["datetime"], by_age["dob"]

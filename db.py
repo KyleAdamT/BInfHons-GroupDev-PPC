@@ -7,28 +7,51 @@ connection = st.connection(
     type=SupabaseConnection,
 )
 
-# Fetch and store data directly into global variables
-PPC_STUDENTS = execute_query(
-    connection.table("students").select("*"),
-    ttl="5m",
-)
+#prepare user profile data for use in the app, check if user is logged in and has a valid role
+def get_user_profile() -> dict:
+    profile = st.session_state.get("user_info")
 
-PPC_VENDORS = execute_query(
-    connection.table("vendors").select("*"),
-    ttl="5m",
-)
+    if not st.session_state.get("logged_in") or not profile:
+        st.error("Please log in to access this data.")
+        st.stop()
 
-PPC_TRANSACTIONS = execute_query(
-    connection.table("transactions").select("*"),
-    ttl="5m",
-)
+    if profile.get("role") not in {"superuser", "manager", "employee"}:
+        st.error("Your account does not have an allowed role.")
+        st.stop()
 
-PPC_VENDOR_TYPES = execute_query(
-    connection.table("vendor_type").select("*"),
-    ttl="5m",
-)
+    return profile
 
-PPC_USERS = execute_query(
-    connection.table("users").select("*"),
-    ttl="5m",
-)
+
+def get_user_client():
+    # confirm that session_client() retains the signed-in user's auth session
+    # when called from other Streamlit pages and on later reruns.
+    connection = st.connection(
+        "supabase_connection",
+        type=SupabaseConnection,
+    )
+    return connection.session_client()
+
+# apply pharmacy scope to queries based on the user's role and vendor assignment
+def _apply_pharmacy_scope(query):
+    profile = get_user_profile()
+
+    if profile["role"] != "superuser":
+        vendor_id = profile.get("vendor_id")
+        if vendor_id is None:
+            st.error("Your account is not assigned to a pharmacy.")
+            st.stop()
+
+        query = query.eq("vendor_id", vendor_id)
+
+    return query
+
+
+#draw from the transactions table, filtered by the user's role and vendor assignment
+def fetch_transactions(columns: str) -> list[dict]:
+    query = get_user_client().table("transactions").select(columns)
+    return _apply_pharmacy_scope(query).execute().data
+
+#draw from the pharmacy_student_insights table, filtered by the user's role and vendor assignment
+def fetch_student_insights(columns: str) -> list[dict]:
+    query = get_user_client().table("pharmacy_student_insights").select(columns)
+    return _apply_pharmacy_scope(query).execute().data
