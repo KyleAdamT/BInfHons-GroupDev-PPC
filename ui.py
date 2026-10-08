@@ -26,6 +26,7 @@ HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
 ALERT_COLOR = RED_01         #disclaimer icon and box
 ALERT_TEXT = WHITE_01        #disclaimer text
+SHADOW = BLACK_01           #disclaimer box shadow
 
 #student spending roles
 GIRL_COLOR = RED_02
@@ -104,13 +105,13 @@ def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
             width: 42px; height: 42px; border-radius: 50%;
              background: {ALERT_COLOR}; color: {ALERT_TEXT}; font-weight: 800; font-size: 26px;
             display: flex; align-items: center; justify-content: center;
-            cursor: help; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+            cursor: help; box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 30%, transparent);
         }}
         .disclaimer .text {{
             position: absolute; bottom: 52px; right: 0; width: 280px;
             background: {ALERT_COLOR} ; border: 2px solid {ALERT_COLOR}; color: {ALERT_TEXT}; padding: 12px; border-radius: 8px;
             font-size: 18px; line-height: 1.4;
-            opacity: 0; visibility: hidden; transition: opacity 4s ease 3s, visibility 0s linear 6s;
+            opacity: 0; visibility: hidden; transition: opacity 2s ease 1s, visibility 0s linear 5s;
         }}
         .disclaimer:hover .text {{
             opacity: 1; visibility: visible; transition: opacity .2s ease 0s, visibility 0s;
