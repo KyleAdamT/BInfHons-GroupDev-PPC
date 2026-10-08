@@ -13,7 +13,9 @@ IMG_DIR = Path(__file__).parent / "assets"
 LOGO_WIDE = IMG_DIR / "PPC_new_logo.svg"   
 LOGO_ICON = IMG_DIR / "PPC_new_log.svg"
 
-DISCLAIMER_TEXT = "Insight Disclaimer! Remember that the insights and suggestion provided by PPC Ltd. are based on inference and therefore cannot guarantee increased sales. All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
+# -------- DISCLAIMER --------
+DISCLAIMER_TEXT = "Insight Disclaimer! Insights and suggestion provided by PPC Ltd. do not guarantee increased sales. " \
+"All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
 
 def apply_logo() -> None:
     st.logo(str(LOGO_WIDE))
