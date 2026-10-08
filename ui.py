@@ -24,7 +24,7 @@ def apply_theme() -> None:
     st.markdown(
         """
         <style>
-        [data-testid="stHeader"] {height: 5.5rem; background-color: #BFE3F5 !important;}
+        [data-testid="stHeader"] {height: 5.5rem; background-color: #A0C8EB  !important;}
         [data-testid="stLogo"], [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
