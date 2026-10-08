@@ -5,7 +5,7 @@ Student Spending page.
 Page layout (top to bottom):
     1. Metrics + bar chart       -> Frequency of visits Graph
     2. Line graph                -> Average basket value Graph
-    3. Two line graphs           -> Average basket value (Age) Graphs (Girls | Boys)
+    3. Two line graphs           -> Average basket value (Age) Graphs (Females | Males)
 
 """
 import pandas as pd
@@ -34,6 +34,7 @@ from ui import (
     setup_page,
     sidebar_date_filter,
     sorted_labels,
+    page_header,
 )
 
 
@@ -41,13 +42,14 @@ from ui import (
 # PAGE SETUP
 # ============================================================================
 setup_page("Spending")      # <- from ui.py
-
+page_header("Spending")     # <- from ui.py
 
 # ============================================================================
-# SETTINGS (for girl/boy)
+# SETTINGS (for female/male)
 # ============================================================================
-GIRL_COLOR = "#ff5757"      # bar / line colour for girls
-BOY_COLOR = "#1f5f99"       # bar / line colour for boys
+GIRL_COLOR = "#ff5757"      # bar / line colour for Females
+BOY_COLOR = "#1f5f99"       # bar / line colour for Males
+OTHER_COLOR = "#6fbbdb"     # bar / line colour for Other
 
 
 # ============================================================================
@@ -55,14 +57,13 @@ BOY_COLOR = "#1f5f99"       # bar / line colour for boys
 # ============================================================================
 
 def normalise_gender(value):
-    """Turn whatever is stored in students.gender into 'Girls' or 'Boys'."""
+    """Turn whatever is stored in students.gender into 'Females', 'Males' or 'Other'."""
     s = str(value or "").strip().lower()
-    if s[:1] in ("f", "g"):       # female / girl
-        return "Girls"
-    if s[:1] in ("m", "b"):       # male / boy
-        return "Boys"
-    return None                   # anything else is left out of the charts
-
+    if s in ("f", "female", "girl", "g"):
+        return "Females"
+    if s in ("m", "male", "boy", "b"):
+        return "Males"
+    return "Other"                          # "other", blank or anything unrecognised                         #Other or missing
 
 @st.cache_data(ttl=600, show_spinner="Loading transactions...")
 def load_data() -> pd.DataFrame:
@@ -129,14 +130,14 @@ in_range["period"] = period_start(in_range["datetime"], view_by)
 # all_periods_in_range() is imported from ui.py
 all_periods = all_periods_in_range(range_start, range_end, view_by)
 
-# Count transactions per period, with one column for Girls and one for Boys
+# Count transactions per period, with one column for Females and one for Male
 counts = (
     in_range.groupby(["period", "gender"]).size().unstack("gender", fill_value=0)
-    .reindex(columns=["Girls", "Boys"], fill_value=0)
+    .reindex(columns=["Females", "Males", "Other"], fill_value=0)
 )
 counts = counts.reindex(all_periods, fill_value=0)
 
-chart_data = counts[["Girls", "Boys"]].copy()    # x-axis = time period (the index)
+chart_data = counts[["Females", "Males", "Other"]].copy()    # x-axis = time period (the index)
 
 # Replace the index with the visible x-axis text 
 # Every graph below re-uses this same index.
@@ -146,22 +147,23 @@ chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 
 # ============================================================================
 # FREQUENCY OF VISITS GRAPH (BAR CHART)
-# Metrics (Total / Girls / Boys) + side-by-side bar chart of visits per period
+# Metrics (Total / Females / Males) + side-by-side bar chart of visits per period
 # ============================================================================
 with chart_col:
     # --- Metrics: totals for the selected date range ---
-    total_col, girls_col, boys_col = st.columns(3)
+    total_col, girls_col, males_col, other_col = st.columns(4)
     total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
-    girls_col.metric("Girls", f"{int(chart_data['Girls'].sum()):,}")
-    boys_col.metric("Boys", f"{int(chart_data['Boys'].sum()):,}")
+    girls_col.metric("Females", f"{int(chart_data['Females'].sum()):,}")
+    males_col.metric("Males", f"{int(chart_data['Males'].sum()):,}")
+    other_col.metric("Other", f"{int(chart_data['Other'].sum()):,}")
 
     # --- Bar chart: x = time (chosen in "View by"), y = number of transactions ---
     st.subheader("Frequency of visits")
 
     try:
         st.bar_chart(
-            chart_data,                            # columns: Girls, Boys
-            color=[GIRL_COLOR, BOY_COLOR],         # same order as the columns
+            chart_data,                            # columns: Females, Males
+            color=[GIRL_COLOR, BOY_COLOR, OTHER_COLOR],         # same order as the columns
             stack=False,                           # side by side, not stacked
             x_label=X_TITLE[view_by],              # X_TITLE is imported from ui.py
             y_label="Frequency of visits (number of transactions)",
@@ -177,7 +179,7 @@ with chart_col:
 
 # ============================================================================
 # AVERAGE BASKET VALUE GRAPH (LINE GRAPH)
-# One line for everyone (black), one for girls (red), one for boys (blue).
+# One line for everyone (black), one for Females (red), one for Males (blue).
 # Uses the same "in_range", "all_periods" and x-axis labels as the Frequency of visits Graph.
 # ============================================================================
 
@@ -201,15 +203,19 @@ with chart_col:
         priced = in_range.merge(load_values(), on="transaction_id", how="left")
         priced = priced.dropna(subset=["value"])
 
-        # Average basket value per period: girls, boys and everyone together
+        # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
             priced.groupby(["period", "gender"])["value"].mean().unstack("gender")
-            .reindex(columns=["Girls", "Boys"])
+            .reindex(columns=["Females", "Males", "Other"])
         )
         avg_all = priced.groupby("period")["value"].mean()
 
         avg_data = pd.DataFrame(
-            {"Average": avg_all, "Girls": avg_by_gender["Girls"], "Boys": avg_by_gender["Boys"]}
+            {"Average": avg_all, 
+             "Females": avg_by_gender["Females"], 
+             "Males": avg_by_gender["Males"],
+             "Other": avg_by_gender["Other"],
+             }
         ).reindex(all_periods).fillna(0)       # periods with no sales drop to 0 (no gap)
 
         # Same x-axis labels (and time order) as the bar chart
@@ -221,9 +227,9 @@ with chart_col:
         else:
             # Line graph: x = time, y = average transaction value
             st.line_chart(
-                avg_data,                                      # columns: Average, Girls, Boys
-                color=[AVERAGE_COLOR, GIRL_COLOR, BOY_COLOR],  # same order as the columns
-                x_label=X_TITLE[view_by],                      # imported from ui.py
+                avg_data,                  # columns: Average, Females, Males, Other
+                color=[AVERAGE_COLOR, GIRL_COLOR, BOY_COLOR, OTHER_COLOR],  # same order as the columns
+                x_label=X_TITLE[view_by],                                   # imported from ui.py
                 y_label="Average basket value (transaction value)",
                 height=450,
             )
@@ -237,7 +243,7 @@ with chart_col:
 
 
 # ============================================================================
-# AVERAGE BASKET VALUE (AGE) GRAPHS (TWO LINE GRAPHS: GIRLS | BOYS)
+# AVERAGE BASKET VALUE (AGE) GRAPHS (TWO LINE GRAPHS: Females | Males)
 # Same calendar filter, "View by" periods and x-axis labels as the graphs above.
 # ============================================================================
 
@@ -290,14 +296,14 @@ with chart_col:
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
 
-        girls_lines, boys_lines = age_lines("Girls"), age_lines("Boys")
+        girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
 
         girls_graph, boys_graph = st.columns(2)
 
-        # --- Left graph: girls only ---
+        # --- Left graph: Females only ---
         with girls_graph:
-            st.markdown("##### Girls")
-            if (in_groups["gender"] == "Girls").any():
+            st.markdown("##### Females")
+            if (in_groups["gender"] == "Females").any():
                 st.line_chart(
                     girls_lines,                       # columns: 17-20, 21-25, 26-30
                     color=AGE_COLORS,                  # same order as the columns
@@ -306,12 +312,12 @@ with chart_col:
                     height=400,
                 )
             else:
-                st.info("No girls aged 17-30 with a transaction in this date range.")
+                st.info("No Females aged 17-30 with a transaction in this date range.")
 
-        # --- Right graph: boys only ---
+        # --- Right graph: Males only ---
         with boys_graph:
-            st.markdown("##### Boys")
-            if (in_groups["gender"] == "Boys").any():
+            st.markdown("##### Males")
+            if (in_groups["gender"] == "Males").any():
                 st.line_chart(
                     boys_lines,
                     color=AGE_COLORS,
@@ -320,7 +326,7 @@ with chart_col:
                     height=400,
                 )
             else:
-                st.info("No boys aged 17-30 with a transaction in this date range.")
+                st.info("No Males aged 17-30 with a transaction in this date range.")
 
         st.caption(
             f"Based on {len(in_groups):,} transactions by students aged 17-30 "
@@ -331,9 +337,9 @@ with chart_col:
         # --- The numbers behind the two graphs ---
         with st.expander("Show average basket value (Age) data"):
             girls_table, boys_table = st.columns(2)
-            girls_table.write("Girls")
+            girls_table.write("Females")
             girls_table.dataframe(girls_lines, use_container_width=True)
-            boys_table.write("Boys")
+            boys_table.write("Males")
             boys_table.dataframe(boys_lines, use_container_width=True)
     except Exception as e:
         st.exception(e)
