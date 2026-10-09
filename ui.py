@@ -8,9 +8,9 @@ from datetime import timedelta
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+import base64
 
 from db import get_user_client
-import base64
 
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
