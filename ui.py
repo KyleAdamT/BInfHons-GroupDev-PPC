@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 import pandas as pd
 import streamlit as st
+import base64
 
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
@@ -46,20 +47,39 @@ COMPANY_NAME = "PPC Ltd."
 
 # -------- DISCLAIMER --------
 DISCLAIMER_TEXT = "Disclaimer! Insights provided by PPC Ltd. do not guarantee increased sales. "
+
+
+@st.cache_data
+def wide_logo() -> str:
+    """Badge + company name as one wide SVG, returned as a data URI for st.logo."""
+    badge = base64.b64encode(LOGO_BADGE.read_bytes()).decode()
+    wide = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1890 567">'
+        f'<image href="data:image/svg+xml;base64,{badge}" x="0" y="0" width="567" height="567"/>'
+        f'<text x="620" y="385" font-size="300" font-weight="700" fill="{HEADER_TEXT}" '
+        'font-family="Arial, Helvetica, sans-serif" textLength="1250" '
+        f'lengthAdjust="spacingAndGlyphs">{COMPANY_NAME}</text></svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(wide.encode()).decode()
+
+
 def apply_logo() -> None:
-    st.logo(str(LOGO_BADGE))
+    """Wide logo when the sidebar is open, badge only when collapsed."""
+    st.logo(wide_logo(), icon_image=str(LOGO_BADGE), size="large")
     
 def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
     st.markdown(
-        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT}; }}</style>",
+        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT}; --header-hover: {HEADER_HOVER}; --shadow: {SHADOW}; }}</style>",
         unsafe_allow_html=True
     )
     st.markdown(
         """
         <style>
         [data-testid="stHeader"] {height: 5.5rem; background-color: var(--header-bg)  !important;}
-        [data-testid="stLogo"], [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
+        [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
+        [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
+        [data-testid="stSidebarLogo"] {height: 4rem; min-width: none; width: auto; flex-shrink: 0;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
