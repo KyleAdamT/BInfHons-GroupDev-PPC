@@ -27,9 +27,10 @@ WHITE_01 = "#ffffff"
 HEADER_BG = BLUE_01          #header bar (same as the logo)
 HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
+SIDEBAR_BG = BLUE_01         #sidebar background- same as header
 ALERT_COLOR = RED_01         #disclaimer icon and box
 ALERT_TEXT = WHITE_01        #disclaimer text
-SHADOW = BLACK_01           #disclaimer box shadow
+SHADOW = BLACK_01            #disclaimer box shadow
 
 #student spending roles
 GIRL_COLOR = RED_02
@@ -72,7 +73,8 @@ def apply_logo() -> None:
 def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
     st.markdown(
-        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT}; --header-hover: {HEADER_HOVER}; --shadow: {SHADOW}; }}</style>",
+        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT};"
+        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW};  --sidebar-bg: {SIDEBAR_BG}}}</style>",
         unsafe_allow_html=True
     )
     st.markdown(
@@ -80,8 +82,10 @@ def apply_theme() -> None:
         <style>
         [data-testid="stHeader"] {height: 5.5rem; background-color: var(--header-bg)  !important;}
         [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
         [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
-        [data-testid="stSidebarLogo"] {height: 4rem; min-width: none; width: auto; flex-shrink: 0;}
+        [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
