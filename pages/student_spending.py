@@ -171,15 +171,16 @@ chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 # Metrics (Total / Females / Males) + side-by-side bar chart of visits per period
 # ============================================================================
 with chart_col:
-    # --- Metrics: totals for the selected date range ---
+    
+    # Bar chart: x = time (chosen in "View by"), y = number of transactions
+    st.subheader("Frequency of visits")
+    
+    # Metrics: totals for the selected date range 
     total_col, girls_col, males_col, other_col = st.columns(4)
     total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
     girls_col.metric("Females", f"{int(chart_data['Females'].sum()):,}")
     males_col.metric("Males", f"{int(chart_data['Males'].sum()):,}")
     other_col.metric("Other", f"{int(chart_data['Other'].sum()):,}")
-
-    # --- Bar chart: x = time (chosen in "View by"), y = number of transactions ---
-    st.subheader("Frequency of visits")
 
     try:
         st.bar_chart(
@@ -207,7 +208,7 @@ with chart_col:
 AVERAGE_COLOR = "#000000"         # line colour for the average of all students
 def format_avg(value) -> str:
     """Format an average for a metric block ('-' when there are no transactions)."""
-    return "-" if pd.isna(value) else f"{value:,.2f}"
+    return "-" if pd.isna(value) else f"R{value:,.2f}"
 
 with chart_col:
     # Heading first, so something always shows even if a step below fails
@@ -318,7 +319,7 @@ with chart_col:
 
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
 
-        girls_graph, boys_graph = st.columns(2)
+        girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
 
         # --- Left graph: Females only ---
         with girls_graph:
@@ -368,6 +369,6 @@ with chart_col:
 
 
 # ============================================================================
-# DISCLAIMER (red "!" icon bottom right) - from ui.py
+# DISCLAIMER - from ui.py
 # ============================================================================
 render_disclaimer()
