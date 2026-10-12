@@ -7,13 +7,14 @@ import pandas as pd
 import streamlit as st
 from streamlit_calendar import calendar as render_calendar
 
-from db import fetch_transactions
+from db import fetch_transactions, get_transaction_date_bounds
 from ui import (
     TZ,
     page_header,
     render_disclaimer,
     setup_page,
     sidebar_date_filter,
+    local_range_to_utc,
 )
 
 setup_page("Demand")
@@ -22,9 +23,13 @@ page_header("Demand")
 
 # LOAD DATA
 
-def load_data() -> pd.DataFrame:
+def load_data(start_utc: str, end_utc: str) -> pd.DataFrame:
     #grab transaction data from supabase, convert to local timezone - return it
-    rows = fetch_transactions("transaction_id,datetime,value")
+    rows = fetch_transactions(
+        "transaction_id,datetime,value",
+        start_utc=start_utc,
+        end_utc=end_utc,
+    )
     df = pd.DataFrame(rows, columns=["transaction_id", "datetime", "value"])
 
     if df.empty:
@@ -39,18 +44,22 @@ def load_data() -> pd.DataFrame:
     return df.dropna(subset=["datetime"])
 
 
-df = load_data()
-if df.empty:
-    st.warning("No transactions found.")
+DATA_MIN, DATA_MAX = get_transaction_date_bounds()
+if DATA_MIN is None or DATA_MAX is None:
+    st.warning("No transactions found for this pharmacy selection.")
     st.stop()
 
 
 # FILTER
 
-DATA_MIN = df["datetime"].min().date()
-DATA_MAX = df["datetime"].max().date()
-
 range_start, range_end = sidebar_date_filter(DATA_MIN, DATA_MAX, default_days=30)
+
+# get the transaction data in UTC for the selected date range, convert to local time
+start_utc, end_utc = local_range_to_utc(range_start, range_end)
+df = load_data(start_utc, end_utc)
+if df.empty:
+    st.warning("No transactions found in this date range.")
+    st.stop()
 
 HEAT_VIEWS = ["Year / Month", "Month / Day", "Day / Hour"]
 MEASURES = ["Total sales (Rands)", "Number of transactions"]

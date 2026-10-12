@@ -197,6 +197,23 @@ X_TITLE = {
 }
 
 
+# time/filter settings, converts SA date/time to UTC for the purpose of supabase queries
+def local_range_to_utc(range_start, range_end) -> tuple[str, str]:
+    start_utc = (
+        pd.Timestamp(range_start)
+        .tz_localize(TZ)
+        .tz_convert("UTC")
+        .isoformat()
+    )
+    end_utc = (
+        pd.Timestamp(range_end)
+        .tz_localize(TZ)
+        .tz_convert("UTC")
+        .isoformat()
+    )
+    return start_utc, end_utc
+
+
 # SIDEBAR FILTER
 
 #Preset date ranges that a page opens up on, in days

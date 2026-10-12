@@ -1,3 +1,6 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
 
@@ -50,13 +53,52 @@ def _apply_pharmacy_scope(query):
     return query
 
 
+def _local_date(value: str):
+    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return timestamp.astimezone(ZoneInfo("Africa/Johannesburg")).date()
+
+
+# retrieve and return the earliest and latest transaction dates for the current user's pharmacy scope
+# avoids having to retrieve all transaction data unnecessarily, saving on performance
+def get_transaction_date_bounds():
+    client = get_user_client()
+
+    earliest_query = client.table("transactions").select("datetime")
+    earliest = (
+        _apply_pharmacy_scope(earliest_query)
+        .order("datetime")
+        .limit(1)
+        .execute()
+        .data
+    )
+
+    latest_query = client.table("transactions").select("datetime")
+    latest = (
+        _apply_pharmacy_scope(latest_query)
+        .order("datetime", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+
+    if not earliest or not latest:
+        return None, None
+
+    return _local_date(earliest[0]["datetime"]), _local_date(latest[0]["datetime"])
+
+
 def _fetch_all_rows(
     table: str,
     columns: str,
     order_by: list[str],
     page_size: int = 500,
+    start_utc: str | None = None,
+    end_utc: str | None = None,
 ) -> list[dict]:
     #fetch all visible rows
+    if (start_utc is None) != (end_utc is None):
+        raise ValueError("Both start_utc and end_utc must be provided together.")
+
     client = get_user_client()
     rows: list[dict] = []
     offset = 0
@@ -65,6 +107,8 @@ def _fetch_all_rows(
     while True:
         query = client.table(table).select(columns)
         query = _apply_pharmacy_scope(query)
+        if start_utc is not None and end_utc is not None:
+            query = query.gte("datetime", start_utc).lt("datetime", end_utc)
         for column in order_by:
             query = query.order(column)
 
@@ -83,8 +127,18 @@ def _fetch_all_rows(
 
 
 # fetch transaction rows under the user's pharmacy scope.
-def fetch_transactions(columns: str) -> list[dict]:
-    return _fetch_all_rows("transactions", columns, ["transaction_id"])
+def fetch_transactions(
+    columns: str,
+    start_utc: str | None = None,
+    end_utc: str | None = None,
+) -> list[dict]:
+    return _fetch_all_rows(
+        "transactions",
+        columns,
+        ["transaction_id"],
+        start_utc=start_utc,
+        end_utc=end_utc,
+    )
 
 
 # fetch student insight rows under the user's pharmacy scope.

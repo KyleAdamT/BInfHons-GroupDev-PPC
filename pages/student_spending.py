@@ -11,7 +11,11 @@ Page layout (top to bottom):
 import pandas as pd
 import streamlit as st
 
-from db import fetch_student_insights, fetch_transactions
+from db import (
+    fetch_student_insights,
+    fetch_transactions,
+    get_transaction_date_bounds,
+)
 
 
 # ============================================================================
@@ -35,6 +39,7 @@ from ui import (
     sidebar_date_filter,
     sorted_labels,
     page_header,
+    local_range_to_utc,
 )
 
 
@@ -66,10 +71,12 @@ def normalise_gender(value):
     return "Other"                          # "other", blank or anything unrecognised                         #Other or missing
 
 
-def load_data() -> pd.DataFrame:
+def load_data(start_utc: str, end_utc: str) -> pd.DataFrame:
     #grab transaction and student data from supabase, merge into one dataframe, and return it
     transaction_rows = fetch_transactions(
-        "transaction_id,student_id,vendor_id,datetime,value"
+        "transaction_id,student_id,vendor_id,datetime,value",
+        start_utc=start_utc,
+        end_utc=end_utc,
     )
     student_rows = fetch_student_insights(
         "vendor_id,student_id,gender,dob"
@@ -109,15 +116,10 @@ def load_data() -> pd.DataFrame:
     return df.dropna(subset=["gender", "datetime"])
 
 
-df = load_data()
-
-if df.empty:
-    st.warning("No transactions found.")
+DATA_MIN, DATA_MAX = get_transaction_date_bounds()
+if DATA_MIN is None or DATA_MAX is None:
+    st.warning("No transactions found for this pharmacy selection.")
     st.stop()
-
-# Earliest and latest transaction dates; the calendar can't go outside these
-DATA_MIN = df["datetime"].min().date()
-DATA_MAX = df["datetime"].max().date()
 
 # Metrics and charts go in the main area (chart_col)
 chart_col = st.container()
@@ -133,6 +135,14 @@ chart_col = st.container()
 range_start, range_end, view_by = sidebar_date_filter(
     DATA_MIN, DATA_MAX, default_days=30, show_view_by=True
 )
+
+# get the transaction data in UTC for the selected date range, convert to local time
+start_utc, end_utc = local_range_to_utc(range_start, range_end)
+df = load_data(start_utc, end_utc)
+
+if df.empty:
+    st.warning("No transactions found in this date range.")
+    st.stop()
 
 
 # ============================================================================
