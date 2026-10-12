@@ -44,7 +44,7 @@ st.markdown(
     }
 
         /* Nav tab size */
-    [data-testid="stHeader"] a,
+    [data-testid="stHeader"] a,pn
     [data-testid="stHeader"] a p,
     [data-testid="stHeader"] a span {
         font-size: 1.25rem !important;
@@ -120,6 +120,7 @@ def home():
         "f1": "student_spending",
         "f2": "promo",
         "f3": "calander", 
+        "f4": "settings",
     }
 
     css = "".join(card_css(key, file) for key, file in cards.items())
@@ -142,7 +143,7 @@ def home():
             st.switch_page("pages/promo.py")
         if row2[0].button("Seasonal Demand", key="f3", use_container_width=True):
             st.switch_page("pages/ops_hrs.py")
-        #if row2[1].button("Settings", key="settings", use_container_width=True):
-            #st.switch_page("pages/settings.py")
+        if row2[1].button("Settings", key="f4", use_container_width=True):
+            st.switch_page("pages/settings.py")
 
 home()
