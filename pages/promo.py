@@ -112,9 +112,6 @@ colours = {b: CHART_PALETTE[i % len(CHART_PALETTE)] for i, b in enumerate(bracke
 # SIDEBAR: bracket checkboxes + preferences (below the shared date filter)
  
 with st.sidebar:
-    st.subheader("Discount brackets")
-    selected = {b: st.checkbox(b, value=True, key=f"chk_{b}") for b in brackets}
- 
     st.subheader("Preferences")
     scale = st.radio("Show as", ["Total sales", "% of baseline"])
     show_markers = st.toggle("Show data points", value=False)
@@ -129,29 +126,20 @@ else:
  
  
 # CHART
- 
-if not any(selected.values()):
-    st.info("Tick at least one discount bracket in the left panel to compare it with the baseline.")
- 
+
+selected = st.pills("Hightlight brackets (the others turn grey)", brackets, selection_mode="multi", default=brackets)
+
 mode = "lines+markers" if show_markers else "lines"
 fig = go.Figure()
-for b in brackets:  # unselected: thin grey line, drawn first so it sits underneath
-    if not selected[b]:
-        fig.add_trace(go.Scatter(
-            x=df_view.index, y=df_view[b], mode="lines", name=b,
-            line=dict(color=GREY_01, width=1.5), hoverinfo="skip", showlegend=False))
-for b in brackets:  # selected: coloured, same colour every time
-    if selected[b]:
-        fig.add_trace(go.Scatter(
-            x=df_view.index, y=df_view[b], mode=mode, name=b,
-            line=dict(color=colours[b], width=2.5)))
-fig.add_trace(go.Scatter(  # baseline is always shown
-    x=df_view.index, y=df_view["Baseline"], mode=mode, name="Baseline (no discount)",
-    line=dict(color="black", width=3, dash="dash")))
-fig.update_layout(height=550, hovermode="x unified",
-                  margin=dict(l=10, r=10, t=10, b=10),
-                  xaxis_title=X_TITLE[view_by], yaxis_title=y_title,
+for b in brackets:
+    on = b in selected
+    fig.add_trace(go.Scatter(
+        x=df_view.index, y=df_view[b], mode=mode, name=b, line=dict(color=colours[b] if on else GREY_01, width=2.5 if on else 1.5)))
+fig.update_layout(height=550, hovermode="x unified", 
+                  margin=dict(l=10, r=10, t=10, b=10), 
+                  xaxis_title=X_TITLE[view_by], 
+                  yaxis_title=y_title, 
                   legend=dict(orientation="h", y=1.08))
 st.plotly_chart(fig, width="stretch")
- 
+
 render_disclaimer()
