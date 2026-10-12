@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from db import (
+    fetch_spending_summary,
     fetch_student_insights,
     fetch_transactions,
     get_transaction_date_bounds,
@@ -71,8 +72,8 @@ def normalise_gender(value):
     return "Other"                          # "other", blank or anything unrecognised                         #Other or missing
 
 
-def load_data(start_utc: str, end_utc: str) -> pd.DataFrame:
-    #grab transaction and student data from supabase, merge into one dataframe, and return it
+def load_age_data(start_utc: str, end_utc: str) -> pd.DataFrame:
+    # load row-level data specifically for the age charts
     transaction_rows = fetch_transactions(
         "transaction_id,student_id,vendor_id,datetime,value",
         start_utc=start_utc,
@@ -90,9 +91,13 @@ def load_data(start_utc: str, end_utc: str) -> pd.DataFrame:
         "gender",
         "dob",
     ]
-    # iff either table is empty, return empty dataframe
+    # the summary charts do not depend on student profile completeness.
     if not transaction_rows or not student_rows:
-        return pd.DataFrame(columns=columns)
+        empty = pd.DataFrame(columns=columns)
+        empty["datetime"] = pd.to_datetime(empty["datetime"])
+        empty["dob"] = pd.to_datetime(empty["dob"])
+        empty["value"] = pd.to_numeric(empty["value"])
+        return empty
     transactions = pd.DataFrame(transaction_rows)
     students = pd.DataFrame(student_rows)
 
@@ -136,39 +141,39 @@ range_start, range_end, view_by = sidebar_date_filter(
     DATA_MIN, DATA_MAX, default_days=30, show_view_by=True
 )
 
-# get the transaction data in UTC for the selected date range, convert to local time
+# get aggregate data for the main charts, plus row-level data for age bands.
 start_utc, end_utc = local_range_to_utc(range_start, range_end)
-df = load_data(start_utc, end_utc)
-
-if df.empty:
+summary_rows = fetch_spending_summary(start_utc, end_utc, view_by)
+if not summary_rows:
     st.warning("No transactions found in this date range.")
     st.stop()
 
+# prepare dataframe for student spending summary charts
+summary = pd.DataFrame(summary_rows)
+summary["period_start"] = pd.to_datetime(summary["period_start"])
+for column in ("visits", "priced_transactions", "total_sales", "average_basket"):
+    summary[column] = pd.to_numeric(summary[column], errors="raise")
+
+df = load_age_data(start_utc, end_utc)
+in_range = df[
+    (df["datetime"] >= range_start) & (df["datetime"] < range_end)
+].copy()
+if not in_range.empty:
+    in_range["period"] = period_start(in_range["datetime"], view_by)
+
 
 # ============================================================================
-# FILTER + COUNT TRANSACTIONS
-# (shared by ALL the graphs)
+# PREPARE AGGREGATE DATA FOR THE MAIN CHARTS
 # ============================================================================
 
-# Keep only transactions inside the date range chosen in the calendar
-in_range = df[(df["datetime"] >= range_start) & (df["datetime"] < range_end)].copy()
-
-# Give each transaction its period (hour / day / week / month / year)
-# period_start() is imported from ui.py
-in_range["period"] = period_start(in_range["datetime"], view_by)
-
-# One slot for every period in the range, so gaps show up as empty space
-# all_periods_in_range() is imported from ui.py
 all_periods = all_periods_in_range(range_start, range_end, view_by)
 
-# Count transactions per period, with one column for Females and one for Male
 counts = (
-    in_range.groupby(["period", "gender"]).size().unstack("gender", fill_value=0)
-    .reindex(columns=["Females", "Males", "Other"], fill_value=0)
+    summary.pivot(index="period_start", columns="gender", values="visits")
+    .reindex(index=all_periods, columns=["Females", "Males", "Other"])
+    .fillna(0)
 )
-counts = counts.reindex(all_periods, fill_value=0)
-
-chart_data = counts[["Females", "Males", "Other"]].copy()    # x-axis = time period (the index)
+chart_data = counts.astype("int64")
 
 # Replace the index with the visible x-axis text 
 # Every graph below re-uses this same index.
@@ -221,30 +226,37 @@ with chart_col:
     # Heading first, so something always shows even if a step below fails
     st.subheader("Average basket value")
 
+# perpare data for average basket value line graph, separated by gender
     try:
-        # Add the transaction value to the transactions that passed the filter
-        priced = in_range.dropna(subset=["value"]).copy()
-
-        # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
-            priced.groupby(["period", "gender"])["value"].mean().unstack("gender")
-            .reindex(columns=["Females", "Males", "Other"])
+            summary.pivot(
+                index="period_start",
+                columns="gender",
+                values="average_basket",
+            )
+            .reindex(index=all_periods, columns=["Females", "Males", "Other"])
         )
-        avg_all = priced.groupby("period")["value"].mean()
+        totals_by_period = summary.groupby("period_start").agg(
+            total_sales=("total_sales", "sum"),
+            priced_transactions=("priced_transactions", "sum"),
+        )
+        priced_by_period = totals_by_period["priced_transactions"]
+        average_all = (
+            totals_by_period["total_sales"]
+            .div(priced_by_period.where(priced_by_period != 0))
+            .reindex(all_periods)
+        )
 
-        avg_data = pd.DataFrame(
-            {"Average": avg_all, 
-             "Females": avg_by_gender["Females"], 
-             "Males": avg_by_gender["Males"],
-             "Other": avg_by_gender["Other"],
-             }
-        ).reindex(all_periods).fillna(0)       # periods with no sales drop to 0 (no gap)
+        avg_data = avg_by_gender.copy()
+        avg_data.insert(0, "Average", average_all)
+        avg_data = avg_data.fillna(0)
 
         # Same x-axis labels (and time order) as the bar chart
         avg_data.index = chart_data.index
         avg_data = avg_data.round(2)
 
-        if priced.empty:
+        priced_count = int(summary["priced_transactions"].sum())
+        if priced_count == 0:
             st.info("No transactions with a value in this date range.")
         else:
             # Line graph: x = time, y = average transaction value
@@ -255,7 +267,9 @@ with chart_col:
                 y_label="Average basket value (transaction value)",
                 height=450,
             )
-            st.caption(f"Based on {len(priced):,} transactions in the selected range.")
+            st.caption(
+                f"Based on {priced_count:,} transactions with a value in the selected range."
+            )
 
         # --- The numbers behind the line graph ---
         with st.expander("Show average basket value data"):

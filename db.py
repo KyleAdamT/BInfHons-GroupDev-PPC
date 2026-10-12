@@ -141,6 +141,37 @@ def fetch_transactions(
     )
 
 
+# calls spending_summary function from supabase
+# returns spending summary data for current user pharamacy scope, for given data range and datetime
+def fetch_spending_summary(
+    start_utc: str,
+    end_utc: str,
+    granularity: str,
+) -> list[dict]:
+    profile = get_user_profile()
+    if profile["role"] == "superuser":
+        vendor_id = st.session_state.get("selected_vendor_id")
+    else:
+        vendor_id = profile.get("vendor_id")
+        if vendor_id is None:
+            st.error("Your account is not assigned to a pharmacy.")
+            st.stop()
+
+    response = get_user_client().rpc(
+        "spending_summary",
+        {
+            "p_start": start_utc,
+            "p_end": end_utc,
+            "p_vendor_id": vendor_id,
+            # granularity refers to time period (day, week, month, etc.)
+            "p_granularity": granularity.lower(),
+        },
+    ).execute()
+    if response.data is None:
+        raise RuntimeError("Supabase returned no Spending summary data.")
+    return response.data
+
+
 # fetch student insight rows under the user's pharmacy scope.
 def fetch_student_insights(columns: str) -> list[dict]:
     return _fetch_all_rows(
