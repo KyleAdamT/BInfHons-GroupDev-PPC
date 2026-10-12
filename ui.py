@@ -5,31 +5,95 @@ Usage in a page:
     from ui import setup_page, page_header, render_disclaimer, sidebar_date_filter
 """
 from datetime import timedelta
-
+from pathlib import Path
 import pandas as pd
 import streamlit as st
+import base64
 
 from db import get_user_client
 
-DISCLAIMER_TEXT = "Insight Disclaimer! Remember that the insights and suggestion provided by PPC Ltd. are based on inference and therefore cannot guarantee increased sales. All insights are based on BoschCard transactions only, and should not be used as an approximation of overall business operations."
+# ------ COLOUR PALETTE -------
+RED_01 = "#d93025"       #strong red
+RED_02 = "#ff5757"       #softer red
+BLUE_01 = "#A0C8EB"      #logo blue
+BLUE_02 = "#1f5f99"      #mid blue
+BLUE_03 = "#6fbbdb"      #light blue
+NAVY_01 = "#1F2A44"      #dark text colour
+BLACK_01 = "#000000"
+WHITE_01 = "#ffffff"
+
+# ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
+# these are what should be imported to pages, not colours from the palette directly
+HEADER_BG = BLUE_01          #header bar (same as the logo)
+HEADER_TEXT = NAVY_01        #text and icons on the header
+HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
+SIDEBAR_BG = BLUE_01         #sidebar background- same as header
+ALERT_COLOR = RED_01         #disclaimer icon and box
+ALERT_TEXT = WHITE_01        #disclaimer text
+SHADOW = BLACK_01            #disclaimer box shadow
+
+#student spending roles
+GIRL_COLOR = RED_02
+BOY_COLOR = BLUE_02
+OTHER_COLOR = BLUE_03
+AVERAGE_COLOR = BLACK_01    
+AGE_GROUPS = ["17-20", "21-25", "26-30"]
+AGE_COLORS = [RED_02, BLUE_02, BLUE_03]
+
+# --- CHART PALETTE (Chart series colours) ----
+CHART_PALETTE = ["#5761F5", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
+
+# ------- LOGO -------
+IMG_DIR = Path(__file__).parent / "assets"
+LOGO_BADGE = IMG_DIR / "PPC_new_logo.svg"
+COMPANY_NAME = "PPC Ltd."
+
+# -------- DISCLAIMER --------
+DISCLAIMER_TEXT = "Disclaimer! Insights provided by PPC Ltd. do not guarantee increased sales. "
 
 
+@st.cache_data
+def wide_logo() -> str:
+    """Badge + company name as one wide SVG, returned as a data URI for st.logo."""
+    badge = base64.b64encode(LOGO_BADGE.read_bytes()).decode()
+    wide = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1890 567">'
+        f'<image href="data:image/svg+xml;base64,{badge}" x="0" y="0" width="567" height="567"/>'
+        f'<text x="620" y="385" font-size="300" font-weight="700" fill="{HEADER_TEXT}" '
+        'font-family="Arial, Helvetica, sans-serif" textLength="1250" '
+        f'lengthAdjust="spacingAndGlyphs">{COMPANY_NAME}</text></svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(wide.encode()).decode()
+
+
+def apply_logo() -> None:
+    """Wide logo when the sidebar is open, badge only when collapsed."""
+    st.logo(wide_logo(), icon_image=str(LOGO_BADGE), size="large")
+    
 def apply_theme() -> None:
-    """Shared look (header bar colors, nav size). Call once per page, or once in app.py.
-    Header styling copied from home.py so every page matches."""
+    """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
+    st.markdown(
+        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT};"
+        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW};  --sidebar-bg: {SIDEBAR_BG}}}</style>",
+        unsafe_allow_html=True
+    )
     st.markdown(
         """
         <style>
-        [data-testid="stHeader"] {height: 5.5rem; background-color: #BFE3F5 !important;}
-        [data-testid="stLogo"], [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
+        [data-testid="stHeader"] {height: 5.5rem; background-color: var(--header-bg)  !important;}
+        [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
+        [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
+        [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
-        [data-testid="stHeader"] svg {color: #1F2A44 !important; fill: #1F2A44;}
+        [data-testid="stHeader"] svg {color: var(--header-text) !important; fill: var(--header-text);}
         [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
         [data-testid="stHeader"] a span {font-size: 1.25rem !important; font-weight: 600 !important;}
         [data-testid="stHeader"] a:hover, [data-testid="stHeader"] button:hover {
-            background-color: rgba(255, 255, 255, 0.5) !important;}
+            background-color: color-mix(in srgb, var(--header-hover) 50%, transparent) !important;}
         </style>
         """,
         unsafe_allow_html=True,
@@ -90,15 +154,15 @@ def render_disclaimer(text: str = DISCLAIMER_TEXT) -> None:
         .disclaimer {{position: fixed; bottom: 24px; right: 24px; z-index: 9999;}}
         .disclaimer .icon {{
             width: 42px; height: 42px; border-radius: 50%;
-             background: #d93025; color: #ffffff; font-weight: 800; font-size: 26px;
+             background: {ALERT_COLOR}; color: {ALERT_TEXT}; font-weight: 800; font-size: 26px;
             display: flex; align-items: center; justify-content: center;
-            cursor: help; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+            cursor: help; box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 30%, transparent);
         }}
         .disclaimer .text {{
             position: absolute; bottom: 52px; right: 0; width: 280px;
-            background: #d93025e6 ; border: 2px solid #d93025; color: #ffffff; padding: 12px; border-radius: 8px;
-            font-size: 13px; line-height: 1.4;
-            opacity: 0; visibility: hidden; transition: opacity 4s ease 3s, visibility 0s linear 6s;
+            background: {ALERT_COLOR} ; border: 2px solid {ALERT_COLOR}; color: {ALERT_TEXT}; padding: 12px; border-radius: 8px;
+            font-size: 18px; line-height: 1.4;
+            opacity: 0; visibility: hidden; transition: opacity 2s ease 1s, visibility 0s linear 5s;
         }}
         .disclaimer:hover .text {{
             opacity: 1; visibility: visible; transition: opacity .2s ease 0s, visibility 0s;
@@ -135,7 +199,10 @@ X_TITLE = {
 
 # SIDEBAR FILTER
 
-def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False):
+#Preset date ranges that a page opens up on, in days
+RANGE_PRESETS = {"Week": 7, "Month": 30, "Year": 365}
+
+def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False, default_view ="Day", default_range=None):
     """Calendar date-range filter (and optionally the 'View by' picker) in the sidebar.
 
     data_min / data_max must be datetime.date objects (e.g. df["datetime"].min().date()).
@@ -147,7 +214,21 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False)
         df["datetime"] >= range_start   and   df["datetime"] < range_end
 
     When view_by == "Week" the range is stretched to whole weeks (Mon-Sun).
+
+    What the page opens on: (can stil be changed by the user)
+    default_view  -> "Hour", "Day", "Week", "Month" or "Year"
+    default_range -> "Week", "Month", "Year" (the most recent 7,30 or 365 days) or "All" (range of the whole data set). Overides default_days when supplied.
     """
+
+    if default_view not in TIME_LEVELS:
+        raise ValueError(f"default_view must be one of {TIME_LEVELS}, not {default_view!r}")
+    if default_range == "All":
+        default_days = (data_max - data_min).days + 1
+    elif default_range in RANGE_PRESETS:
+        default_days = RANGE_PRESETS[default_range]
+    elif default_range is not None:
+        raise ValueError(f"default_range must be 'All' or one of {list(RANGE_PRESETS)}, not {default_range!r}")
+
     with st.sidebar:
         st.subheader("Filter")
 
@@ -165,7 +246,7 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False)
             view_by = st.radio(
                 "View by",
                 TIME_LEVELS,
-                index=1,                      # default: Day
+                index=TIME_LEVELS.index(default_view), 
                 horizontal=True,
                 help="Group the visits by hour, day, week, month or year.",
             )
