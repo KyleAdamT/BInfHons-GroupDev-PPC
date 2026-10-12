@@ -1,5 +1,5 @@
 import streamlit as st
-from st_supabase_connection import SupabaseConnection, execute_query
+from st_supabase_connection import SupabaseConnection
 
 # Initialize the global connection
 connection = st.connection(
@@ -50,12 +50,47 @@ def _apply_pharmacy_scope(query):
     return query
 
 
-#draw from the transactions table, filtered by the user's role and vendor assignment
-def fetch_transactions(columns: str) -> list[dict]:
-    query = get_user_client().table("transactions").select(columns)
-    return _apply_pharmacy_scope(query).execute().data
+def _fetch_all_rows(
+    table: str,
+    columns: str,
+    order_by: list[str],
+    page_size: int = 500,
+) -> list[dict]:
+    #fetch all visible rows
+    client = get_user_client()
+    rows: list[dict] = []
+    offset = 0
 
-#draw from the pharmacy_student_insights table, filtered by the user's role and vendor assignment
+    # oop through pages of results until  all rows are fetched
+    while True:
+        query = client.table(table).select(columns)
+        query = _apply_pharmacy_scope(query)
+        for column in order_by:
+            query = query.order(column)
+
+        response = query.range(offset, offset + page_size - 1).execute()
+        page = response.data
+        #raise error if the table or view does not exist, or if the usre has no access to it
+        if page is None:
+            raise RuntimeError(f"Supabase returned no data for table or view '{table}'.")
+
+        # append the current page of rows to the list
+        rows.extend(page)
+        if len(page) < page_size:
+            return rows
+
+        offset += page_size
+
+
+# fetch transaction rows under the user's pharmacy scope.
+def fetch_transactions(columns: str) -> list[dict]:
+    return _fetch_all_rows("transactions", columns, ["transaction_id"])
+
+
+# fetch student insight rows under the user's pharmacy scope.
 def fetch_student_insights(columns: str) -> list[dict]:
-    query = get_user_client().table("pharmacy_student_insights").select(columns)
-    return _apply_pharmacy_scope(query).execute().data
+    return _fetch_all_rows(
+        "pharmacy_student_insights",
+        columns,
+        ["vendor_id", "student_id", "gender", "dob"],
+    )
