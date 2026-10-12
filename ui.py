@@ -195,7 +195,10 @@ X_TITLE = {
 
 # SIDEBAR FILTER
 
-def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False):
+#Preset date ranges that a page opens up on, in days
+RANGE_PRESETS = {"Week": 7, "Month": 30, "Year": 365}
+
+def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False, default_view ="Day", default_range=None):
     """Calendar date-range filter (and optionally the 'View by' picker) in the sidebar.
 
     data_min / data_max must be datetime.date objects (e.g. df["datetime"].min().date()).
@@ -207,7 +210,21 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False)
         df["datetime"] >= range_start   and   df["datetime"] < range_end
 
     When view_by == "Week" the range is stretched to whole weeks (Mon-Sun).
+
+    What the page opens on: (can stil be changed by the user)
+    default_view  -> "Hour", "Day", "Week", "Month" or "Year"
+    default_range -> "Week", "Month", "Year" (the most recent 7,30 or 365 days) or "All" (range of the whole data set). Overides default_days when supplied.
     """
+
+    if default_view not in TIME_LEVELS:
+        raise ValueError(f"default_view must be one of {TIME_LEVELS}, not {default_view!r}")
+    if default_range == "All":
+        default_days = (data_max - data_min).days + 1
+    elif default_range in RANGE_PRESETS:
+        default_days = RANGE_PRESETS[default_range]
+    elif default_range is not None:
+        raise ValueError(f"default_range must be 'All' or one of {list(RANGE_PRESETS)}, not {default_range!r}")
+
     with st.sidebar:
         st.subheader("Filter")
 
@@ -225,7 +242,7 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False)
             view_by = st.radio(
                 "View by",
                 TIME_LEVELS,
-                index=1,                      # default: Day
+                index=TIME_LEVELS.index(default_view), 
                 horizontal=True,
                 help="Group the visits by hour, day, week, month or year.",
             )
