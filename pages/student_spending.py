@@ -205,7 +205,9 @@ with chart_col:
 # ============================================================================
 
 AVERAGE_COLOR = "#000000"         # line colour for the average of all students
-
+def format_avg(value) -> str:
+    """Format an average for a metric block ('-' when there are no transactions)."""
+    return "-" if pd.isna(value) else f"{value:,.2f}"
 
 with chart_col:
     # Heading first, so something always shows even if a step below fails
@@ -214,6 +216,13 @@ with chart_col:
     try:
         # Add the transaction value to the transactions that passed the filter
         priced = in_range.dropna(subset=["value"]).copy()
+
+        #Metrics - avg basket value over selected filter range
+        overall_col, f_col, m_col, o_col = st.columns(4)
+        overall_col.metric("Average", format_avg(priced["value"].mean()))
+        f_col.metric("Females", format_avg(priced.loc[priced["gender"] == "Females", "value"].mean()))
+        m_col.metric("Males", format_avg(priced.loc[priced["gender"] == "Males", "value"].mean()))
+        o_col.metric("Other", format_avg(priced.loc[priced["gender"] == "Other", "value"].mean()))
 
         # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
