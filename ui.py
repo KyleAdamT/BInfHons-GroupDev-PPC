@@ -21,6 +21,7 @@ BLUE_03 = "#6fbbdb"      #light blue
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
+GREY_01 = "#afafaf"
 
 # ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
@@ -83,7 +84,7 @@ def apply_theme() -> None:
         [data-testid="stHeader"] {height: 5.5rem; background-color: var(--header-bg)  !important;}
         [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stSidebar"],
-        [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
+        [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);},
         [data-testid="stSidebar"] {min-width: 17rem !important;}
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
