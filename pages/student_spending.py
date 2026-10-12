@@ -171,15 +171,16 @@ chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 # Metrics (Total / Females / Males) + side-by-side bar chart of visits per period
 # ============================================================================
 with chart_col:
-    # --- Metrics: totals for the selected date range ---
+    
+    # Bar chart: x = time (chosen in "View by"), y = number of transactions
+    st.subheader("Frequency of visits")
+    
+    # Metrics: totals for the selected date range 
     total_col, girls_col, males_col, other_col = st.columns(4)
     total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
     girls_col.metric("Females", f"{int(chart_data['Females'].sum()):,}")
     males_col.metric("Males", f"{int(chart_data['Males'].sum()):,}")
     other_col.metric("Other", f"{int(chart_data['Other'].sum()):,}")
-
-    # --- Bar chart: x = time (chosen in "View by"), y = number of transactions ---
-    st.subheader("Frequency of visits")
 
     try:
         st.bar_chart(
@@ -205,7 +206,9 @@ with chart_col:
 # ============================================================================
 
 AVERAGE_COLOR = "#000000"         # line colour for the average of all students
-
+def format_avg(value) -> str:
+    """Format an average for a metric block ('-' when there are no transactions)."""
+    return "-" if pd.isna(value) else f"R{value:,.2f}"
 
 with chart_col:
     # Heading first, so something always shows even if a step below fails
@@ -214,6 +217,13 @@ with chart_col:
     try:
         # Add the transaction value to the transactions that passed the filter
         priced = in_range.dropna(subset=["value"]).copy()
+
+        #Metrics - avg basket value over selected filter range
+        overall_col, f_col, m_col, o_col = st.columns(4)
+        overall_col.metric("Average", format_avg(priced["value"].mean()))
+        f_col.metric("Females", format_avg(priced.loc[priced["gender"] == "Females", "value"].mean()))
+        m_col.metric("Males", format_avg(priced.loc[priced["gender"] == "Males", "value"].mean()))
+        o_col.metric("Other", format_avg(priced.loc[priced["gender"] == "Other", "value"].mean()))
 
         # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
@@ -298,14 +308,24 @@ with chart_col:
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
 
+        def age_metrics(gender: str) -> None:
+            """One metric per age group: average basket value over the selected range."""
+            rows = in_groups[in_groups["gender"] == gender]
+            for col, group in zip(st.columns(len(AGE_GROUPS)), AGE_GROUPS):
+                col.metric(
+                    f"Age {group}",
+                    format_avg(rows.loc[rows["age_group"] == group, "value"].mean()),
+                )
+
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
 
-        girls_graph, boys_graph = st.columns(2)
+        girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
 
         # --- Left graph: Females only ---
         with girls_graph:
             st.markdown("##### Females")
             if (in_groups["gender"] == "Females").any():
+                age_metrics("Females")
                 st.line_chart(
                     girls_lines,                       # columns: 17-20, 21-25, 26-30
                     color=AGE_COLORS,                  # same order as the columns
@@ -320,6 +340,7 @@ with chart_col:
         with boys_graph:
             st.markdown("##### Males")
             if (in_groups["gender"] == "Males").any():
+                age_metrics("Males")
                 st.line_chart(
                     boys_lines,
                     color=AGE_COLORS,
@@ -348,6 +369,6 @@ with chart_col:
 
 
 # ============================================================================
-# DISCLAIMER (red "!" icon bottom right) - from ui.py
+# DISCLAIMER - from ui.py
 # ============================================================================
 render_disclaimer()
