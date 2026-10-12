@@ -1,9 +1,8 @@
 """pages/promo.py
 
-Promotions page: total sales over time by discount bracket, vs a no-discount baseline.
+Promotions page: total sales over time by discount bracket.
 Uses the shared sidebar filter and time helpers from ui.py."""
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -32,9 +31,9 @@ DISCOUNT_IS_FRACTION = False  # True if the discount column stores 0.15 for 15%,
 
 
 def bracket_scheme(step: int):
-    """Bin edges and labels. Baseline = exactly 0% discount. Brackets are (0,10], (10,20], ... so a discount of exactly 10% falls in "0-10%"."""
-    edges = [-0.001,0] + list(range(step, 101, step))
-    labels =["Baseline"] + [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
+    """Bin edges and labels. Brackets are (0,10], (10,20], ... so a discount of exactly 10% falls in "0-10%"."""
+    edges = list(range(0, 101, step))
+    labels = [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
     return edges, labels
  
  
@@ -91,7 +90,7 @@ if in_range.empty:
     st.warning("No transactions in this date range.")
     st.stop()
 
-# TOTAL SALES PER PERIOD (rows = periods, columns = Baseline + discount brackets)
+# TOTAL SALES PER PERIOD (rows = periods, columns = discount brackets)
 
 in_range['period'] = period_start(in_range["datetime"], view_by)
 all_periods = all_periods_in_range(range_start, range_end, view_by)
@@ -103,26 +102,15 @@ totals = (
 totals.columns = totals.columns.astype(str)
 totals = totals.reindex(all_periods).fillna(0)       #periods with no sales count as 0
 totals = totals[[c for c in all_labels if c in totals.columns]]      #hides brackets with no sales
-if "Baseline" not in totals.columns:
-    totals.insert(0, "Baseline", 0.0)
 
-brackets = [c for c in totals.columns if c != "Baseline"]
+brackets = list(totals.columns)
 colours = {b: CHART_PALETTE[i % len(CHART_PALETTE)] for i, b in enumerate(brackets)}
 
 # SIDEBAR: bracket checkboxes + preferences (below the shared date filter)
  
 with st.sidebar:
     st.subheader("Preferences")
-    scale = st.radio("Show as", ["Total sales", "% of baseline"])
     show_markers = st.toggle("Show data points", value=False)
- 
-df_view = totals
-if scale == "% of baseline":
-    base = df_view["Baseline"].replace(0, np.nan)   # avoid dividing by 0
-    df_view = df_view.div(base, axis=0) * 100
-    y_title = "Sales as % of baseline sales"
-else:
-    y_title = "Total sales"
  
  
 # CHART
@@ -134,11 +122,10 @@ fig = go.Figure()
 for b in brackets:
     on = b in selected
     fig.add_trace(go.Scatter(
-        x=df_view.index, y=df_view[b], mode=mode, name=b, line=dict(color=colours[b] if on else GREY_01, width=2.5 if on else 1.5)))
+        x=totals.index, y=totals[b], mode=mode, name=b, line=dict(color=colours[b] if on else GREY_01, width=2.5 if on else 1.5)))
 fig.update_layout(height=550, hovermode="x unified", 
                   margin=dict(l=10, r=10, t=10, b=10), 
-                  xaxis_title=X_TITLE[view_by], 
-                  yaxis_title=y_title, 
+                  xaxis_title=X_TITLE[view_by], yaxis_title="Total sales", 
                   legend=dict(orientation="h", y=1.08))
 st.plotly_chart(fig, width="stretch")
 
