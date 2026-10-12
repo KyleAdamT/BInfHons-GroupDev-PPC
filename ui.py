@@ -21,6 +21,7 @@ BLUE_03 = "#6fbbdb"      #light blue
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
+GREY_01 = "#afafaf"
 
 # ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly

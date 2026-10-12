@@ -10,6 +10,8 @@ import streamlit as st
  
 from db import fetch_transactions
 from ui import (
+    CHART_PALETTE,
+    GREY_01,
     TZ,
     X_TITLE,
     all_periods_in_range,
@@ -27,9 +29,7 @@ page_header("Promotion Analysis")
 # ---------- Settings the team / client may want to change ----------
 STEP = 10  # bracket width in percentage points (use a number that divides 100: 5, 10, 20, 25)
 DISCOUNT_IS_FRACTION = False  # True if the discount column stores 0.15 for 15%, False if it stores 15
-GREY = "#cfcfcf"
-PALETTE = ["#636EFA", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A",
-           "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
+
 
 def bracket_scheme(step: int):
     """Bin edges and labels. Baseline = exactly 0% discount. Brackets are (0,10], (10,20], ... so a discount of exactly 10% falls in "0-10%"."""
@@ -106,7 +106,7 @@ if "Baseline" not in totals.columns:
     totals.insert(0, "Baseline", 0.0)
 
 brackets = [c for c in totals.columns if c != "Baseline"]
-colours = {b: PALETTE[i % len(PALETTE)] for i, b in enumerate(brackets)}
+colours = {b: CHART_PALETTE[i % len(CHART_PALETTE)] for i, b in enumerate(brackets)}
 
 # SIDEBAR: bracket checkboxes + preferences (below the shared date filter)
  
@@ -138,7 +138,7 @@ for b in brackets:  # unselected: thin grey line, drawn first so it sits underne
     if not selected[b]:
         fig.add_trace(go.Scatter(
             x=df_view.index, y=df_view[b], mode="lines", name=b,
-            line=dict(color=GREY, width=1.5), hoverinfo="skip", showlegend=False))
+            line=dict(color=GREY_01, width=1.5), hoverinfo="skip", showlegend=False))
 for b in brackets:  # selected: coloured, same colour every time
     if selected[b]:
         fig.add_trace(go.Scatter(
