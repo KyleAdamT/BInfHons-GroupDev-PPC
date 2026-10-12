@@ -196,7 +196,7 @@ with chart_col:
 
     # --- The numbers behind the bar chart ---
     with st.expander("Show chart data"):
-        st.dataframe(chart_data, use_container_width=True)
+        st.dataframe(chart_data, width="stretch")
 
 
 # ============================================================================
@@ -259,7 +259,7 @@ with chart_col:
 
         # --- The numbers behind the line graph ---
         with st.expander("Show average basket value data"):
-            st.dataframe(avg_data, use_container_width=True)
+            st.dataframe(avg_data, width="stretch")
     except Exception as e:
         st.exception(e)
 
@@ -361,9 +361,9 @@ with chart_col:
         with st.expander("Show average basket value (Age) data"):
             girls_table, boys_table = st.columns(2)
             girls_table.write("Females")
-            girls_table.dataframe(girls_lines, use_container_width=True)
+            girls_table.dataframe(girls_lines, width="stretch")
             boys_table.write("Males")
-            boys_table.dataframe(boys_lines, use_container_width=True)
+            boys_table.dataframe(boys_lines, width="stretch")
     except Exception as e:
         st.exception(e)
 
