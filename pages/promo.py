@@ -81,7 +81,8 @@ DATA_MAX = df["datetime"].max().date()
 range_start, range_end, view_by = sidebar_date_filter(
     DATA_MIN,
     DATA_MAX,
-    default_days=(DATA_MAX - DATA_MIN).days + 1,
+    default_range="All",    #opens on the whole data range
+    default_view="Week",    #grouped by week
     show_view_by=True
 )
 
