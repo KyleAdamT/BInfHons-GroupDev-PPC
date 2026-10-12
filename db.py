@@ -156,6 +156,20 @@ def fetch_spending_summary(
     )
 
 
+# grab summary data for age-based spending analysis, scoped to the current user's pharmacy and given date range and granularity
+def fetch_spending_age_summary(
+    start_utc: str,
+    end_utc: str,
+    granularity: str,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "spending_age_summary",
+        start_utc,
+        end_utc,
+        {"p_granularity": granularity.lower()},
+    )
+
+
 def _fetch_scoped_summary(
     function_name: str,
     start_utc: str,
