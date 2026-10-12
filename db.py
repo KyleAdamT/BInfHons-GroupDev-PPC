@@ -148,6 +148,20 @@ def fetch_spending_summary(
     end_utc: str,
     granularity: str,
 ) -> list[dict]:
+    return _fetch_scoped_summary(
+        "spending_summary",
+        start_utc,
+        end_utc,
+        {"p_granularity": granularity.lower()},
+    )
+
+
+def _fetch_scoped_summary(
+    function_name: str,
+    start_utc: str,
+    end_utc: str,
+    parameters: dict,
+) -> list[dict]:
     profile = get_user_profile()
     if profile["role"] == "superuser":
         vendor_id = st.session_state.get("selected_vendor_id")
@@ -157,19 +171,48 @@ def fetch_spending_summary(
             st.error("Your account is not assigned to a pharmacy.")
             st.stop()
 
-    response = get_user_client().rpc(
-        "spending_summary",
-        {
-            "p_start": start_utc,
-            "p_end": end_utc,
-            "p_vendor_id": vendor_id,
-            # granularity refers to time period (day, week, month, etc.)
-            "p_granularity": granularity.lower(),
-        },
-    ).execute()
+    rpc_parameters = {
+        "p_start": start_utc,
+        "p_end": end_utc,
+        "p_vendor_id": vendor_id,
+        **parameters,
+    }
+    response = get_user_client().rpc(function_name, rpc_parameters).execute()
     if response.data is None:
-        raise RuntimeError("Supabase returned no Spending summary data.")
+        raise RuntimeError(f"Supabase returned no data from '{function_name}'.")
     return response.data
+
+
+def fetch_promotion_summary(
+    start_utc: str,
+    end_utc: str,
+    granularity: str,
+    step: int,
+    discount_is_fraction: bool,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "promotion_summary",
+        start_utc,
+        end_utc,
+        {
+            "p_granularity": granularity.lower(),
+            "p_step": step,
+            "p_discount_is_fraction": discount_is_fraction,
+        },
+    )
+
+
+def fetch_demand_summary(
+    start_utc: str,
+    end_utc: str,
+    heat_view: str,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "demand_summary",
+        start_utc,
+        end_utc,
+        {"p_heat_view": heat_view},
+    )
 
 
 # fetch student insight rows under the user's pharmacy scope.
