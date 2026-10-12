@@ -84,7 +84,7 @@ def apply_theme() -> None:
         [data-testid="stHeader"] {height: 5.5rem; background-color: var(--header-bg)  !important;}
         [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stSidebar"],
-        [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
+        [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);},
         [data-testid="stSidebar"] {min-width: 17rem !important;}
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
