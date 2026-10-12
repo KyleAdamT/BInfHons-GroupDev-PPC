@@ -162,9 +162,9 @@ heatmap = (
 
 st.altair_chart(heatmap, use_container_width=True)
 
-left_col, calendar_col = st.columns([1, 1.8], gap="large")
+calendar_col, right_col = st.columns([1.8, 1], gap="large")
 
-with left_col:
+with right_col:
     st.subheader("Total sales (value)")
 
     total_sales = in_range["value"].sum()
