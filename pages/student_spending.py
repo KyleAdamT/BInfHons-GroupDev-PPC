@@ -307,6 +307,15 @@ with chart_col:
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
 
+        def age_metrics(gender: str) -> None:
+            """One metric per age group: average basket value over the selected range."""
+            rows = in_groups[in_groups["gender"] == gender]
+            for col, group in zip(st.columns(len(AGE_GROUPS)), AGE_GROUPS):
+                col.metric(
+                    f"Age {group}",
+                    format_avg(rows.loc[rows["age_group"] == group, "value"].mean()),
+                )
+
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
 
         girls_graph, boys_graph = st.columns(2)
@@ -315,6 +324,7 @@ with chart_col:
         with girls_graph:
             st.markdown("##### Females")
             if (in_groups["gender"] == "Females").any():
+                age_metrics("Females")
                 st.line_chart(
                     girls_lines,                       # columns: 17-20, 21-25, 26-30
                     color=AGE_COLORS,                  # same order as the columns
@@ -329,6 +339,7 @@ with chart_col:
         with boys_graph:
             st.markdown("##### Males")
             if (in_groups["gender"] == "Males").any():
+                age_metrics("Males")
                 st.line_chart(
                     boys_lines,
                     color=AGE_COLORS,
