@@ -162,6 +162,8 @@ def do_signup(first_name, last_name, username, phone, email, password, password_
 
 # ---------------------------------------------------------------- PAGE
 if not st.session_state.logged_in:
+    # ensure stale sessions from reopening the sign-up form while its entry point is hidden. it should not be accessible now
+    st.session_state.auth_mode = "login"
     apply_login_style()      # blue background + right-hand panel
     render_tagline()         # "Your pharmacy insights in one place"
     render_login_disclaimer()  # always visible, bottom of the panel
@@ -171,13 +173,7 @@ if not st.session_state.logged_in:
         email = st.text_input("Email", key="login_email")
         password = st.text_input("Password", type="password", key="login_password")
 
-        col_login, col_signup = st.columns(2)
-        with col_login:
-            login_clicked = st.button("Log In", type="primary", width="stretch")
-        with col_signup:
-            if st.button("Sign Up", width="stretch"):
-                st.session_state.auth_mode = "signup"
-                st.rerun()
+        login_clicked = st.button("Log In", type="primary", width="stretch")
 
         if login_clicked:
             do_login(email, password)
