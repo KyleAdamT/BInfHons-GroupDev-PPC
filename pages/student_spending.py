@@ -36,6 +36,7 @@ from ui import (
     OTHER_COLOR,
     X_TITLE,
     all_periods_in_range,
+    graph_header,
     render_disclaimer,
     setup_page,
     sidebar_date_filter,
