@@ -2,6 +2,8 @@
 
 Operating hours page. Uses the shared sidebar filter from ui.py.
 """
+from datetime import date, timedelta
+
 import altair as alt  # Altair draws the heatmap
 import pandas as pd
 import streamlit as st
@@ -155,16 +157,38 @@ def render_calendar_view():
         "initialView": "dayGridMonth",
         "height": 500
     }
-    calendar_events = [
-
-    {
-        "title": "Sample Event",
-        "start": "2026-03-28",
-        "end": "2026-04-07",
-        "color": "#6c757d"
-    },
-    
+    calendar_dates = [
+        ("University reopens", "2026-01-05", "2026-01-05", "2027-01-04", "2027-01-04", "#0d6efd"),
+        ("First term commences", "2026-02-09", "2026-02-09", "2027-02-08", "2027-02-08", "#0d6efd"),
+        ("First term ends", "2026-03-27", "2026-03-27", "2027-03-25", "2027-03-25", "#0d6efd"),
+        ("Graduation ceremonies", "2026-03-23", "2026-03-27", "2027-04-05", "2027-04-13", "#198754"),
+        ("Mid-semester 1 recess", "2026-03-28", "2026-04-06", "2027-03-26", "2027-04-04", "#6c757d"),
+        ("Second term commences", "2026-04-07", "2026-04-07", "2027-04-05", "2027-04-05", "#0d6efd"),
+        ("Second term ends", "2026-05-15", "2026-05-15", "2027-05-14", "2027-05-14", "#0d6efd"),
+        ("June A2 assessment period", "2026-05-08", "2026-06-10", "2027-05-17", "2027-06-07", "#6f42c1"),
+        ("June A3 assessment period", "2026-06-11", "2026-06-27", "2027-06-08", "2027-06-25", "#6f42c1"),
+        ("First semester ends", "2026-06-27", "2026-06-27", "2027-06-25", "2027-06-25", "#343a40"),
+        ("Mid-year recess", "2026-06-28", "2026-07-19", "2027-06-26", "2027-07-18", "#6c757d"),
+        ("Third term commences", "2026-07-20", "2026-07-20", "2027-07-19", "2027-07-19", "#0d6efd"),
+        ("Third term ends", "2026-09-04", "2026-09-04", "2027-09-03", "2027-09-03", "#0d6efd"),
+        ("Mid-semester 2 recess", "2026-09-05", "2026-09-13", "2027-09-04", "2027-09-12", "#6c757d"),
+        ("Fourth term commences", "2026-09-14", "2026-09-14", "2027-09-13", "2027-09-13", "#0d6efd"),
+        ("Fourth term ends", "2026-10-23", "2026-10-23", "2027-10-22", "2027-10-22", "#0d6efd"),
+        ("November A2 assessment period", "2026-10-26", "2026-11-18", "2027-10-25", "2027-11-17", "#6f42c1"),
+        ("November A3 assessment period", "2026-11-19", "2026-12-05", "2027-11-18", "2027-12-04", "#6f42c1"),
+        ("Second semester ends", "2026-12-11", "2026-12-11", "2027-12-10", "2027-12-10", "#343a40"),
     ]
+    calendar_events = []
+    for title, start_2026, end_2026, start_2027, end_2027, color in calendar_dates:
+        for start, inclusive_end in ((start_2026, end_2026), (start_2027, end_2027)):
+            calendar_events.append({
+                "title": title,
+                "start": start,
+                "end": (date.fromisoformat(inclusive_end) + timedelta(days=1)).isoformat(),
+                "allDay": True,
+                "color": color,
+            })
+
     custom_css = """
         .fc-event-past {
             opacity: 0.8;
@@ -174,6 +198,15 @@ def render_calendar_view():
         }
         .fc-event-title {
             font-weight: 700;
+        }
+        .fc-daygrid-event {
+            white-space: normal;
+        }
+        .fc-daygrid-event .fc-event-title,
+        .fc-timegrid-event .fc-event-title {
+            white-space: normal;
+            overflow: visible;
+            overflow-wrap: anywhere;
         }
         .fc-toolbar-title {
             font-size: 1.5rem;
