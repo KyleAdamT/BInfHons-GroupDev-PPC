@@ -15,6 +15,7 @@ from db import get_user_client
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
 RED_02 = "#ff5757"       #softer red
+RED_03 = "#ee5151"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
 BLUE_02 = "#1f5f99"      #mid blue
 BLUE_03 = "#6fbbdb"      #light blue
