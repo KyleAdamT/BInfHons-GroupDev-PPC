@@ -67,10 +67,6 @@ if df.empty:
     st.warning("Not enough transaction data to draw the chart yet.")
     st.stop()
 
-if len(transaction_rows) >= 1000:
-    st.warning(
-        "**1000 or more transactions were loaded. The database may be cutting results off, so these totals could be incomplete.**"
-    )
  
 # FILTER (sidebar filter from ui.py)
 
