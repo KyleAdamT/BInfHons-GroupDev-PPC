@@ -1,3 +1,6 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
 
@@ -50,13 +53,52 @@ def _apply_pharmacy_scope(query):
     return query
 
 
+def _local_date(value: str):
+    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return timestamp.astimezone(ZoneInfo("Africa/Johannesburg")).date()
+
+
+# retrieve and return the earliest and latest transaction dates for the current user's pharmacy scope
+# avoids having to retrieve all transaction data unnecessarily, saving on performance
+def get_transaction_date_bounds():
+    client = get_user_client()
+
+    earliest_query = client.table("transactions").select("datetime")
+    earliest = (
+        _apply_pharmacy_scope(earliest_query)
+        .order("datetime")
+        .limit(1)
+        .execute()
+        .data
+    )
+
+    latest_query = client.table("transactions").select("datetime")
+    latest = (
+        _apply_pharmacy_scope(latest_query)
+        .order("datetime", desc=True)
+        .limit(1)
+        .execute()
+        .data
+    )
+
+    if not earliest or not latest:
+        return None, None
+
+    return _local_date(earliest[0]["datetime"]), _local_date(latest[0]["datetime"])
+
+
 def _fetch_all_rows(
     table: str,
     columns: str,
     order_by: list[str],
     page_size: int = 500,
+    start_utc: str | None = None,
+    end_utc: str | None = None,
 ) -> list[dict]:
     #fetch all visible rows
+    if (start_utc is None) != (end_utc is None):
+        raise ValueError("Both start_utc and end_utc must be provided together.")
+
     client = get_user_client()
     rows: list[dict] = []
     offset = 0
@@ -65,6 +107,8 @@ def _fetch_all_rows(
     while True:
         query = client.table(table).select(columns)
         query = _apply_pharmacy_scope(query)
+        if start_utc is not None and end_utc is not None:
+            query = query.gte("datetime", start_utc).lt("datetime", end_utc)
         for column in order_by:
             query = query.order(column)
 
@@ -83,8 +127,106 @@ def _fetch_all_rows(
 
 
 # fetch transaction rows under the user's pharmacy scope.
-def fetch_transactions(columns: str) -> list[dict]:
-    return _fetch_all_rows("transactions", columns, ["transaction_id"])
+def fetch_transactions(
+    columns: str,
+    start_utc: str | None = None,
+    end_utc: str | None = None,
+) -> list[dict]:
+    return _fetch_all_rows(
+        "transactions",
+        columns,
+        ["transaction_id"],
+        start_utc=start_utc,
+        end_utc=end_utc,
+    )
+
+
+# calls spending_summary function from supabase
+# returns spending summary data for current user pharamacy scope, for given data range and datetime
+def fetch_spending_summary(
+    start_utc: str,
+    end_utc: str,
+    granularity: str,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "spending_summary",
+        start_utc,
+        end_utc,
+        {"p_granularity": granularity.lower()},
+    )
+
+
+# grab summary data for age-based spending analysis, scoped to the current user's pharmacy and given date range and granularity
+def fetch_spending_age_summary(
+    start_utc: str,
+    end_utc: str,
+    granularity: str,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "spending_age_summary",
+        start_utc,
+        end_utc,
+        {"p_granularity": granularity.lower()},
+    )
+
+
+def _fetch_scoped_summary(
+    function_name: str,
+    start_utc: str,
+    end_utc: str,
+    parameters: dict,
+) -> list[dict]:
+    profile = get_user_profile()
+    if profile["role"] == "superuser":
+        vendor_id = st.session_state.get("selected_vendor_id")
+    else:
+        vendor_id = profile.get("vendor_id")
+        if vendor_id is None:
+            st.error("Your account is not assigned to a pharmacy.")
+            st.stop()
+
+    rpc_parameters = {
+        "p_start": start_utc,
+        "p_end": end_utc,
+        "p_vendor_id": vendor_id,
+        **parameters,
+    }
+    response = get_user_client().rpc(function_name, rpc_parameters).execute()
+    if response.data is None:
+        raise RuntimeError(f"Supabase returned no data from '{function_name}'.")
+    return response.data
+
+
+def fetch_promotion_summary(
+    start_utc: str,
+    end_utc: str,
+    granularity: str,
+    step: int,
+    discount_is_fraction: bool,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "promotion_summary",
+        start_utc,
+        end_utc,
+        {
+            "p_granularity": granularity.lower(),
+            "p_step": step,
+            "p_discount_is_fraction": discount_is_fraction,
+        },
+    )
+
+
+def fetch_demand_summary(
+    start_utc: str,
+    end_utc: str,
+    heat_view: str,
+) -> list[dict]:
+    return _fetch_scoped_summary(
+        "demand_summary",
+        start_utc,
+        end_utc,
+        {"p_heat_view": heat_view},
+    )
 
 
 # fetch student insight rows under the user's pharmacy scope.
