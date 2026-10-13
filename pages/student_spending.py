@@ -136,7 +136,7 @@ chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 # ============================================================================
 with chart_col:
     # Bar chart: x = time (chosen in "View by"), y = number of transactions
-    st.subheader("Frequency of visits")
+    graph_header("Frequency of visits", "visits")
 
     # Metrics: totals for the selected date range
     total_col, girls_col, males_col, other_col = st.columns(4)
@@ -259,7 +259,7 @@ with chart_col:
 
 with chart_col:
     # One heading above both graphs
-    st.subheader("Average basket value (Age)")
+    graph_header("Males", "avg_basket_age_males", small=True)
 
     try:
         # prepare visualisation for the average basket value by age group, separated by gender
