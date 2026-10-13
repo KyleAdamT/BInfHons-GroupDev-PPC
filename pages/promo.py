@@ -120,15 +120,6 @@ for bracket in brackets:
         )
     )
 
-fig.add_trace(
-    go.Scatter(
-        x=chart_data.index,
-        y=chart_data["Baseline"],
-        mode=mode,
-        name="Baseline (no discount)",
-        line=dict(color="black", width=3, dash="dash"),
-    )
-)
 fig.update_layout(
     height=550,
     hovermode="x unified",
