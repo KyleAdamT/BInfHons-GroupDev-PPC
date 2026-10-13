@@ -2,64 +2,15 @@ import base64
 from pathlib import Path
 import streamlit as st
 
+from ui import apply_theme
+
 current_user = st.session_state.get("user_info")
 if not st.session_state.get("logged_in") or current_user is None:
     st.switch_page("log_in.py")
 
 IMG_DIR = Path(__file__).parent / "images"
 
-st.markdown(
-    """
-    <style>
-    /* Taller header */
-    [data-testid="stHeader"] {
-        height: 5.5rem;
-    }
-
-    /* The logo itself */
-    [data-testid="stLogo"],
-    [data-testid="stHeaderLogo"] {
-        height: 4.5rem;
-        max-width: none;
-    }
-
-    /* Push page content down */
-    [data-testid="stMainBlockContainer"] {
-        padding-top: 7rem;
-    }
-        
-    /* Baby blue header */
-    [data-testid="stHeader"] {
-        background-color: #BFE3F5 !important;
-    }
-
-    /* Dark text/icons so they stay readable on the light background */
-    [data-testid="stHeader"] a,
-    [data-testid="stHeader"] button,
-    [data-testid="stHeader"] span,
-    [data-testid="stHeader"] p,
-    [data-testid="stHeader"] svg {
-        color: #1F2A44 !important;
-        fill: #1F2A44;
-    }
-
-        /* Nav tab size */
-    [data-testid="stHeader"] a,pn
-    [data-testid="stHeader"] a p,
-    [data-testid="stHeader"] a span {
-        font-size: 1.25rem !important;
-        font-weight: 600 !important;
-    }
-
-    /* subtle highlight for the active/hovered nav link */
-    [data-testid="stHeader"] a:hover,
-    [data-testid="stHeader"] button:hover {
-        background-color: rgba(255, 255, 255, 0.5) !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+apply_theme()
 
 #Image types
 MIME_TYPES = {
