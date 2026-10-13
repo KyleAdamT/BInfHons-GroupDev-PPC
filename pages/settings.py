@@ -1,6 +1,4 @@
-from ui import(
-    render_disclaimer
-)
+from ui import (page_header, apply_theme)
 
-
-render_disclaimer()
+page_header("Settings")
+apply_theme()
