@@ -26,6 +26,12 @@ from db import fetch_student_insights, fetch_transactions
 #   sorted_labels         -> x-axis text + invisible prefix so bars stay in time order
 # ============================================================================
 from ui import (
+    AGE_COLORS,
+    AGE_GROUPS,
+    AVERAGE_COLOR,
+    BOY_COLOR,
+    GIRL_COLOR,
+    OTHER_COLOR,
     TZ,
     X_TITLE,
     all_periods_in_range,
@@ -43,13 +49,6 @@ from ui import (
 # ============================================================================
 setup_page("Spending")      # <- from ui.py
 page_header("Spending")     # <- from ui.py
-
-# ============================================================================
-# SETTINGS (for female/male)
-# ============================================================================
-GIRL_COLOR = "#ff5757"      # bar / line colour for Females
-BOY_COLOR = "#1f5f99"       # bar / line colour for Males
-OTHER_COLOR = "#6fbbdb"     # bar / line colour for Other
 
 
 # ============================================================================
@@ -184,10 +183,10 @@ with chart_col:
 
     try:
         st.bar_chart(
-            chart_data,                            # columns: Females, Males
+            chart_data,                                         # columns: Females, Males
             color=[GIRL_COLOR, BOY_COLOR, OTHER_COLOR],         # same order as the columns
-            stack=False,                           # side by side, not stacked
-            x_label=X_TITLE[view_by],              # X_TITLE is imported from ui.py
+            stack=False,                                        # side by side, not stacked
+            x_label=X_TITLE[view_by],                           # X_TITLE is imported from ui.py
             y_label="Frequency of visits (number of transactions)",
             height=450,
         )
@@ -196,7 +195,7 @@ with chart_col:
 
     # --- The numbers behind the bar chart ---
     with st.expander("Show chart data"):
-        st.dataframe(chart_data, use_container_width=True)
+        st.dataframe(chart_data, width="stretch")
 
 
 # ============================================================================
@@ -205,7 +204,6 @@ with chart_col:
 # Uses the same "in_range", "all_periods" and x-axis labels as the Frequency of visits Graph.
 # ============================================================================
 
-AVERAGE_COLOR = "#000000"         # line colour for the average of all students
 def format_avg(value) -> str:
     """Format an average for a metric block ('-' when there are no transactions)."""
     return "-" if pd.isna(value) else f"R{value:,.2f}"
@@ -259,7 +257,7 @@ with chart_col:
 
         # --- The numbers behind the line graph ---
         with st.expander("Show average basket value data"):
-            st.dataframe(avg_data, use_container_width=True)
+            st.dataframe(avg_data, width="stretch")
     except Exception as e:
         st.exception(e)
 
@@ -361,9 +359,9 @@ with chart_col:
         with st.expander("Show average basket value (Age) data"):
             girls_table, boys_table = st.columns(2)
             girls_table.write("Females")
-            girls_table.dataframe(girls_lines, use_container_width=True)
+            girls_table.dataframe(girls_lines, width="stretch")
             boys_table.write("Males")
-            boys_table.dataframe(boys_lines, use_container_width=True)
+            boys_table.dataframe(boys_lines, width="stretch")
     except Exception as e:
         st.exception(e)
 

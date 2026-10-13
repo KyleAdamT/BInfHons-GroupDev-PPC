@@ -21,6 +21,7 @@ BLUE_03 = "#6fbbdb"      #light blue
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
+GREY_01 = "#afafaf"
 
 # ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
@@ -205,7 +206,7 @@ X_TITLE = {
 #Preset date ranges that a page opens up on, in days
 RANGE_PRESETS = {"Week": 7, "Month": 30, "Year": 365}
 
-def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False, default_view ="Day", default_range=None):
+def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False, default_view ="Month", default_range="Year"):
     """Calendar date-range filter (and optionally the 'View by' picker) in the sidebar.
 
     data_min / data_max must be datetime.date objects (e.g. df["datetime"].min().date()).
@@ -240,7 +241,7 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False,
             value=(max(data_min, data_max - timedelta(days=default_days - 1)), data_max),
             min_value=data_min,
             max_value=data_max,
-            format="MM.DD.YYYY",
+            format="DD/MM/YYYY",
             help="Pick a start date and an end date.",
         )
 
