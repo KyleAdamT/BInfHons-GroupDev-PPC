@@ -91,6 +91,19 @@ def apply_theme() -> None:
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
         [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
         [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
+        [data-testid="stPopoverBody"] {
+            width: max-content; min-width: 20rem; max-width: 32rem;
+            height: auto !important; max-height: none !important;
+            overflow: visible !important;}
+        [data-testid="stPopoverBody"] > div {
+            max-height: none !important; overflow: visible !important;}
+        [data-testid="stPopoverBody"] {
+            padding: 1rem 1.25rem 1.5rem !important;
+            box-sizing: border-box;}
+        [data-testid="stPopoverBody"] [data-testid="stVerticalBlock"] {
+            padding-bottom: 0.5rem;}
+        div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
+            max-height: none !important; overflow: visible !important;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
@@ -368,3 +381,27 @@ def sorted_labels(periods, level, range_start, range_end) -> list:
     """make_labels() + the invisible sort prefix. Use this as the chart index."""
     labels = make_labels(periods, level, range_start, range_end)
     return [sort_prefix(i) + text for i, text in enumerate(labels)]
+
+# INSIGHTS POP-UP
+
+def get_insight(graph_id: str) -> str:
+    """ Placeholder for now. Later: look up graph_id in a dict / insights.py / Supabase table"""
+    return "Insights"
+
+
+def insights_button(graph_id: str) -> None:
+    """Lightbulb button. Opens a small pop-up attached to the button;
+    press the button again (or click outside) to close it."""
+    with st.popover("💡"):
+        st.markdown("**Insights**")
+        st.write(get_insight(graph_id))
+
+
+def graph_header(title: str, graph_id: str, small: bool = False) -> None:
+    """Graph title on the left, Insights lightbulb on the right.
+    small=True gives a smaller heading (used for the Females / Males sub-graphs)."""
+    left, right = st.columns([6, 1], vertical_alignment="center")
+    with left:
+        st.markdown(f"##### {title}") if small else st.subheader(title)
+    with right:
+        insights_button(graph_id)
