@@ -150,6 +150,7 @@ if st.session_state.get("logged_in", False):
         st.Page("pages/student_spending.py", title="Spending"),
         st.Page("pages/promo.py", title="Promotions"),
         st.Page("pages/ops_hrs.py", title="Demand"),
+        st.Page("pages/settings.py", title="Settings", visibility="hidden"),
     ]
     position = "top"
 #prepares login page -> home page redirect using st.page

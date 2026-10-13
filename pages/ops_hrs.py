@@ -132,12 +132,15 @@ st.altair_chart(heatmap, use_container_width=True)
 calendar_col, right_col = st.columns([1.8, 1], gap="large")
 
 with right_col:
-    st.subheader("Total sales (value)")
-
-    total_sales = float(summary_rows[0]["selected_total_sales"])
+    st.subheader(measure)
 
     with st.container(border=True):
-        st.metric("Total sales (value) in selected period", f"R {total_sales:,.2f}")
+        if measure == "Total sales (Rands)":
+            total_sales = float(summary_rows[0]["selected_total_sales"])
+            st.metric("Total sales (value) in selected period", f"R {total_sales:,.2f}")
+        else:
+            total_transactions = sum(int(row["visits"]) for row in summary_rows)
+            st.metric("Number of transactions in selected period", f"{total_transactions:,}")
 
 @st.fragment
 def render_calendar_view():

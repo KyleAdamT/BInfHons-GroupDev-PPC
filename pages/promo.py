@@ -1,41 +1,36 @@
-"""pages/promo.py
-
-Promotions page: total sales over time by discount bracket, vs a no-discount baseline.
-Uses the shared sidebar filter and time helpers from ui.py."""
+"""Promotions page: total sales over time by discount bracket."""
 
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
- 
+
 from db import fetch_promotion_summary, get_transaction_date_bounds
 from ui import (
+    CHART_PALETTE,
+    GREY_01,
     X_TITLE,
     all_periods_in_range,
-    page_header, 
-    render_disclaimer, 
+    local_range_to_utc,
+    page_header,
+    render_disclaimer,
     setup_page,
     sidebar_date_filter,
-    local_range_to_utc,
 )
- 
+
 setup_page("Promotion Analysis")
 page_header("Promotion Analysis")
 
+STEP = 10
+DISCOUNT_IS_FRACTION = False
 
-# ---------- Settings the team / client may want to change ----------
-STEP = 10  # bracket width in percentage points (use a number that divides 100: 5, 10, 20, 25)
-DISCOUNT_IS_FRACTION = False  # True if the discount column stores 0.15 for 15%, False if it stores 15
-GREY = "#cfcfcf"
-PALETTE = ["#636EFA", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A",
-           "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
 
-def bracket_scheme(step: int):
-    """Bin edges and labels. Baseline = exactly 0% discount. Brackets are (0,10], (10,20], ... so a discount of exactly 10% falls in "0-10%"."""
-    edges = [-0.001,0] + list(range(step, 101, step))
-    labels =["Baseline"] + [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
+def bracket_scheme(step: int) -> tuple[list[float], list[str]]:
+    edges = [-0.001, 0] + list(range(step, 101, step))
+    labels = ["Baseline"] + [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
     return edges, labels
- 
+
+
 DATA_MIN, DATA_MAX = get_transaction_date_bounds()
 if DATA_MIN is None or DATA_MAX is None:
     st.warning("No transactions found for this pharmacy selection.")
@@ -45,10 +40,9 @@ range_start, range_end, view_by = sidebar_date_filter(
     DATA_MIN,
     DATA_MAX,
     default_days=365,
-    show_view_by=True
+    show_view_by=True,
 )
 
-# Fetch grouped sales for the selected date range.
 start_utc, end_utc = local_range_to_utc(range_start, range_end)
 summary_rows = fetch_promotion_summary(
     start_utc,
@@ -61,7 +55,6 @@ if not summary_rows:
     st.warning("Not enough transaction data in this date range to draw the chart yet.")
     st.stop()
 
-# TOTAL SALES PER PERIOD (rows = periods, columns = Baseline + discount brackets)
 summary = pd.DataFrame(summary_rows)
 summary["period_start"] = pd.to_datetime(summary["period_start"])
 summary["total_sales"] = pd.to_numeric(summary["total_sales"], errors="raise")
@@ -77,56 +70,73 @@ totals = (
     .reindex(all_periods)
     .fillna(0)
 )
-totals = totals[[c for c in all_labels if c in totals.columns]]
+totals = totals[[label for label in all_labels if label in totals.columns]]
 if "Baseline" not in totals.columns:
     totals.insert(0, "Baseline", 0.0)
 
-brackets = [c for c in totals.columns if c != "Baseline"]
-colours = {b: PALETTE[i % len(PALETTE)] for i, b in enumerate(brackets)}
+brackets = [label for label in totals.columns if label != "Baseline"]
+colours = {
+    bracket: CHART_PALETTE[index % len(CHART_PALETTE)]
+    for index, bracket in enumerate(brackets)
+}
 
-# SIDEBAR: bracket checkboxes + preferences (below the shared date filter)
- 
 with st.sidebar:
-    st.subheader("Discount brackets")
-    selected = {b: st.checkbox(b, value=True, key=f"chk_{b}") for b in brackets}
- 
     st.subheader("Preferences")
     scale = st.radio("Show as", ["Total sales", "% of baseline"])
     show_markers = st.toggle("Show data points", value=False)
- 
-df_view = totals
+
+selected = st.pills(
+    "Highlight brackets (the others turn grey)",
+    brackets,
+    selection_mode="multi",
+    default=brackets,
+) or []
+
 if scale == "% of baseline":
-    base = df_view["Baseline"].replace(0, np.nan)   # avoid dividing by 0
-    df_view = df_view.div(base, axis=0) * 100
+    baseline = totals["Baseline"].replace(0, np.nan)
+    chart_data = totals.div(baseline, axis=0) * 100
     y_title = "Sales as % of baseline sales"
 else:
+    chart_data = totals
     y_title = "Total sales"
- 
- 
-# CHART
- 
-if not any(selected.values()):
-    st.info("Tick at least one discount bracket in the left panel to compare it with the baseline.")
- 
+
+if not selected:
+    st.info("Select at least one discount bracket to compare it with the baseline.")
+
 mode = "lines+markers" if show_markers else "lines"
 fig = go.Figure()
-for b in brackets:  # unselected: thin grey line, drawn first so it sits underneath
-    if not selected[b]:
-        fig.add_trace(go.Scatter(
-            x=df_view.index, y=df_view[b], mode="lines", name=b,
-            line=dict(color=GREY, width=1.5), hoverinfo="skip", showlegend=False))
-for b in brackets:  # selected: coloured, same colour every time
-    if selected[b]:
-        fig.add_trace(go.Scatter(
-            x=df_view.index, y=df_view[b], mode=mode, name=b,
-            line=dict(color=colours[b], width=2.5)))
-fig.add_trace(go.Scatter(  # baseline is always shown
-    x=df_view.index, y=df_view["Baseline"], mode=mode, name="Baseline (no discount)",
-    line=dict(color="black", width=3, dash="dash")))
-fig.update_layout(height=550, hovermode="x unified",
-                  margin=dict(l=10, r=10, t=10, b=10),
-                  xaxis_title=X_TITLE[view_by], yaxis_title=y_title,
-                  legend=dict(orientation="h", y=1.08))
+for bracket in brackets:
+    is_selected = bracket in selected
+    fig.add_trace(
+        go.Scatter(
+            x=chart_data.index,
+            y=chart_data[bracket],
+            mode=mode,
+            name=bracket,
+            line=dict(
+                color=colours[bracket] if is_selected else GREY_01,
+                width=2.5 if is_selected else 1.5,
+            ),
+        )
+    )
+
+fig.add_trace(
+    go.Scatter(
+        x=chart_data.index,
+        y=chart_data["Baseline"],
+        mode=mode,
+        name="Baseline (no discount)",
+        line=dict(color="black", width=3, dash="dash"),
+    )
+)
+fig.update_layout(
+    height=550,
+    hovermode="x unified",
+    margin=dict(l=10, r=10, t=10, b=10),
+    xaxis_title=X_TITLE[view_by],
+    yaxis_title=y_title,
+    legend=dict(orientation="h", y=1.08),
+)
 st.plotly_chart(fig, width="stretch")
- 
+
 render_disclaimer()

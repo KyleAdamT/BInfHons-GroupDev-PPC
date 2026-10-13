@@ -28,6 +28,12 @@ from db import (
 #   sorted_labels         -> x-axis text + invisible prefix so bars stay in time order
 # ============================================================================
 from ui import (
+    AGE_COLORS,
+    AGE_GROUPS,
+    AVERAGE_COLOR,
+    BOY_COLOR,
+    GIRL_COLOR,
+    OTHER_COLOR,
     X_TITLE,
     all_periods_in_range,
     render_disclaimer,
@@ -44,13 +50,6 @@ from ui import (
 # ============================================================================
 setup_page("Spending")      # <- from ui.py
 page_header("Spending")     # <- from ui.py
-
-# ============================================================================
-# SETTINGS (for female/male)
-# ============================================================================
-GIRL_COLOR = "#ff5757"      # bar / line colour for Females
-BOY_COLOR = "#1f5f99"       # bar / line colour for Males
-OTHER_COLOR = "#6fbbdb"     # bar / line colour for Other
 
 
 # ============================================================================
@@ -128,22 +127,22 @@ chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 # Metrics (Total / Females / Males) + side-by-side bar chart of visits per period
 # ============================================================================
 with chart_col:
-    # --- Metrics: totals for the selected date range ---
+    # Bar chart: x = time (chosen in "View by"), y = number of transactions
+    st.subheader("Frequency of visits")
+
+    # Metrics: totals for the selected date range
     total_col, girls_col, males_col, other_col = st.columns(4)
     total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
     girls_col.metric("Females", f"{int(chart_data['Females'].sum()):,}")
     males_col.metric("Males", f"{int(chart_data['Males'].sum()):,}")
     other_col.metric("Other", f"{int(chart_data['Other'].sum()):,}")
 
-    # --- Bar chart: x = time (chosen in "View by"), y = number of transactions ---
-    st.subheader("Frequency of visits")
-
     try:
         st.bar_chart(
-            chart_data,                            # columns: Females, Males
+            chart_data,                                         # columns: Females, Males
             color=[GIRL_COLOR, BOY_COLOR, OTHER_COLOR],         # same order as the columns
-            stack=False,                           # side by side, not stacked
-            x_label=X_TITLE[view_by],              # X_TITLE is imported from ui.py
+            stack=False,                                        # side by side, not stacked
+            x_label=X_TITLE[view_by],                           # X_TITLE is imported from ui.py
             y_label="Frequency of visits (number of transactions)",
             height=450,
         )
@@ -152,17 +151,18 @@ with chart_col:
 
     # --- The numbers behind the bar chart ---
     with st.expander("Show chart data"):
-        st.dataframe(chart_data, use_container_width=True)
+        st.dataframe(chart_data, width="stretch")
 
 
 # ============================================================================
 # AVERAGE BASKET VALUE GRAPH (LINE GRAPH)
 # One line for everyone (black), one for Females (red), one for Males (blue).
-# Uses the same "in_range", "all_periods" and x-axis labels as the Frequency of visits Graph.
+# Uses the same summary rows, all_periods and x-axis labels as the frequency graph.
 # ============================================================================
 
-AVERAGE_COLOR = "#000000"         # line colour for the average of all students
-
+def format_avg(value) -> str:
+    """Format an average for a metric block ('-' when there are no transactions)."""
+    return "-" if pd.isna(value) else f"R{value:,.2f}"
 
 with chart_col:
     # Heading first, so something always shows even if a step below fails
@@ -170,6 +170,30 @@ with chart_col:
 
 # perpare data for average basket value line graph, separated by gender
     try:
+        gender_totals = summary.groupby("gender")[
+            ["total_sales", "priced_transactions"]
+        ].sum()
+        total_priced = int(summary["priced_transactions"].sum())
+        total_sales = summary["total_sales"].sum()
+
+        def gender_average(gender: str):
+            if gender not in gender_totals.index:
+                return float("nan")
+            priced_transactions = gender_totals.loc[gender, "priced_transactions"]
+            if not priced_transactions:
+                return float("nan")
+            return (
+                gender_totals.loc[gender, "total_sales"] / priced_transactions
+            )
+
+        overall_col, f_col, m_col, o_col = st.columns(4)
+        overall_average = total_sales / total_priced if total_priced else float("nan")
+        overall_col.metric("Average", format_avg(overall_average))
+        f_col.metric("Females", format_avg(gender_average("Females")))
+        m_col.metric("Males", format_avg(gender_average("Males")))
+        o_col.metric("Other", format_avg(gender_average("Other")))
+
+        # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
             summary.pivot(
                 index="period_start",
@@ -215,7 +239,7 @@ with chart_col:
 
         # --- The numbers behind the line graph ---
         with st.expander("Show average basket value data"):
-            st.dataframe(avg_data, use_container_width=True)
+            st.dataframe(avg_data, width="stretch")
     except Exception as e:
         st.exception(e)
 
@@ -223,9 +247,6 @@ with chart_col:
 # ============================================================================
 # AVERAGE BASKET VALUE (AGE) GRAPHS (TWO LINE GRAPHS: Females | Males)
 # ============================================================================
-
-AGE_GROUPS = ["17-20", "21-25", "26-30"]
-AGE_COLORS = ["#ff5757", "#1f5f99", "#6fbbdb"]
 
 with chart_col:
     # One heading above both graphs
@@ -244,6 +265,22 @@ with chart_col:
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
 
+        def age_metrics(gender: str) -> None:
+            """One metric per age group: average basket value over the selected range."""
+            rows = age_summary[age_summary["gender"] == gender]
+            for col, group in zip(st.columns(len(AGE_GROUPS)), AGE_GROUPS):
+                group_rows = rows[rows["age_group"] == group].dropna(
+                    subset=["average_basket"]
+                )
+                weight = group_rows["visits"].sum()
+                average = (
+                    (group_rows["average_basket"] * group_rows["visits"]).sum()
+                    / weight
+                    if weight
+                    else float("nan")
+                )
+                col.metric(f"Age {group}", format_avg(average))
+
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
         female_visits = int(
             age_summary.loc[age_summary["gender"] == "Females", "visits"].sum()
@@ -253,12 +290,13 @@ with chart_col:
         )
         age_visit_count = female_visits + male_visits
 
-        girls_graph, boys_graph = st.columns(2)
+        girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
 
         # --- Left graph: Females only ---
         with girls_graph:
             st.markdown("##### Females")
             if female_visits:
+                age_metrics("Females")
                 st.line_chart(
                     girls_lines,                       # columns: 17-20, 21-25, 26-30
                     color=AGE_COLORS,                  # same order as the columns
@@ -273,6 +311,7 @@ with chart_col:
         with boys_graph:
             st.markdown("##### Males")
             if male_visits:
+                age_metrics("Males")
                 st.line_chart(
                     boys_lines,
                     color=AGE_COLORS,
@@ -293,14 +332,14 @@ with chart_col:
         with st.expander("Show average basket value (Age) data"):
             girls_table, boys_table = st.columns(2)
             girls_table.write("Females")
-            girls_table.dataframe(girls_lines, use_container_width=True)
+            girls_table.dataframe(girls_lines, width="stretch")
             boys_table.write("Males")
-            boys_table.dataframe(boys_lines, use_container_width=True)
+            boys_table.dataframe(boys_lines, width="stretch")
     except Exception as e:
         st.exception(e)
 
 
 # ============================================================================
-# DISCLAIMER (red "!" icon bottom right) - from ui.py
+# DISCLAIMER - from ui.py
 # ============================================================================
 render_disclaimer()
