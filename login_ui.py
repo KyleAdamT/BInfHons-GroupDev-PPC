@@ -75,6 +75,7 @@ def apply_login_style() -> None:
             border: none !important;
         }}
         [data-testid="stTextInput"] button {{background: transparent !important;}}
+        [data-testid="stTextInput"] [data-testid="InputInstructions"] {{display: none;}}
 
         /* tagline (fixed on the left) */
         .login-tagline {{
