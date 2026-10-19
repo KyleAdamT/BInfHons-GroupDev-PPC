@@ -82,7 +82,9 @@ def home():
     with about_col:
         with st.container(border=True, height=360):
             st.subheader("About Us")
-            st.write("PPC Ltd. ...your company description here...")
+            st.write("Pharmacy and Personal Care (PPC) Ltd is the business-facing analytics division of BoschCard, Stellenbosch's student loyalty programme. " \
+            "We serve independent pharmacies, clinics and homeopathic or natural-health stores in Stellenbosch that want to meet student needs throughout the year, " \
+            "from flu season and exams to moving onto campus.")
 
     with grid_col:
         row1 = st.columns(2)
