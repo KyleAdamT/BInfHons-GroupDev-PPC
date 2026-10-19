@@ -46,6 +46,8 @@ AGE_COLORS = [RED_02, BLUE_02, BLUE_03]
 
 # --- CHART PALETTE (Chart series colours) ----
 CHART_PALETTE = ["#5761F5", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
+CHART_CARD_BG = "#f4f8fb"
+CHART_CARD_BORDER = "#cbd9e5"
 
 # ------- LOGO -------
 IMG_DIR = Path(__file__).parent / "assets"
@@ -78,7 +80,8 @@ def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
     st.markdown(
         f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT};"
-        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW};  --sidebar-bg: {SIDEBAR_BG}}}</style>",
+        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW}; --sidebar-bg: {SIDEBAR_BG};"
+        f"--chart-card-bg: {CHART_CARD_BG}; --chart-card-border: {CHART_CARD_BORDER}}}</style>",
         unsafe_allow_html=True
     )
     st.markdown(
@@ -107,6 +110,10 @@ def apply_theme() -> None:
         div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
             max-height: none !important; overflow: visible !important;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: var(--chart-card-bg);
+            border-color: var(--chart-card-border);
+        }
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
         [data-testid="stHeader"] svg {color: var(--header-text) !important; fill: var(--header-text);}
@@ -118,6 +125,17 @@ def apply_theme() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+#visualisation border
+def chart_container(chart_id: str):
+    """Return a bordered container with the shared chart-card styling."""
+    return st.container(border=True, key=f"chart-card-{chart_id}")
+
+
+# summary metrics card border
+def metric_container(metric_id: str):
+    return st.container(border=True, key=f"chart-card-metric-{metric_id}")
 
 
 def setup_page(title: str, icon: str = "📈") -> None:

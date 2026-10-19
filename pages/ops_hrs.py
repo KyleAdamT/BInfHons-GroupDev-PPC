@@ -16,6 +16,7 @@ from ui import (
     setup_page,
     sidebar_date_filter,
     local_range_to_utc,
+    chart_container,
 )
 
 setup_page("Demand")
@@ -129,14 +130,15 @@ heatmap = (
     .properties(height=max(320, 18 * len(y_order)))
 )
 
-st.altair_chart(heatmap, use_container_width=True)
+with chart_container("demand-heatmap"):
+    st.altair_chart(heatmap, use_container_width=True)
 
 calendar_col, right_col = st.columns([1.8, 1], gap="large")
 
 with right_col:
     st.subheader(measure)
 
-    with st.container(border=True):
+    with chart_container("demand-total"):
         if measure == "Total sales (Rands)":
             total_sales = float(summary_rows[0]["selected_total_sales"])
             st.metric("Total sales (value) in selected period", f"R {total_sales:,.2f}")
