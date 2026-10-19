@@ -17,8 +17,10 @@ RED_01 = "#d93025"       #strong red
 RED_02 = "#ff5757"       #softer red
 RED_03 = "#ee5151"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
-BLUE_02 = "#1f5f99"      #mid blue
+BLUE_02 = "#1f5f99"      #darker blue
 BLUE_03 = "#6fbbdb"      #light blue
+BLUE_04 = "#316ba1"      #deeper blue (accent and header)
+BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
@@ -26,10 +28,10 @@ GREY_01 = "#afafaf"
 
 # ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
-HEADER_BG = BLUE_01          #header bar (same as the logo)
+HEADER_BG = BLUE_04          #header bar (darker than the logo as requested)
 HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
-SIDEBAR_BG = BLUE_01         #sidebar background- same as header
+SIDEBAR_BG = BLUE_05         #sidebar background lighterthan logo as requested
 ALERT_COLOR = RED_01         #disclaimer icon and box
 ALERT_TEXT = WHITE_01        #disclaimer text
 SHADOW = BLACK_01            #disclaimer box shadow
@@ -86,7 +88,7 @@ def apply_theme() -> None:
         [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stSidebar"],
         [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
-        [data-testid="stSidebar"] {min-width: 17rem !important;}
+        [data-testid="stSidebar"][aria-expanded="true"] {min-width: 17rem !important;}
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
         [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
