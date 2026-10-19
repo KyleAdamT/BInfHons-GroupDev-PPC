@@ -36,7 +36,9 @@ from ui import (
     OTHER_COLOR,
     X_TITLE,
     all_periods_in_range,
+    chart_container,
     graph_header,
+    metric_container,
     render_disclaimer,
     setup_page,
     sidebar_date_filter,
@@ -140,20 +142,26 @@ with chart_col:
 
     # Metrics: totals for the selected date range
     total_col, girls_col, males_col, other_col = st.columns(4)
-    total_col.metric("Total visits", f"{int(chart_data.values.sum()):,}")
-    girls_col.metric("Females", f"{int(chart_data['Females'].sum()):,}")
-    males_col.metric("Males", f"{int(chart_data['Males'].sum()):,}")
-    other_col.metric("Other", f"{int(chart_data['Other'].sum()):,}")
+    for col, metric_id, label, value in (
+        (total_col, "visits-total", "Total visits", f"{int(chart_data.values.sum()):,}"),
+        (girls_col, "visits-females", "Females", f"{int(chart_data['Females'].sum()):,}"),
+        (males_col, "visits-males", "Males", f"{int(chart_data['Males'].sum()):,}"),
+        (other_col, "visits-other", "Other", f"{int(chart_data['Other'].sum()):,}"),
+    ):
+        with col:
+            with metric_container(metric_id):
+                st.metric(label, value)
 
     try:
-        st.bar_chart(
-            chart_data,                            # columns: Females, Males
-            color=[GIRL_COLOR, BOY_COLOR, OTHER_COLOR],         # same order as the columns
-            stack=False,                           # side by side, not stacked
-            x_label=X_TITLE[view_by],              # X_TITLE is imported from ui.py
-            y_label="Frequency of visits (number of transactions)",
-            height=450,
-        )
+        with chart_container("visits"):
+            st.bar_chart(
+                chart_data,                            # columns: Females, Males
+                color=[GIRL_COLOR, BOY_COLOR, OTHER_COLOR],         # same order as the columns
+                stack=False,                           # side by side, not stacked
+                x_label=X_TITLE[view_by],              # X_TITLE is imported from ui.py
+                y_label="Frequency of visits (number of transactions)",
+                height=450,
+            )
     except Exception as e:
         st.exception(e)
 
@@ -197,10 +205,15 @@ with chart_col:
 
         overall_col, f_col, m_col, o_col = st.columns(4)
         overall_average = total_sales / total_priced if total_priced else float("nan")
-        overall_col.metric("Average", format_avg(overall_average))
-        f_col.metric("Females", format_avg(gender_average("Females")))
-        m_col.metric("Males", format_avg(gender_average("Males")))
-        o_col.metric("Other", format_avg(gender_average("Other")))
+        for col, metric_id, label, value in (
+            (overall_col, "average-basket-total", "Average", format_avg(overall_average)),
+            (f_col, "average-basket-females", "Females", format_avg(gender_average("Females"))),
+            (m_col, "average-basket-males", "Males", format_avg(gender_average("Males"))),
+            (o_col, "average-basket-other", "Other", format_avg(gender_average("Other"))),
+        ):
+            with col:
+                with metric_container(metric_id):
+                    st.metric(label, value)
 
         # Average basket value per period: Females, Males and everyone together
         avg_by_gender = (
@@ -235,13 +248,14 @@ with chart_col:
             st.info("No transactions with a value in this date range.")
         else:
             # Line graph: x = time, y = average transaction value
-            st.line_chart(
-                avg_data,                  # columns: Average, Females, Males, Other
-                color=[AVERAGE_COLOR, GIRL_COLOR, BOY_COLOR, OTHER_COLOR],  # same order as the columns
-                x_label=X_TITLE[view_by],                                   # imported from ui.py
-                y_label="Average basket value (transaction value)",
-                height=450,
-            )
+            with chart_container("average-basket"):
+                st.line_chart(
+                    avg_data,                  # columns: Average, Females, Males, Other
+                    color=[AVERAGE_COLOR, GIRL_COLOR, BOY_COLOR, OTHER_COLOR],  # same order as the columns
+                    x_label=X_TITLE[view_by],                                   # imported from ui.py
+                    y_label="Average basket value (transaction value)",
+                    height=450,
+                )
             st.caption(
                 f"Based on {priced_count:,} transactions with a value in the selected range."
             )
@@ -288,7 +302,9 @@ with chart_col:
                     if weight
                     else float("nan")
                 )
-                col.metric(f"Age {group}", format_avg(average))
+                with col:
+                    with metric_container(f"{gender.lower()}-age-{group}"):
+                        st.metric(f"Age {group}", format_avg(average))
 
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
         female_visits = int(
@@ -306,13 +322,14 @@ with chart_col:
             st.markdown("##### Females")
             if female_visits:
                 age_metrics("Females")
-                st.line_chart(
-                    girls_lines,                       # columns: 17-20, 21-25, 26-30
-                    color=AGE_COLORS,                  # same order as the columns
-                    x_label=X_TITLE[view_by],          # imported from ui.py
-                    y_label="Average basket value (transaction value)",
-                    height=400,
-                )
+                with chart_container("female-age-basket"):
+                    st.line_chart(
+                        girls_lines,                       # columns: 17-20, 21-25, 26-30
+                        color=AGE_COLORS,                  # same order as the columns
+                        x_label=X_TITLE[view_by],          # imported from ui.py
+                        y_label="Average basket value (transaction value)",
+                        height=400,
+                    )
             else:
                 st.info("No Females aged 17-30 with a transaction in this date range.")
 
@@ -321,13 +338,14 @@ with chart_col:
             st.markdown("##### Males")
             if male_visits:
                 age_metrics("Males")
-                st.line_chart(
-                    boys_lines,
-                    color=AGE_COLORS,
-                    x_label=X_TITLE[view_by],          # imported from ui.py
-                    y_label="Average basket value (transaction value)",
-                    height=400,
-                )
+                with chart_container("male-age-basket"):
+                    st.line_chart(
+                        boys_lines,
+                        color=AGE_COLORS,
+                        x_label=X_TITLE[view_by],          # imported from ui.py
+                        y_label="Average basket value (transaction value)",
+                        height=400,
+                    )
             else:
                 st.info("No Males aged 17-30 with a transaction in this date range.")
 

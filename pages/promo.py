@@ -16,6 +16,7 @@ from ui import (
     render_disclaimer,
     setup_page,
     sidebar_date_filter,
+    chart_container,
 )
 
 setup_page("Promotion Analysis")
@@ -128,6 +129,7 @@ fig.update_layout(
     yaxis_title=y_title,
     legend=dict(orientation="h", y=1.08),
 )
-st.plotly_chart(fig, width="stretch")
+with chart_container("promotion-sales"):
+    st.plotly_chart(fig, width="stretch")
 
 render_disclaimer()
