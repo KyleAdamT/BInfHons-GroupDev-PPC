@@ -213,6 +213,12 @@ def render_calendar_view():
         .fc-toolbar-title {
             font-size: 1.5rem;
         }
+        .fc .fc-button {
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+        }
+        .fc .fc-button:hover {
+            box-shadow: 0 3px 7px rgba(0, 0, 0, 0.3);
+        }
     """
 
     render_calendar(
