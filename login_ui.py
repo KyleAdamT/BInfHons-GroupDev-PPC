@@ -3,7 +3,7 @@ import base64
 import streamlit as st
 
 # Reuse the palette / paths from ui.py so the login page matches the rest of the app
-from ui import BLUE_01, BLUE_02, NAVY_01, IMG_DIR, LOGO_BADGE, ALERT_TEXT, RED_03, BLACK_01
+from ui import BLUE_01, BLUE_02, NAVY_01, IMG_DIR, LOGO_BADGE, ALERT_TEXT, ORANGE_01, BLACK_01
 
 SWISH_BG = IMG_DIR / "swish_background_inverted.svg"
 
