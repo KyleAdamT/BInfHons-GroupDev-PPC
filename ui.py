@@ -17,8 +17,10 @@ RED_01 = "#d93025"       #strong red
 RED_02 = "#ff5757"       #softer red
 RED_03 = "#ee5151"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
-BLUE_02 = "#1f5f99"      #mid blue
+BLUE_02 = "#1f5f99"      #darker blue
 BLUE_03 = "#6fbbdb"      #light blue
+BLUE_04 = "#316ba1"      #deeper blue (accent and header)
+BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
@@ -28,10 +30,10 @@ ORANGE_01 = "#f79f3b"
 
 # ------- COLOUR ROLES (where colours from the palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
-HEADER_BG = BLUE_01          #header bar (same as the logo)
+HEADER_BG = BLUE_04          #header bar (darker than the logo as requested)
 HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
-SIDEBAR_BG = BLUE_01         #sidebar background- same as header
+SIDEBAR_BG = BLUE_05         #sidebar background lighterthan logo as requested
 ALERT_COLOR = RED_01         #disclaimer icon and box
 ALERT_TEXT = WHITE_02        #disclaimer text
 SHADOW = BLACK_01            #disclaimer box shadow
@@ -46,6 +48,8 @@ AGE_COLORS = [RED_02, BLUE_02, BLUE_03]
 
 # --- CHART PALETTE (Chart series colours) ----
 CHART_PALETTE = ["#5761F5", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
+CHART_CARD_BG = "#f4f8fb"
+CHART_CARD_BORDER = "#cbd9e5"
 
 # ------- LOGO -------
 IMG_DIR = Path(__file__).parent / "assets"
@@ -78,7 +82,8 @@ def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
     st.markdown(
         f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT};"
-        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW};  --sidebar-bg: {SIDEBAR_BG}}}</style>",
+        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW}; --sidebar-bg: {SIDEBAR_BG};"
+        f"--chart-card-bg: {CHART_CARD_BG}; --chart-card-border: {CHART_CARD_BORDER}}}</style>",
         unsafe_allow_html=True
     )
     st.markdown(
@@ -88,7 +93,7 @@ def apply_theme() -> None:
         [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stSidebar"],
         [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
-        [data-testid="stSidebar"] {min-width: 17rem !important;}
+        [data-testid="stSidebar"][aria-expanded="true"] {min-width: 17rem !important;}
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
         [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
@@ -107,6 +112,10 @@ def apply_theme() -> None:
         div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
             max-height: none !important; overflow: visible !important;}
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
+            background-color: var(--chart-card-bg);
+            border-color: var(--chart-card-border);
+        }
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
         [data-testid="stHeader"] svg {color: var(--header-text) !important; fill: var(--header-text);}
@@ -114,10 +123,25 @@ def apply_theme() -> None:
         [data-testid="stHeader"] a span {font-size: 1.25rem !important; font-weight: 600 !important;}
         [data-testid="stHeader"] a:hover, [data-testid="stHeader"] button:hover {
             background-color: color-mix(in srgb, var(--header-hover) 50%, transparent) !important;}
+        [data-testid="stElementToolbarButton"]:has(button[aria-label^="Show data"]),
+        [data-testid="stElementToolbarButton"]:has(button[aria-label^="Copy Vega-Lite spec"]) {
+            display: none !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
+
+
+#visualisation border
+def chart_container(chart_id: str):
+    """Return a bordered container with the shared chart-card styling."""
+    return st.container(border=True, key=f"chart-card-{chart_id}")
+
+
+# summary metrics card border
+def metric_container(metric_id: str):
+    return st.container(border=True, key=f"chart-card-metric-{metric_id}")
 
 
 def setup_page(title: str, icon: str = "📈") -> None:
