@@ -5,7 +5,7 @@ Student Spending page.
 Page layout (top to bottom):
     1. Metrics + bar chart       -> Frequency of visits Graph
     2. Line graph                -> Total sales Graph
-    3. Two line graphs           -> Average basket value (Age) Graphs (Females | Males)
+    3. Two line graphs           -> Total sales by age (Females | Males)
 
 """
 import pandas as pd
@@ -95,19 +95,19 @@ if not summary_rows:
 # prepare dataframe for student spending summary charts
 summary = pd.DataFrame(summary_rows)
 summary["period_start"] = pd.to_datetime(summary["period_start"])
-for column in ("visits", "priced_transactions", "total_sales", "average_basket"):
+for column in ("visits", "priced_transactions", "total_sales"):
     summary[column] = pd.to_numeric(summary[column], errors="raise")
 
 # prepare dataframe for age_summary rows, separated by gender
 age_summary_rows = fetch_spending_age_summary(start_utc, end_utc, view_by)
 age_summary = pd.DataFrame(
     age_summary_rows,
-    columns=["period_start", "gender", "age_group", "average_basket", "visits"],
+    columns=["period_start", "gender", "age_group", "total_sales", "visits"],
 )
 if not age_summary.empty:
     age_summary["period_start"] = pd.to_datetime(age_summary["period_start"])
-    age_summary["average_basket"] = pd.to_numeric(
-        age_summary["average_basket"], errors="raise"
+    age_summary["total_sales"] = pd.to_numeric(
+        age_summary["total_sales"], errors="raise"
     )
     age_summary["visits"] = pd.to_numeric(age_summary["visits"], errors="raise")
 
@@ -176,11 +176,6 @@ with chart_col:
 # ============================================================================
 
 SALES_COLOR = "#000000"         # line colour for the total of all students
-
-
-def format_avg(value) -> str:
-    """Format an average for a metric block ('-' when there are no transactions)."""
-    return "-" if pd.isna(value) else f"R{value:,.2f}"
 
 
 def format_sales(value) -> str:
@@ -257,43 +252,49 @@ with chart_col:
 
 
 # ============================================================================
-# AVERAGE BASKET VALUE (AGE) GRAPHS (TWO LINE GRAPHS: Females | Males)
+# TOTAL SALES (AGE) GRAPHS (TWO LINE GRAPHS: Females | Males)
 # ============================================================================
 
-with chart_col:
-    # One heading above both graphs
-    graph_header("Males", "avg_basket_age_males", small=True)
+st.markdown(
+    """
+    <style>
+    div[class*="st-key-chart-card-metric-"] [data-testid="stMetricValue"],
+    div[class*="st-key-chart-card-metric-"] [data-testid="stMetricValue"] div {
+        font-size: 1.35rem !important;
+        line-height: 1.2 !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
+with chart_col:
     try:
-        # prepare visualisation for the average basket value by age group, separated by gender
+        # Prepare total sales by age group, separated by gender.
         def age_lines(gender: str) -> pd.DataFrame:
             rows = age_summary[age_summary["gender"] == gender]
             lines = rows.pivot(
                 index="period_start",
                 columns="age_group",
-                values="average_basket",
+                values="total_sales",
             )
             lines = lines.reindex(index=all_periods, columns=AGE_GROUPS).fillna(0)
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
 
         def age_metrics(gender: str) -> None:
-            """One metric per age group: average basket value over the selected range."""
+            """One metric per age group: total sales over the selected range."""
             rows = age_summary[age_summary["gender"] == gender]
             for col, group in zip(st.columns(len(AGE_GROUPS)), AGE_GROUPS):
-                group_rows = rows[rows["age_group"] == group].dropna(
-                    subset=["average_basket"]
-                )
-                weight = group_rows["visits"].sum()
-                average = (
-                    (group_rows["average_basket"] * group_rows["visits"]).sum()
-                    / weight
-                    if weight
+                group_rows = rows[rows["age_group"] == group]
+                sales = (
+                    group_rows["total_sales"].sum()
+                    if not group_rows.empty
                     else float("nan")
                 )
                 with col:
                     with metric_container(f"{gender.lower()}-age-{group}"):
-                        st.metric(f"Age {group}", format_avg(average))
+                        st.metric(f"Age {group}", format_sales(sales))
 
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
         female_visits = int(
@@ -311,12 +312,12 @@ with chart_col:
             st.markdown("##### Females")
             if female_visits:
                 age_metrics("Females")
-                with chart_container("female-age-basket"):
+                with chart_container("female-age-sales"):
                     st.line_chart(
                         girls_lines,                       # columns: 17-20, 21-25, 26-30
                         color=AGE_COLORS,                  # same order as the columns
                         x_label=X_TITLE[view_by],          # imported from ui.py
-                        y_label="Average basket value (transaction value)",
+                        y_label="Total sales (transaction value)",
                         height=400,
                     )
             else:
@@ -327,12 +328,12 @@ with chart_col:
             st.markdown("##### Males")
             if male_visits:
                 age_metrics("Males")
-                with chart_container("male-age-basket"):
+                with chart_container("male-age-sales"):
                     st.line_chart(
                         boys_lines,
                         color=AGE_COLORS,
                         x_label=X_TITLE[view_by],          # imported from ui.py
-                        y_label="Average basket value (transaction value)",
+                        y_label="Total sales (transaction value)",
                         height=400,
                     )
             else:
@@ -344,13 +345,18 @@ with chart_col:
             "without a date of birth, are not shown."
         )
 
-        # --- The numbers behind the two graphs ---
-        with st.expander("Show average basket value (Age) data"):
-            girls_table, boys_table = st.columns(2)
-            girls_table.write("Females")
-            girls_table.dataframe(girls_lines, use_container_width=True)
-            boys_table.write("Males")
-            boys_table.dataframe(boys_lines, use_container_width=True)
+        # --- Sales totals for the selected range, split by age and gender ---
+        sales_by_age_gender = (
+            age_summary.groupby(["age_group", "gender"])["total_sales"]
+            .sum()
+            .unstack("gender")
+            .reindex(index=AGE_GROUPS, columns=["Females", "Males"])
+            .fillna(0)
+        )
+        sales_by_age_gender["Total"] = sales_by_age_gender.sum(axis=1)
+        sales_by_age_gender.index.name = "Age group"
+        with st.expander("Show total sales by age and gender"):
+            st.dataframe(sales_by_age_gender.round(2), use_container_width=True)
     except Exception as e:
         st.exception(e)
 
