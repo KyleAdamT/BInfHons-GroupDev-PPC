@@ -77,15 +77,25 @@ def home():
     css = "".join(card_css(key, file) for key, file in cards.items())
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
-    about_col, grid_col = st.columns([1, 3], gap="large")
+    about_col, grid_col = st.columns([1, 2], gap="large")
 
     with about_col:
-        with st.container(border=True, height=360):
+        with st.container(border=True):
             st.subheader("About Us")
-            st.write("Pharmacy and Personal Care (PPC) Ltd is the business-facing analytics division of BoschCard, Stellenbosch's student loyalty programme. " \
-            "We serve independent pharmacies, clinics and homeopathic or natural-health stores in Stellenbosch that want to meet student needs throughout the year, " \
-            "from flu season and exams to moving onto campus.")
 
+            st.write(
+                "Pharmacy and Personal Care (PPC) Ltd is the business-facing analytics division of "
+                "BoschCard, Stellenbosch's student loyalty programme. We serve independent pharmacies, "
+                "clinics and homeopathic or natural-health stores in Stellenbosch that want to meet "
+                "student needs throughout the year, from flu season and exams to moving onto campus."
+            )
+
+            st.write(
+                "Every BoschCard purchase generates anonymised transaction data. PPC turns that data "
+                "into clear, visual insights, so you can plan around how students actually shop at "
+                "your store rather than relying on general health trends."
+            )
+            
     with grid_col:
         row1 = st.columns(2)
         row2 = st.columns(2)
@@ -98,5 +108,22 @@ def home():
             st.switch_page("pages/ops_hrs.py")
         if row2[1].button("Settings", key="f4", use_container_width=True):
             st.switch_page("pages/settings.py")
+
+    with st.container(border=True):
+            st.subheader("What PPC helps you do")
+            st.markdown(
+                "- **Understand student spending:** see who visits, how often, and how much they spend per visit, broken down by age and gender.\n"
+                "- **Compare promotions:** see which discount periods drew the strongest student response in visits and spend.\n"
+                "- **Make pricing decisions:** see how student response changes across 10%, 15% and 20% discounts, so you know how much to discount.\n"
+                "- **Plan operating hours and capacity:** find your peak and off-peak times, weekday and weekend patterns, and exam-period spikes against the academic calendar.\n"
+                "- **Explore future offerings:** get data-driven suggestions for extended hours, delivery and targeted student rewards."
+            )
+
+            st.markdown("#### Protecting student privacy")
+            st.write(
+                "All insights are reported for groups of students, never individuals. Any group with "
+                "fewer than a set minimum number of contributing students is withheld rather than "
+                "shown, so no individual student's purchases can be identified."
+            )
 
 home()
