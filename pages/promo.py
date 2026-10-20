@@ -90,8 +90,8 @@ graph_header("Total sales by discount bracket", "discount_comp")
 
 st.markdown("**Choose which discount brackets to highlight**")
 st.caption(
-    "Each button is a discount range, e.g. 10-20% means items sold with 10% to 20% off."
-    "Click a button to highlight that bracket in colour; click it again again to turn it grey."
+    "Each button is a discount range, e.g. 10-20% means items sold with 10% to 20% off. "
+    "Click a button to highlight that bracket in colour; click it again again to turn it grey. "
     "Greyed lines stay on the chart for context."
 )
 
