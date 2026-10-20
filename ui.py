@@ -16,7 +16,7 @@ from insights import INSIGHTS, NO_INSIGHT
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
 RED_02 = "#ff5757"       #softer red
-RED_03 = "#ee5151"       #medium red
+RED_03 = "#ec7676"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
 BLUE_02 = "#1f5f99"      #darker blue
 BLUE_03 = "#6fbbdb"      #light blue
@@ -25,7 +25,7 @@ BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
-WHITE_02 = "#fcf3de"
+WHITE_02 = "#fce6de"
 GREY_01 = "#afafaf"
 ORANGE_01 = "#f79f3b"
 
@@ -36,7 +36,7 @@ HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
 SIDEBAR_BG = BLUE_05         #sidebar background lighterthan logo as requested
 ALERT_COLOR = RED_01         #disclaimer icon and box
-ALERT_TEXT = WHITE_02        #disclaimer text
+ALERT_TEXT = WHITE_01        #disclaimer text
 SHADOW = BLACK_01            #disclaimer box shadow
 
 #student spending roles
