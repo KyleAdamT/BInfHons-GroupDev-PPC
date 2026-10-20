@@ -114,4 +114,7 @@ with chart_container("promotion-sales"):
         height=550,
     )
 
+with st.expander("Show chart data"):
+    st.dataframe(chart_data, width="stretch")
+
 render_disclaimer()
