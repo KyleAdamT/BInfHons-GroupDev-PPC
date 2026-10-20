@@ -1,7 +1,6 @@
 """Promotions page: total sales over time by discount bracket."""
 
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 from db import fetch_promotion_summary, get_transaction_date_bounds
@@ -16,6 +15,8 @@ from ui import (
     setup_page,
     sidebar_date_filter,
     chart_container,
+    sorted_labels,
+    graph_header
 )
 
 setup_page("Promotion Analysis")
@@ -82,9 +83,7 @@ colours = {
     for index, bracket in enumerate(brackets)
 }
 
-with st.sidebar:
-    st.subheader("Preferences")
-    show_markers = st.toggle("Show data points", value=False)
+graph_header("Total sales by discount bracket", "promo_sales")
 
 selected = st.pills(
     "Highlight brackets (the others turn grey)",
@@ -96,36 +95,23 @@ selected = st.pills(
 
 chart_data = totals
 y_title = "Total sales"
+chart_data = chart_data[brackets].round(2)
+chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 
 if not selected:
     st.info("Select at least one discount bracket to show it on the graph.")
 
-mode = "lines+markers" if show_markers else "lines"
-fig = go.Figure()
-for bracket in brackets:
-    is_selected = bracket in selected
-    fig.add_trace(
-        go.Scatter(
-            x=chart_data.index,
-            y=chart_data[bracket],
-            mode=mode,
-            name=bracket,
-            line=dict(
-                color=colours[bracket] if is_selected else GREY_01,
-                width=2.5 if is_selected else 1.5,
-            ),
-        )
-    )
+line_colours = [
+    colours[b] if b in selected else GREY_01 for b in brackets
+]
 
-fig.update_layout(
-    height=550,
-    hovermode="x unified",
-    margin=dict(l=10, r=10, t=10, b=10),
-    xaxis_title=X_TITLE[view_by],
-    yaxis_title=y_title,
-    legend=dict(orientation="h", y=1.08),
-)
 with chart_container("promotion-sales"):
-    st.plotly_chart(fig, width="stretch")
+    st.line_chart(
+        chart_data,
+        color=line_colours,
+        x_label=X_TITLE[view_by],
+        y_label=y_title,
+        height=550,
+    )
 
 render_disclaimer()
