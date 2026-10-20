@@ -11,6 +11,7 @@ import streamlit as st
 import base64
 
 from db import get_user_client
+from insights import INSIGHTS, NO_INSIGHT
 
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
@@ -411,8 +412,8 @@ def sorted_labels(periods, level, range_start, range_end) -> list:
 # INSIGHTS POP-UP
 
 def get_insight(graph_id: str) -> str:
-    """ Placeholder for now. Later: look up graph_id in a dict / insights.py / Supabase table"""
-    return "Insights"
+    """Look up the insight text for one graph (text lives in insights.py)."""
+    return INSIGHTS.get(graph_id, NO_INSIGHT).strip()
 
 
 def insights_button(graph_id: str) -> None:
