@@ -24,16 +24,18 @@ BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
+WHITE_02 = "#fcf3de"
 GREY_01 = "#afafaf"
+ORANGE_01 = "#f79f3b"
 
-# ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
+# ------- COLOUR ROLES (where colours from the palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
 HEADER_BG = BLUE_04          #header bar (darker than the logo as requested)
 HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
 SIDEBAR_BG = BLUE_05         #sidebar background lighterthan logo as requested
 ALERT_COLOR = RED_01         #disclaimer icon and box
-ALERT_TEXT = WHITE_01        #disclaimer text
+ALERT_TEXT = WHITE_02        #disclaimer text
 SHADOW = BLACK_01            #disclaimer box shadow
 
 #student spending roles

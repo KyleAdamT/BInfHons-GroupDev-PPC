@@ -3,14 +3,14 @@ import base64
 import streamlit as st
 
 # Reuse the palette / paths from ui.py so the login page matches the rest of the app
-from ui import BLUE_01, BLUE_02, NAVY_01, IMG_DIR, LOGO_BADGE, ALERT_TEXT, RED_03, BLACK_01
+from ui import BLUE_01, BLUE_02, NAVY_01, IMG_DIR, LOGO_BADGE, ALERT_TEXT, ORANGE_01, BLACK_01
 
 SWISH_BG = IMG_DIR / "swish_background_inverted.svg"
 
 PANEL_BG = "#E6F4FB"          # very light blue panel on the right 
 PANEL_WIDTH = "40vw"
 TAGLINE_COLOR = BLACK_01     # tagline 
-DISCLAIMER_BG = RED_03     # disclaimer box 
+DISCLAIMER_BG = ORANGE_01    # disclaimer box 
 DISCLAIMER_TEXT_COLOR = ALERT_TEXT
 
 TAGLINE = "Your pharmacy insights in one place"
