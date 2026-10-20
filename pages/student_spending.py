@@ -309,10 +309,10 @@ with chart_col:
 
         # --- Left graph: Females only ---
         with girls_graph:
-            st.markdown("##### Females")
+            graph_header("Females", "sales_age_females")
             if female_visits:
                 age_metrics("Females")
-                with chart_container("female-age-sales"):
+                with chart_container("sales_age_females"):
                     st.line_chart(
                         girls_lines,                       # columns: 17-20, 21-25, 26-30
                         color=AGE_COLORS,                  # same order as the columns
@@ -325,10 +325,10 @@ with chart_col:
 
         # --- Right graph: Males only ---
         with boys_graph:
-            st.markdown("##### Males")
+            graph_header("Males", "sales_age_males")
             if male_visits:
                 age_metrics("Males")
-                with chart_container("male-age-sales"):
+                with chart_container("sales_age_males"):
                     st.line_chart(
                         boys_lines,
                         color=AGE_COLORS,
