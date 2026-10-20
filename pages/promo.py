@@ -24,6 +24,7 @@ page_header("Promotion Analysis")
 
 STEP = 10
 DISCOUNT_IS_FRACTION = False
+PILL_KEY = "promo_selected_brackets"
 
 
 def bracket_scheme(step: int) -> tuple[list[float], list[str]]:
@@ -85,13 +86,27 @@ colours = {
 
 graph_header("Total sales by discount bracket", "promo_sales")
 
+st.markdown("**Choose which discount brackets to highlight**")
+st.caption(
+    "Each button is a discount range, e.g. 10-20% means items sold with 10% to 20% off."
+    "Click a button to highlight that bracket in colour; click it again again to turn it grey."
+    "Greyed lines stay on the chart for context."
+)
+
 selected = st.pills(
-    "Highlight brackets (the others turn grey)",
+    "Discount brackets",
     brackets,
     selection_mode="multi",
     default=brackets,
+    key=PILL_KEY,
+    label_visibility="collapsed",
+    help="Highlighted brackets are drawn in colour. Everything else turns grey."
 ) or []
 
+st.caption(
+    f"Highlighting {len(selected)} of {len(brackets)} brackets."
+    "Each poin is the total Rands sold in that discount bracket during the selected period."
+)
 
 chart_data = totals
 y_title = "Total sales"
@@ -99,7 +114,7 @@ chart_data = chart_data[brackets].round(2)
 chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 
 if not selected:
-    st.info("Select at least one discount bracket to show it on the graph.")
+    st.info("Every bracket is greyed out. Click a bracket above to bring it back into colour. ")
 
 line_colours = [
     colours[b] if b in selected else GREY_01 for b in brackets
