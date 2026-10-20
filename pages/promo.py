@@ -84,6 +84,19 @@ colours = {
     for index, bracket in enumerate(brackets)
 }
 
+def _selected_all() -> None:
+    st.session_state[PILL_KEY] = list(brackets)
+
+def _clear_all() -> None:
+    st.session_state[PILL_KEY] = []
+
+if PILL_KEY not in st.session_state:
+    st.session_state[PILL_KEY] = list(brackets)
+else:
+    st.session_state[PILL_KEY] = [
+        b for b in st.session_state[PILL_KEY] if b in brackets
+    ]
+
 graph_header("Total sales by discount bracket", "discount_comp")
 
 
@@ -99,11 +112,14 @@ selected = st.pills(
     "Discount brackets",
     brackets,
     selection_mode="multi",
-    default=brackets,
     key=PILL_KEY,
     label_visibility="collapsed",
     help="Highlighted brackets are drawn in colour. Everything else turns grey."
 ) or []
+
+all_col, none_col, _spacer = st.columns([1, 1, 6])
+all_col.button("Select all", on_click=_selected_all, width="stretch")
+none_col.button("Deselect all", on_click=_clear_all, width="stretch")
 
 st.caption(
     f"Highlighting {len(selected)} of {len(brackets)} brackets."
