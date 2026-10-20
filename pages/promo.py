@@ -77,7 +77,6 @@ if not brackets:
     st.warning("No discounted sales in this data range.")
     st.stop()
 
-brackets = [label for label in totals.columns if label != "Baseline"]
 colours = {
     bracket: CHART_PALETTE[index % len(CHART_PALETTE)]
     for index, bracket in enumerate(brackets)
