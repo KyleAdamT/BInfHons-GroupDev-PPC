@@ -16,7 +16,7 @@ from insights import INSIGHTS, NO_INSIGHT
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
 RED_02 = "#ff5757"       #softer red
-RED_03 = "#ee5151"       #medium red
+RED_03 = "#ec7676"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
 BLUE_02 = "#1f5f99"      #darker blue
 BLUE_03 = "#6fbbdb"      #light blue
@@ -25,7 +25,7 @@ BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
-WHITE_02 = "#fcf3de"
+WHITE_02 = "#fce6de"
 GREY_01 = "#afafaf"
 ORANGE_01 = "#f79f3b"
 
@@ -36,7 +36,7 @@ HEADER_TEXT = NAVY_01        #text and icons on the header
 HEADER_HOVER = WHITE_01      #highlight when hovering over a header tab
 SIDEBAR_BG = BLUE_05         #sidebar background lighterthan logo as requested
 ALERT_COLOR = RED_01         #disclaimer icon and box
-ALERT_TEXT = WHITE_02        #disclaimer text
+ALERT_TEXT = WHITE_01        #disclaimer text
 SHADOW = BLACK_01            #disclaimer box shadow
 
 #student spending roles
@@ -112,6 +112,21 @@ def apply_theme() -> None:
             padding-bottom: 0.5rem;}
         div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
             max-height: none !important; overflow: visible !important;}
+        [data-testid="stHeader"] {
+            z-index: 999999 !important;
+        }
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
+            z-index: 999998 !important;
+        }
+        div[class*="st-key-insight_"] [data-testid="stPopoverButton"] {
+            width: 7rem !important;
+            min-width: 7rem !important;
+            height: 2.5rem;
+            padding: 0 0.75rem !important;
+        }
+        div[class*="st-key-insight_popup_"] {
+            padding: 0.5rem 0.4rem 0;
+        }
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: var(--chart-card-bg);
@@ -419,16 +434,17 @@ def get_insight(graph_id: str) -> str:
 def insights_button(graph_id: str) -> None:
     """Lightbulb button. Opens a small pop-up attached to the button;
     press the button again (or click outside) to close it."""
-    with st.popover("💡"):
-        st.markdown("**Insights**")
-        st.write(get_insight(graph_id))
+    with st.popover("Insights 💡", key=f"insight_{graph_id}"):
+        with st.container(key=f"insight_popup_{graph_id}"):
+            st.write(get_insight(graph_id))
 
 
 def graph_header(title: str, graph_id: str, small: bool = False) -> None:
     """Graph title on the left, Insights lightbulb on the right.
     small=True gives a smaller heading (used for the Females / Males sub-graphs)."""
-    left, right = st.columns([6, 1], vertical_alignment="center")
+    left, right = st.columns([5, 2], vertical_alignment="center")
     with left:
         st.markdown(f"##### {title}") if small else st.subheader(title)
     with right:
-        insights_button(graph_id)
+        with st.container(horizontal=True, horizontal_alignment="right"):
+            insights_button(graph_id)
