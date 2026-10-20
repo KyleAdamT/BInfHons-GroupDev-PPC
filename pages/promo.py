@@ -1,6 +1,5 @@
 """Promotions page: total sales over time by discount bracket."""
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -27,8 +26,8 @@ DISCOUNT_IS_FRACTION = False
 
 
 def bracket_scheme(step: int) -> tuple[list[float], list[str]]:
-    edges = [-0.001, 0] + list(range(step, 101, step))
-    labels = ["Baseline"] + [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
+    edges = list(range(0, 101, step))
+    labels = [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
     return edges, labels
 
 
@@ -72,8 +71,11 @@ totals = (
     .fillna(0)
 )
 totals = totals[[label for label in all_labels if label in totals.columns]]
-if "Baseline" not in totals.columns:
-    totals.insert(0, "Baseline", 0.0)
+
+brackets = list(totals.columns)
+if not brackets:
+    st.warning("No discounted sales in this data range.")
+    st.stop()
 
 brackets = [label for label in totals.columns if label != "Baseline"]
 colours = {
@@ -83,7 +85,6 @@ colours = {
 
 with st.sidebar:
     st.subheader("Preferences")
-    scale = st.radio("Show as", ["Total sales", "% of baseline"])
     show_markers = st.toggle("Show data points", value=False)
 
 selected = st.pills(
@@ -93,16 +94,12 @@ selected = st.pills(
     default=brackets,
 ) or []
 
-if scale == "% of baseline":
-    baseline = totals["Baseline"].replace(0, np.nan)
-    chart_data = totals.div(baseline, axis=0) * 100
-    y_title = "Sales as % of baseline sales"
-else:
-    chart_data = totals
-    y_title = "Total sales"
+
+chart_data = totals
+y_title = "Total sales"
 
 if not selected:
-    st.info("Select at least one discount bracket to compare it with the baseline.")
+    st.info("Select at least one discount bracket to show it on the graph.")
 
 mode = "lines+markers" if show_markers else "lines"
 fig = go.Figure()
