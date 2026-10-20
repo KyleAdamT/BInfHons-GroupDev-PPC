@@ -84,7 +84,9 @@ colours = {
     for index, bracket in enumerate(brackets)
 }
 
-graph_header("Total sales by discount bracket", "promo_sales")
+graph_header("Total sales by discount bracket", "discount_comp")
+
+
 
 st.markdown("**Choose which discount brackets to highlight**")
 st.caption(
