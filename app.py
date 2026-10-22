@@ -26,6 +26,34 @@ st.html(
     [data-testid="stAppDeployButton"] {
         display: none !important;
     }
+
+    [data-testid="stStatusWidgetRunningIcon"] > * {
+        display: none !important;
+    }
+
+    [data-testid="stStatusWidgetRunningIcon"]::after {
+        content: "sync";
+        display: inline-block;
+        color: #6194C7;
+        font-family: "Material Symbols Rounded";
+        font-size: 1.25rem;
+        font-feature-settings: "liga";
+        font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+        line-height: 1;
+        animation: ppc-sync-loading 1s linear infinite;
+    }
+
+    @keyframes ppc-sync-loading {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-testid="stStatusWidgetRunningIcon"]::after {
+            animation: none;
+        }
+    }
     </style>
     """
 )
@@ -147,9 +175,9 @@ if st.session_state.get("logged_in", False):
 
     pages = [
         st.Page("home.py", title="Home", icon=":material/home:", default=True),
-        st.Page("pages/student_spending.py", title="Spending"),
-        st.Page("pages/promo.py", title="Promotions"),
-        st.Page("pages/ops_hrs.py", title="Demand"),
+        st.Page("pages/student_spending.py", title="Student Spending", icon=":material/payments:"),
+        st.Page("pages/promo.py", title="Promotions & Pricing ", icon=":material/sell:"),
+        st.Page("pages/ops_hrs.py", title="Capacity Trends",  icon=":material/timeline:"),
         st.Page("pages/settings.py", title="Settings", visibility="hidden"),
     ]
     position = "top"
