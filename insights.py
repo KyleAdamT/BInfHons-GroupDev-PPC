@@ -5,14 +5,14 @@ INSIGHTS = {
     "visits": "Shows how many BoschCard students visited your store in each period of time, split by gender. Taller bars mean more foot traffic. "
     " Use this to see whether your student customer base is growing, steady or shrinking, and who is coming in.",
 
-    "total_sales": "Tracks how much the average student spends per visit over time, for female students, male students and all students combined. "
+    "total_sales": "Displays total spenditure (sales) over time, for female students, male students and all students combined. "
     "A rising line means students are spending more each visit. Use this to see which group drives revenue, not just traffic.",
 
-    "sales_age_females": "Breaks female student spending into age groups (17–19, 20–24, 25–30) over time. "
-    "Compare the lines to see which age group spends most per visit and whether that is changing.",
+    "sales_age_females": "Breaks female student spending into age groups (17–20, 21–25, 26-30) over time. "
+    "Compare the lines to see which age group spends most and whether that is changing.",
 
-    "sales_age_males": "Breaks male student spending into age groups (17–19, 20–24, 25–30) over time. "
-    "Compare the lines to see which age group spends most per visit and whether that is changing.",
+    "sales_age_males": "Breaks male student spending into age groups (17–20, 21–25, 26-30) over time. "
+    "Compare the lines to see which age group spends most and whether that is changing.",
 
     "discount_comp": "Compares student spend across your discount periods over time, with each discount level shown as its own line. "
     "Lines that sit higher show which discounts drew the strongest student response. "
