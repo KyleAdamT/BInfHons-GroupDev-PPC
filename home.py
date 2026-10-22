@@ -75,12 +75,18 @@ def home():
     }
 
     css = "".join(card_css(key, file) for key, file in cards.items())
+    css += """
+    .st-key-about_box, .st-key-helps_box {
+        border: 1px solid #1F2A44 !important;
+        border-radius: 8px;
+    }
+    """
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
-    about_col, grid_col = st.columns([1, 2], gap="large")
+    about_col, grid_col = st.columns([1, 2], gap="medium")
 
     with about_col:
-        with st.container(border=True):
+        with st.container(border=True, key="about_box"):
             st.subheader("About Us")
 
             st.write(
@@ -109,7 +115,7 @@ def home():
         if row2[1].button("Settings", key="f4", use_container_width=True):
             st.switch_page("pages/settings.py")
 
-    with st.container(border=True):
+    with st.container(border=True, key="helps_box"):
             st.subheader("What PPC helps you do")
             st.markdown(
                 "- **Understand student spending:** see who visits, how often, and how much they spend per visit, broken down by age and gender.\n"
