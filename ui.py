@@ -117,6 +117,10 @@ def apply_theme() -> None:
         }
         [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
             z-index: 999998 !important;
+            padding-bottom: 0 !important;
+        }
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) > div {
+            padding-bottom: 0 !important;
         }
         div[class*="st-key-insight_"] [data-testid="stPopoverButton"] {
             width: 7rem !important;
@@ -126,6 +130,71 @@ def apply_theme() -> None:
         }
         div[class*="st-key-insight_popup_"] {
             padding: 0.5rem 0.4rem 0;
+        }
+        div[class*="st-key-insight_popup_"],
+        div[class*="st-key-insight_pager_content_"],
+        div[class*="st-key-insight_pagination_"] {
+            padding-bottom: 0 !important;
+        }
+        div[class*="st-key-insight_pager_content_"] {
+            display: flex;
+            flex-direction: column;
+        }
+        .insight-pagination-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            min-height: 2.5rem;
+            transform: translateY(-0.5rem);
+        }
+        .insight-pagination-dot {
+            width: 0.45rem;
+            height: 0.45rem;
+            border-radius: 50%;
+            background-color: #c7c7c7;
+        }
+        .insight-pagination-dot.active {
+            background-color: var(--header-bg);
+        }
+        div[class*="st-key-insight_pagination_"] {
+            padding-top: 0.75rem;
+            border-top: 1px solid #e5e9ed;
+        }
+        div[data-testid="stLayoutWrapper"]:has(
+            > div[class*="st-key-insight_pagination_"]
+        ) {
+            margin-top: 2rem !important;
+        }
+        div[class*="st-key-insight_pager_controls_"] {
+            min-height: 3.5rem;
+            width: 100%;
+            justify-content: space-between !important;
+            align-items: center !important;
+        }
+        div[class*="st-key-insight_previous_"] button,
+        div[class*="st-key-insight_next_"] button {
+            width: 2.25rem;
+            min-width: 2.25rem;
+            height: 2.5rem;
+            padding: 0 !important;
+        }
+        div[class*="st-key-insight_previous_"] button > div,
+        div[class*="st-key-insight_next_"] button > div {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        div[class*="st-key-insight_previous_"] [data-testid="stIconMaterial"],
+        div[class*="st-key-insight_next_"] [data-testid="stIconMaterial"] {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 1.5rem;
+            height: 1.5rem;
+            font-size: 1.5rem !important;
+            line-height: 1.5rem !important;
+            transform: translate(-50%, -50%);
         }
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
@@ -426,17 +495,85 @@ def sorted_labels(periods, level, range_start, range_end) -> list:
 
 # INSIGHTS POP-UP
 
-def get_insight(graph_id: str) -> str:
-    """Look up the insight text for one graph (text lives in insights.py)."""
-    return INSIGHTS.get(graph_id, NO_INSIGHT).strip()
+def get_insight(insight_key: str) -> list[str]:
+    """Look up insight pages by key (text lives in insights.py)."""
+    return [
+        text.strip()
+        for text in INSIGHTS.get(insight_key, NO_INSIGHT)
+        if text.strip()
+    ]
 
 
-def insights_button(graph_id: str) -> None:
+def _change_insight_page(insight_key: str, page_count: int, direction: int) -> None:
+    """Move the selected insight page within its available range."""
+    page_key = f"insight_page_{insight_key}"
+    st.session_state[page_key] = max(
+        0, min(st.session_state[page_key] + direction, page_count - 1)
+    )
+
+
+@st.fragment
+def _render_insight_pager(insight_key: str, insights: list[str]) -> None:
+    """Render insight content and controls as a fragment to avoid full-page reruns."""
+    # tracks current page in terms of insight pagination
+    page_key = f"insight_page_{insight_key}"
+    # sets default page to 0
+    st.session_state.setdefault(page_key, 0)
+    # page range based on number of available insights
+    current_page = max(0, min(st.session_state[page_key], len(insights) - 1))
+    st.session_state[page_key] = current_page
+
+    with st.container(key=f"insight_pager_content_{insight_key}"):
+        st.write(insights[current_page])
+        with st.container(key=f"insight_pagination_{insight_key}"):
+            with st.container(
+                key=f"insight_pager_controls_{insight_key}",
+                horizontal=True,
+                horizontal_alignment="center",
+                vertical_alignment="center"
+            ):
+                # render back button
+                st.button(
+                    " ",
+                    icon=":material/chevron_left:",
+                    key=f"insight_previous_{insight_key}",
+                    help="Previous insight",
+                    disabled=current_page == 0,
+                    on_click=_change_insight_page,
+                    args=(insight_key, len(insights), -1),
+                )
+                # render page dots
+                dots = "".join(
+                    '<span class="insight-pagination-dot'
+                    f'{" active" if page == current_page else ""}"></span>'
+                    for page in range(len(insights))
+                )
+                st.markdown(
+                    f'<div class="insight-pagination-dots" role="img" '
+                    f'aria-label="Page {current_page + 1} of {len(insights)}">{dots}</div>',
+                    unsafe_allow_html=True,
+                )
+                # render next button
+                st.button(
+                    " ",
+                    icon=":material/chevron_right:",
+                    key=f"insight_next_{insight_key}",
+                    help="Next insight",
+                    disabled=current_page == len(insights) - 1,
+                    on_click=_change_insight_page,
+                    args=(insight_key, len(insights), 1),
+                )
+
+
+def insights_button(insight_key: str) -> None:
     """Lightbulb button. Opens a small pop-up attached to the button;
     press the button again (or click outside) to close it."""
-    with st.popover("Insights 💡", key=f"insight_{graph_id}"):
-        with st.container(key=f"insight_popup_{graph_id}"):
-            st.write(get_insight(graph_id))
+    # grab insight text for relevant graph, with default backup if no text is available
+    insights = get_insight(insight_key) or NO_INSIGHT
+
+    with st.popover("Insights 💡", key=f"insight_{insight_key}"):
+        with st.container(key=f"insight_popup_{insight_key}"):
+            _render_insight_pager(insight_key, insights)
 
 
 def graph_header(title: str, graph_id: str, small: bool = False) -> None:
@@ -447,4 +584,4 @@ def graph_header(title: str, graph_id: str, small: bool = False) -> None:
         st.markdown(f"##### {title}") if small else st.subheader(title)
     with right:
         with st.container(horizontal=True, horizontal_alignment="right"):
-            insights_button(graph_id)
+            insights_button(insight_key=graph_id)
