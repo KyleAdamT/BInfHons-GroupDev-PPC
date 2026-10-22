@@ -17,6 +17,7 @@ from ui import (
     sidebar_date_filter,
     local_range_to_utc,
     chart_container,
+    graph_header,
 )
 
 setup_page("Demand")
@@ -103,7 +104,7 @@ heat = grid.merge(heat[["x", "y", "intensity"]], on=["x", "y"], how="left")
 heat["intensity"] = pd.to_numeric(heat["intensity"], errors="coerce").fillna(0)
 
 # Heading that changes with the selection
-st.subheader(f"{measure} by {x_title.lower()} and {y_title.lower()}")
+graph_header(f"{measure} by {x_title.lower()} and {y_title.lower()}", "peak_visits")
 
 # HEATMAP
 heatmap = (
@@ -229,7 +230,7 @@ def render_calendar_view():
     )
 
 with calendar_col:
-    st.subheader("Calendar")
+    graph_header("Calendar", "academic_cal")
     render_calendar_view()
 
 render_disclaimer()
