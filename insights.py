@@ -10,6 +10,10 @@ INSIGHTS = {
             "heading": "Delivery Opportunity",
             "text": "Plots student visit frequency against average spend. Students who visit rarely but spend a lot per visit are strong candidates for a delivery service, since convenience may bring their purchases in more often.",
         },
+        {
+            "heading": "Targeted Student Rewards",
+            "text": "Groups students by demographic (gender) and by how their visiting pattern has changed over time, for example increasing, steady or dropping off. Use it to design rewards for the segments most at risk of leaving or most likely to grow.",
+        },
     ],
 
     "total_sales": [
@@ -68,17 +72,6 @@ INSIGHTS = {
         {
             "heading": "Academic Calendar Spikes",
             "text": "Overlays student visits and average basket value on the academic calendar, marking exam periods and term breaks. Spikes before or during exams signal when to increase stock and staff. Use it to forecast demand ahead of the next academic period.",
-        },
-    ],
-
-    "target_student_rewards": [
-        {
-            "heading": "Student segments and trends",
-            "text": "Groups students by demographic (age and gender) and by how their visiting pattern has changed over time, for example increasing, steady or dropping off.",
-        },
-        {
-            "heading": "Design targeted rewards",
-            "text": "Use it to design rewards for the segments most at risk of leaving or most likely to grow.",
         },
     ],
 }
