@@ -169,11 +169,15 @@ if not st.session_state.logged_in:
     render_login_disclaimer()  # always visible, bottom of the panel
     render_logo()            # logo at the top of the panel
 
+    #log in form
     if st.session_state.auth_mode == "login":
-        email = st.text_input("Email", key="login_email")
-        password = st.text_input("Password", type="password", key="login_password")
+        with st.form("login_form", enter_to_submit=True):
+            email = st.text_input("Email", key="login_email")
+            password = st.text_input("Password", type="password", key="login_password")
 
-        login_clicked = st.button("Log In", type="primary", width="stretch")
+            login_clicked = st.form_submit_button(
+                "Log In", type="primary", width="stretch"
+            )
 
         if login_clicked:
             do_login(email, password)

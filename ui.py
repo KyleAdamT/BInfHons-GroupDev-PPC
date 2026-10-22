@@ -11,11 +11,12 @@ import streamlit as st
 import base64
 
 from db import get_user_client
+from insights import INSIGHTS, NO_INSIGHT
 
 # ------ COLOUR PALETTE -------
 RED_01 = "#d93025"       #strong red
 RED_02 = "#ff5757"       #softer red
-RED_03 = "#ee5151"       #medium red
+RED_03 = "#ec7676"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
 BLUE_02 = "#1f5f99"      #darker blue
 BLUE_03 = "#6fbbdb"      #light blue
@@ -24,9 +25,11 @@ BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
 WHITE_01 = "#ffffff"
+WHITE_02 = "#fce6de"
 GREY_01 = "#afafaf"
+ORANGE_01 = "#f79f3b"
 
-# ------- COLOUR ROLES (where colours fromt eh palette are assigned to certain jobs) --------
+# ------- COLOUR ROLES (where colours from the palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
 HEADER_BG = BLUE_04          #header bar (darker than the logo as requested)
 HEADER_TEXT = NAVY_01        #text and icons on the header
@@ -109,6 +112,21 @@ def apply_theme() -> None:
             padding-bottom: 0.5rem;}
         div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
             max-height: none !important; overflow: visible !important;}
+        [data-testid="stHeader"] {
+            z-index: 999999 !important;
+        }
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
+            z-index: 999998 !important;
+        }
+        div[class*="st-key-insight_"] [data-testid="stPopoverButton"] {
+            width: 7rem !important;
+            min-width: 7rem !important;
+            height: 2.5rem;
+            padding: 0 0.75rem !important;
+        }
+        div[class*="st-key-insight_popup_"] {
+            padding: 0.5rem 0.4rem 0;
+        }
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: var(--chart-card-bg);
@@ -409,23 +427,24 @@ def sorted_labels(periods, level, range_start, range_end) -> list:
 # INSIGHTS POP-UP
 
 def get_insight(graph_id: str) -> str:
-    """ Placeholder for now. Later: look up graph_id in a dict / insights.py / Supabase table"""
-    return "Insights"
+    """Look up the insight text for one graph (text lives in insights.py)."""
+    return INSIGHTS.get(graph_id, NO_INSIGHT).strip()
 
 
 def insights_button(graph_id: str) -> None:
     """Lightbulb button. Opens a small pop-up attached to the button;
     press the button again (or click outside) to close it."""
-    with st.popover("💡"):
-        st.markdown("**Insights**")
-        st.write(get_insight(graph_id))
+    with st.popover("Insights 💡", key=f"insight_{graph_id}"):
+        with st.container(key=f"insight_popup_{graph_id}"):
+            st.write(get_insight(graph_id))
 
 
 def graph_header(title: str, graph_id: str, small: bool = False) -> None:
     """Graph title on the left, Insights lightbulb on the right.
     small=True gives a smaller heading (used for the Females / Males sub-graphs)."""
-    left, right = st.columns([6, 1], vertical_alignment="center")
+    left, right = st.columns([5, 2], vertical_alignment="center")
     with left:
         st.markdown(f"##### {title}") if small else st.subheader(title)
     with right:
-        insights_button(graph_id)
+        with st.container(horizontal=True, horizontal_alignment="right"):
+            insights_button(graph_id)

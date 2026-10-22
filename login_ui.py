@@ -10,7 +10,7 @@ SWISH_BG = IMG_DIR / "swish_background_inverted.svg"
 PANEL_BG = "#E6F4FB"          # very light blue panel on the right 
 PANEL_WIDTH = "40vw"
 TAGLINE_COLOR = BLACK_01     # tagline 
-DISCLAIMER_BG = RED_03     # disclaimer box 
+DISCLAIMER_BG = RED_03    # disclaimer box 
 DISCLAIMER_TEXT_COLOR = ALERT_TEXT
 
 TAGLINE = "Your pharmacy insights in one place"
@@ -75,6 +75,7 @@ def apply_login_style() -> None:
             border: none !important;
         }}
         [data-testid="stTextInput"] button {{background: transparent !important;}}
+        [data-testid="stTextInput"] [data-testid="InputInstructions"] {{display: none;}}
 
         /* tagline (fixed on the left) */
         .login-tagline {{
