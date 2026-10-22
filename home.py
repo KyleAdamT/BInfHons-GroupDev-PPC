@@ -92,9 +92,9 @@ def home():
 
         if row1[0].button("Student Spending", key="f1", use_container_width=True):
             st.switch_page("pages/student_spending.py")
-        if row1[1].button("Promotion Analysis", key="f2", use_container_width=True):
+        if row1[1].button("Promotions and Pricing", key="f2", use_container_width=True):
             st.switch_page("pages/promo.py")
-        if row2[0].button("Seasonal Demand", key="f3", use_container_width=True):
+        if row2[0].button("Capacity Trends", key="f3", use_container_width=True):
             st.switch_page("pages/ops_hrs.py")
         if row2[1].button("Settings", key="f4", use_container_width=True):
             st.switch_page("pages/settings.py")
