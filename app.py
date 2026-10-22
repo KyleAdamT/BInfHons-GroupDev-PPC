@@ -175,9 +175,9 @@ if st.session_state.get("logged_in", False):
 
     pages = [
         st.Page("home.py", title="Home", icon=":material/home:", default=True),
-        st.Page("pages/student_spending.py", title="Spending"),
-        st.Page("pages/promo.py", title="Promotions"),
-        st.Page("pages/ops_hrs.py", title="Demand"),
+        st.Page("pages/student_spending.py", title="Student Spending", icon=":material/payments:"),
+        st.Page("pages/promo.py", title="Promotions & Pricing ", icon=":material/sell:"),
+        st.Page("pages/ops_hrs.py", title="Capacity Trends",  icon=":material/timeline:"),
         st.Page("pages/settings.py", title="Settings", visibility="hidden"),
     ]
     position = "top"
