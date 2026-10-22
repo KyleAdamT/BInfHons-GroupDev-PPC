@@ -495,12 +495,13 @@ def sorted_labels(periods, level, range_start, range_end) -> list:
 
 # INSIGHTS POP-UP
 
-def get_insight(insight_key: str) -> list[str]:
+def get_insight(insight_key: str) -> list[dict[str, str]]:
     """Look up insight pages by key (text lives in insights.py)."""
+    #return heading and insight text
     return [
-        text.strip()
-        for text in INSIGHTS.get(insight_key, NO_INSIGHT)
-        if text.strip()
+        {"heading": page["heading"].strip(), "text": page["text"].strip()}
+        for page in INSIGHTS.get(insight_key, NO_INSIGHT)
+        if page["heading"].strip() and page["text"].strip()
     ]
 
 
@@ -513,7 +514,9 @@ def _change_insight_page(insight_key: str, page_count: int, direction: int) -> N
 
 
 @st.fragment
-def _render_insight_pager(insight_key: str, insights: list[str]) -> None:
+def _render_insight_pager(
+    insight_key: str, insights: list[dict[str, str]]
+) -> None:
     """Render insight content and controls as a fragment to avoid full-page reruns."""
     # tracks current page in terms of insight pagination
     page_key = f"insight_page_{insight_key}"
@@ -524,7 +527,8 @@ def _render_insight_pager(insight_key: str, insights: list[str]) -> None:
     st.session_state[page_key] = current_page
 
     with st.container(key=f"insight_pager_content_{insight_key}"):
-        st.write(insights[current_page])
+        st.markdown(f"#### {insights[current_page]['heading']}")
+        st.write(insights[current_page]["text"])
         with st.container(key=f"insight_pagination_{insight_key}"):
             with st.container(
                 key=f"insight_pager_controls_{insight_key}",
