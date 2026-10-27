@@ -116,11 +116,6 @@ DARK_CSS = """
     background-color: var(--chart-card-bg) !important;
     border: 1px solid var(--chart-card-border);
 }
-[data-baseweb="popover"] [data-baseweb="calendar"],
-[data-baseweb="popover"] [role="listbox"], [data-baseweb="popover"] ul {
-    background-color: var(--input-bg) !important; color: var(--text) !important;
-}
-[data-baseweb="calendar"] :is(div,button,span) {color: var(--text);}
 
 /* inputs + buttons */
 [data-baseweb="input"], [data-baseweb="base-input"],
@@ -171,16 +166,6 @@ DARK_CSS = """
     color: var(--text) !important;
 }
 
-/* dropdown lists and the date picker pop-up */
-[data-baseweb="popover"] :is([role="listbox"], ul, li, [role="option"]) {
-    background-color: var(--input-bg) !important;
-    color: var(--text) !important;
-}
-[data-baseweb="calendar"],
-[data-baseweb="calendar"] :is(div, button):not([aria-selected="true"]) {
-    background-color: var(--input-bg) !important;
-    color: var(--text) !important;
-}
 [data-testid="stElementToolbar"] {background-color: var(--input-bg) !important;}
 
 /* dark everything inside the filter widgets (boxes, icon areas, inner wrappers) */
@@ -202,6 +187,46 @@ html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="s
     background-color: transparent !important;
     box-shadow: none !important;
     border: none !important;
+}
+
+/* the round profile button, top right */
+html body .st-key-account_menu button {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+}
+html body .st-key-account_menu button :is([data-testid="stIconMaterial"], svg, span) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+
+/* pop-ups drawn outside the page: date picker calendar + Pharmacy dropdown list */
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"])),
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    :is(div, ul, li, span, p, button, label):not([aria-selected="true"], [aria-selected="true"] *) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* selected dates (start / end) stay blue */
+html body div:has([id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    :is([aria-selected="true"], [aria-selected="true"] *) {
+    background-color: #316ba1 !important;
+    color: #ffffff !important;
+}
+
+/* selected + hovered options in the Pharmacy list */
+html body div:has([role="listbox"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    [role="option"]:is([aria-selected="true"], :hover),
+html body div:has([role="listbox"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    [role="option"]:is([aria-selected="true"], :hover) * {
+    background-color: #2f4566 !important;
+    color: var(--text) !important;
+}
+
+/* arrows and chevrons inside the pop-ups */
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"])) svg {
+    fill: var(--text) !important;
 }
 
 </style>
