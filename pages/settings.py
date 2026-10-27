@@ -7,7 +7,7 @@ import streamlit as st
 from db import get_user_client
 from ui import page_header, render_disclaimer, setup_page
 
-
+# password strength handling
 def _validate_password(password: str, password_repeat: str) -> list[str]:
     problems = []
     if len(password) < 6:
@@ -24,7 +24,7 @@ def _validate_password(password: str, password_repeat: str) -> list[str]:
         problems.append("Passwords must match.")
     return problems
 
-
+# allow user to change password, calls password_handling to ensure strong password
 def _render_password_settings() -> None:
     st.subheader("Change your password")
     st.caption(
@@ -62,29 +62,63 @@ def _render_password_settings() -> None:
     st.success("Your password has been updated.")
 
 
+# add a new user. this user exists underneath the current logged-in manager in the hiearchy
 def _render_add_user() -> None:
     st.subheader("Add a user")
-    st.info(
-        "PLACEHOLDER!!!!!"
-    )
+    st.caption("Create an employee account for your pharmacy.")
 
+# source new user information
     with st.form("manager_add_user"):
         first_name, last_name = st.columns(2)
         with first_name:
-            st.text_input("First name")
+            first_name_value = st.text_input("First name")
         with last_name:
-            st.text_input("Last name")
-        st.text_input("Username")
-        st.text_input("Phone number")
-        st.text_input("Email")
+            last_name_value = st.text_input("Last name")
+        username = st.text_input("Username")
+        phone = st.text_input("Phone number")
+        email = st.text_input("Email")
         submitted = st.form_submit_button("Create user", type="primary")
 
-    if submitted:
-        st.warning(
-            "NO ACCOUNT CREATED WARNING HERE"
+    if not submitted:
+        return
+
+    user_details = {
+        "first_name": first_name_value.strip(),
+        "last_name": last_name_value.strip(),
+        "username": username.strip(),
+        "phone": phone.strip(),
+        "email": email.strip().lower(),
+    }
+    required_fields = ("first_name", "last_name", "username", "email")
+    if any(not user_details[field] for field in required_fields):
+        st.warning("Please complete first name, last name, username, and email.")
+        return
+    if "@" not in user_details["email"]:
+        st.warning("Enter a valid email address.")
+        return
+
+    # error handling
+    try:
+        response = get_user_client().functions.invoke(
+            "manager-create-user",
+            {"body": user_details, "responseType": "json"},
+        )
+    except Exception as error:
+        if getattr(error, "status", None) == 409:
+            st.error("That email address is already in use.")
+        else:
+            st.error(f"Could not create the user: {error}")
+        return
+
+    message = response.get("message") if isinstance(response, dict) else None
+    if message == "Invitation sent.":
+        st.success("User added successfully.")
+    else:
+        st.error(
+            "The function ran but did not confirm that the user was added. "
         )
 
-
+# grabs data of all users underneath logged-in manager
 def _get_managed_users(vendor_id: int | str) -> list[dict]:
     response = (
         get_user_client()
@@ -99,7 +133,7 @@ def _get_managed_users(vendor_id: int | str) -> list[dict]:
         raise RuntimeError("no user data.")
     return response.data
 
-
+# render dataframe of all users underneath manager
 def _render_managed_users(vendor_id: int | str) -> None:
     st.subheader("Users at your pharmacy")
     st.info(
@@ -175,6 +209,7 @@ page_header("Settings")
 profile = st.session_state.get("user_info") or {}
 is_manager = profile.get("role") == "manager"
 
+# current account info display
 st.subheader("Your account")
 full_name = " ".join(
     filter(None, [profile.get("first_name"), profile.get("last_name")])
@@ -204,6 +239,7 @@ if is_manager:
 tabs = st.tabs(tab_titles)
 with tabs[0]:
     _render_password_settings()
+
 
 if is_manager:
     with tabs[1]:
