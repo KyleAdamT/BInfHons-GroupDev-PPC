@@ -137,7 +137,7 @@ def _get_managed_users(vendor_id: int | str) -> list[dict]:
 def _render_managed_users(vendor_id: int | str) -> None:
     st.subheader("Users at your pharmacy")
     st.info(
-        "PLACEHOLDER!!!!!"
+        "View and edit current users assigned to you."
     )
 
     try:
@@ -159,7 +159,6 @@ def _render_managed_users(vendor_id: int | str) -> None:
                 "Username": user.get("username"),
                 "Email": user.get("email"),
                 "Phone": user.get("phone"),
-                "Role": user.get("role"),
             }
             for user in users
         ],
@@ -167,22 +166,15 @@ def _render_managed_users(vendor_id: int | str) -> None:
         width="stretch",
     )
 
-    user_labels = {
-        user["user_id"]: " ".join(
-            filter(
-                None,
-                [
-                    " ".join(
-                        filter(None, [user.get("first_name"), user.get("last_name")])
-                    ),
-                    user.get("email"),
-                ],
-            )
-        )
-        for user in users
-    }
+    user_labels = {}
+    for user in users:
+        name = " ".join(
+            filter(None, [user.get("first_name"), user.get("last_name")])
+        ) or "Name not provided"
+        email = user.get("email") or "Email not provided"
+        user_labels[user["user_id"]] = f"{name}  |  {email}"
     selected_user_id = st.selectbox(
-        "select user",
+        "Select a user",
         options=list(user_labels),
         format_func=lambda user_id: user_labels[user_id],
         key="settings_managed_user",
@@ -219,7 +211,6 @@ account_details = [
     ("Email", profile.get("email") or "Not provided"),
     ("Username", profile.get("username") or "Not provided"),
     ("Phone", profile.get("phone") or "Not provided"),
-    ("Role", profile.get("role") or "Not provided"),
 ]
 if profile.get("vendor_id") is not None:
     account_details.append(("Pharmacy ID", str(profile["vendor_id"])))
