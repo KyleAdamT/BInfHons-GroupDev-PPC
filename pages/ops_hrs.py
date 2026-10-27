@@ -18,7 +18,17 @@ from ui import (
     local_range_to_utc,
     chart_container,
     graph_header,
+    current_theme,
 )
+
+DARK_CALENDAR_CSS = """
+    .fc {background-color: #1a2535; color: #e6edf3; padding: .5rem; border-radius: 8px;}
+    .fc-theme-standard td, .fc-theme-standard th,
+    .fc-theme-standard .fc-scrollgrid {border-color: #2f3f55;}
+    .fc .fc-daygrid-day-number, .fc .fc-col-header-cell-cushion {color: #e6edf3;}
+    .fc .fc-button-primary {background-color: #316ba1; border-color: #316ba1;}
+    .fc .fc-day-today {background-color: rgba(111,187,219,.15) !important;}
+"""
 
 setup_page("Demand")
 page_header("Demand")
@@ -221,6 +231,9 @@ def render_calendar_view():
             box-shadow: 0 3px 7px rgba(0, 0, 0, 0.3);
         }
     """
+
+    if current_theme() == "dark":
+        custom_css += DARK_CALENDAR_CSS
 
     render_calendar(
         events=calendar_events,
