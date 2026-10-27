@@ -1,4 +1,4 @@
-"""Account settings and manager user-management scaffold."""
+#TODO admin version of settings page, inc. adding managers, users under managers and filteres manager/user views
 
 import string
 
@@ -209,6 +209,7 @@ def _render_managed_users(vendor_id: int | str) -> None:
 setup_page("Settings", icon=":material/settings:")
 page_header("Settings")
 
+# verify that a manager is currently logged-in, admin version of settings page PENDING
 profile = st.session_state.get("user_info") or {}
 is_manager = profile.get("role") == "manager"
 
