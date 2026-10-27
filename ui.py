@@ -283,6 +283,40 @@ html body [data-testid="stFullScreenFrame"] {
     background-color: var(--chart-card-bg) !important;
 }
 
+/* pill buttons (Promotions page brackets): found by widget key, so it works whatever Streamlit calls them */
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    color: var(--text) !important;
+}
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button :is(p, span, div) {
+    color: var(--text) !important;
+}
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button:hover {
+    background-color: #2f4566 !important;
+    border-color: #6fbbdb !important;
+}
+
+/* selected pills */
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button:is(
+    [aria-checked="true"], [aria-pressed="true"], [kind="pillsActive"],
+    [data-testid="stBaseButton-pillsActive"]
+) {
+    background-color: #1f5f99 !important;
+    border-color: #6fbbdb !important;
+    color: #ffffff !important;
+}
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button:is(
+    [aria-checked="true"], [aria-pressed="true"], [kind="pillsActive"],
+    [data-testid="stBaseButton-pillsActive"]
+) :is(p, span, div) {
+    color: #ffffff !important;
+}
+
+html body [data-testid="stBaseButton-pills"] :is(p, span, div) {
+    color: var(--text) !important;
+}
+
 </style>
 """
 
