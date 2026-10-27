@@ -66,9 +66,12 @@ def _render_password_settings() -> None:
 def _render_add_user() -> None:
     st.subheader("Add a user")
     st.caption("Create an employee account for your pharmacy.")
+    st.info(
+        "Set a temporary initial password and share it with the employee "
+        "through a secure channel. They can change it after signing in."
+    )
 
-# source new user information
-    with st.form("manager_add_user"):
+    with st.form("manager_add_user", clear_on_submit=True):
         first_name, last_name = st.columns(2)
         with first_name:
             first_name_value = st.text_input("First name")
@@ -77,6 +80,8 @@ def _render_add_user() -> None:
         username = st.text_input("Username")
         phone = st.text_input("Phone number")
         email = st.text_input("Email")
+        initial_password = st.text_input("Initial password", type="password")
+        password_repeat = st.text_input("Confirm initial password", type="password")
         submitted = st.form_submit_button("Create user", type="primary")
 
     if not submitted:
@@ -97,26 +102,32 @@ def _render_add_user() -> None:
         st.warning("Enter a valid email address.")
         return
 
-    # error handling
+    password_problems = _validate_password(initial_password, password_repeat)
+    if password_problems:
+        for problem in password_problems:
+            st.warning(problem)
+        return
+
+    user_details["password"] = initial_password
+
     try:
         response = get_user_client().functions.invoke(
             "manager-create-user",
             {"body": user_details, "responseType": "json"},
         )
     except Exception as error:
-        if getattr(error, "status", None) == 409:
-            st.error("That email address is already in use.")
+        status = getattr(error, "status", None)
+        if status is not None:
+            st.error(f"Could not create the user (HTTP {status}): {error}")
         else:
             st.error(f"Could not create the user: {error}")
         return
 
     message = response.get("message") if isinstance(response, dict) else None
-    if message == "Invitation sent.":
+    if message == "User created.":
         st.success("User added successfully.")
     else:
-        st.error(
-            "The function ran but did not confirm that the user was added. "
-        )
+        st.error("The function did not confirm that the user was created.")
 
 # grabs data of all users underneath logged-in manager
 def _get_managed_users(vendor_id: int | str) -> list[dict]:
