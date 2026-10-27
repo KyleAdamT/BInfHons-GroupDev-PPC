@@ -1,7 +1,7 @@
 from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
-from ui import apply_logo
+from ui import apply_logo, current_theme
 
 st.set_page_config(layout="wide")
 
@@ -146,6 +146,24 @@ if st.session_state.get("logged_in", False):
             </style>
             """
         )
+
+         # dark mode: make the round profile button dark too
+        if current_theme() == "dark":
+            st.html(
+                """
+                <style>
+                .st-key-account_menu button {
+                    background-color: #e6edf3 !important;
+                    border: 1px solid #2f3f55 !important;
+                }
+                .st-key-account_menu button [data-testid="stIconMaterial"],
+                .st-key-account_menu button svg {
+                    color: #223148 !important;
+                    fill: #223148 !important;
+                }
+                </style>
+                """
+            )
 
         #popover menu for account information, only visible when user is logged in
         with st.popover(
