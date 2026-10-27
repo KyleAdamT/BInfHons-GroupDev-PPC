@@ -7,7 +7,7 @@ import streamlit as st
 from db import get_user_client
 from ui import page_header, render_disclaimer, setup_page
 
-# password strength handling
+# password strength handling, based on initial implementation on old sign-up page
 def _validate_password(password: str, password_repeat: str) -> list[str]:
     problems = []
     if len(password) < 6:
@@ -242,7 +242,7 @@ tabs = st.tabs(tab_titles)
 with tabs[0]:
     _render_password_settings()
 
-
+# handle case for missing vendor_id for a manager, if this occurs, somehow.
 if is_manager:
     with tabs[1]:
         _render_add_user()
@@ -253,4 +253,4 @@ if is_manager:
         else:
             _render_managed_users(vendor_id)
 
-render_disclaimer()
+
