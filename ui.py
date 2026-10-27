@@ -251,6 +251,38 @@ html body [data-testid="stExpander"] summary svg {
     color: var(--text) !important;
 }
 
+/* chart toolbar (download / fullscreen icons) */
+html body [data-testid="stElementToolbar"] {
+    background-color: var(--chart-card-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    border-radius: 8px;
+    box-shadow: none !important;
+}
+html body [data-testid="stElementToolbar"] :is(div, button, [data-testid="stElementToolbarButton"]) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+html body [data-testid="stElementToolbar"] button:hover {
+    background-color: var(--input-bg) !important;
+}
+html body [data-testid="stElementToolbar"] :is(svg, span, [data-testid="stIconMaterial"]) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+
+/* the little "Fullscreen" / "Download" tooltip that appears on hover */
+html body :is([data-testid="stTooltipContent"], [data-baseweb="tooltip"]),
+html body :is([data-testid="stTooltipContent"], [data-baseweb="tooltip"]) :is(div, p, span) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border: none !important;
+}
+
+/* full-screen view of a chart or table: the frame around it */
+html body [data-testid="stFullScreenFrame"] {
+    background-color: var(--chart-card-bg) !important;
+}
+
 </style>
 """
 
