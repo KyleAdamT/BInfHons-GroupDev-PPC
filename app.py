@@ -195,7 +195,6 @@ if st.session_state.get("logged_in", False):
                 key="theme_toggle",
                 on_change=_on_theme_toggle,
             )
-            st.button("Settings", width="stretch", key="btn_settings")
             with st.container(key="account_footer"):
                 if st.button("Log out", width="stretch", key="btn_logout"):
                     do_logout()
