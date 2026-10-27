@@ -229,6 +229,28 @@ html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="st
     fill: var(--text) !important;
 }
 
+/* expander header ("Show chart data"): stay dark whether hovered, focused, open or closed */
+html body [data-testid="stExpander"] summary,
+html body [data-testid="stExpander"] details[open] > summary,
+html body [data-testid="stExpander"] summary:is(:focus, :active, :focus-visible) {
+    background-color: var(--chart-card-bg) !important;
+    color: var(--text) !important;
+}
+
+/* slightly lighter on hover so it still feels interactive */
+html body [data-testid="stExpander"] summary:hover {
+    background-color: var(--input-bg) !important;
+}
+
+/* arrow and label inside the header */
+html body [data-testid="stExpander"] summary :is(span, p, div) {
+    color: var(--text) !important;
+}
+html body [data-testid="stExpander"] summary svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
 </style>
 """
 
