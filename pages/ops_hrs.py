@@ -163,7 +163,7 @@ heatmap = (
 if is_dark:
     heatmap = (
         heatmap
-        .configure(background="transparent")
+        .configure(background="#0e1621")
         .configure_axis(
             labelColor="#e6edf3", titleColor="#e6edf3",
             domainColor="#5b6678", tickColor="#5b6678",

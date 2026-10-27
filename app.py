@@ -187,16 +187,15 @@ if st.session_state.get("logged_in", False):
                 profile_lines.append(f"**Role:** {current_user['role']}")
             with st.container(key="account_profile"):
                 st.markdown("  \n".join(profile_lines))
+            if st.button("Settings", width="stretch", key="btn_settings"):
+                st.switch_page("pages/settings.py")
             st.toggle(
                 "🌙 Dark mode",
                 value=st.session_state.get("theme_mode", "light") == "dark",
                 key="theme_toggle",
                 on_change=_on_theme_toggle,
             )
-            st.button("Settings", width="stretch", key="btn_settings")
             with st.container(key="account_footer"):
-                st.button("My Profile", width="stretch", key="btn_profile")
-                st.divider()
                 if st.button("Log out", width="stretch", key="btn_logout"):
                     do_logout()
 

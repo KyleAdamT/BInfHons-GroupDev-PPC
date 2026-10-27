@@ -117,11 +117,6 @@ DARK_CSS = """
     background-color: var(--chart-card-bg) !important;
     border: 1px solid var(--chart-card-border);
 }
-[data-baseweb="popover"] [data-baseweb="calendar"],
-[data-baseweb="popover"] [role="listbox"], [data-baseweb="popover"] ul {
-    background-color: var(--input-bg) !important; color: var(--text) !important;
-}
-[data-baseweb="calendar"] :is(div,button,span) {color: var(--text);}
 
 /* inputs + buttons */
 [data-baseweb="input"], [data-baseweb="base-input"],
@@ -172,16 +167,6 @@ DARK_CSS = """
     color: var(--text) !important;
 }
 
-/* dropdown lists and the date picker pop-up */
-[data-baseweb="popover"] :is([role="listbox"], ul, li, [role="option"]) {
-    background-color: var(--input-bg) !important;
-    color: var(--text) !important;
-}
-[data-baseweb="calendar"],
-[data-baseweb="calendar"] :is(div, button):not([aria-selected="true"]) {
-    background-color: var(--input-bg) !important;
-    color: var(--text) !important;
-}
 [data-testid="stElementToolbar"] {background-color: var(--input-bg) !important;}
 
 /* dark everything inside the filter widgets (boxes, icon areas, inner wrappers) */
@@ -203,6 +188,134 @@ html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="s
     background-color: transparent !important;
     box-shadow: none !important;
     border: none !important;
+}
+
+/* the round profile button, top right */
+html body .st-key-account_menu button {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+}
+html body .st-key-account_menu button :is([data-testid="stIconMaterial"], svg, span) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+
+/* pop-ups drawn outside the page: date picker calendar + Pharmacy dropdown list */
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"])),
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    :is(div, ul, li, span, p, button, label):not([aria-selected="true"], [aria-selected="true"] *) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* selected dates (start / end) stay blue */
+html body div:has([id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    :is([aria-selected="true"], [aria-selected="true"] *) {
+    background-color: #316ba1 !important;
+    color: #ffffff !important;
+}
+
+/* selected + hovered options in the Pharmacy list */
+html body div:has([role="listbox"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    [role="option"]:is([aria-selected="true"], :hover),
+html body div:has([role="listbox"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    [role="option"]:is([aria-selected="true"], :hover) * {
+    background-color: #2f4566 !important;
+    color: var(--text) !important;
+}
+
+/* arrows and chevrons inside the pop-ups */
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"])) svg {
+    fill: var(--text) !important;
+}
+
+/* expander header ("Show chart data"): stay dark whether hovered, focused, open or closed */
+html body [data-testid="stExpander"] summary,
+html body [data-testid="stExpander"] details[open] > summary,
+html body [data-testid="stExpander"] summary:is(:focus, :active, :focus-visible) {
+    background-color: var(--chart-card-bg) !important;
+    color: var(--text) !important;
+}
+
+/* slightly lighter on hover so it still feels interactive */
+html body [data-testid="stExpander"] summary:hover {
+    background-color: var(--input-bg) !important;
+}
+
+/* arrow and label inside the header */
+html body [data-testid="stExpander"] summary :is(span, p, div) {
+    color: var(--text) !important;
+}
+html body [data-testid="stExpander"] summary svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
+/* chart toolbar (download / fullscreen icons) */
+html body [data-testid="stElementToolbar"] {
+    background-color: var(--chart-card-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    border-radius: 8px;
+    box-shadow: none !important;
+}
+html body [data-testid="stElementToolbar"] :is(div, button, [data-testid="stElementToolbarButton"]) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+html body [data-testid="stElementToolbar"] button:hover {
+    background-color: var(--input-bg) !important;
+}
+html body [data-testid="stElementToolbar"] :is(svg, span, [data-testid="stIconMaterial"]) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+
+/* the little "Fullscreen" / "Download" tooltip that appears on hover */
+html body :is([data-testid="stTooltipContent"], [data-baseweb="tooltip"]),
+html body :is([data-testid="stTooltipContent"], [data-baseweb="tooltip"]) :is(div, p, span) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border: none !important;
+}
+
+/* full-screen view of a chart or table: the frame around it */
+html body [data-testid="stFullScreenFrame"] {
+    background-color: var(--chart-card-bg) !important;
+}
+
+/* pill buttons (Promotions page brackets): found by widget key, so it works whatever Streamlit calls them */
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    color: var(--text) !important;
+}
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button :is(p, span, div) {
+    color: var(--text) !important;
+}
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button:hover {
+    background-color: #2f4566 !important;
+    border-color: #6fbbdb !important;
+}
+
+/* selected pills */
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button:is(
+    [aria-checked="true"], [aria-pressed="true"], [kind="pillsActive"],
+    [data-testid="stBaseButton-pillsActive"]
+) {
+    background-color: #1f5f99 !important;
+    border-color: #6fbbdb !important;
+    color: #ffffff !important;
+}
+html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) button:is(
+    [aria-checked="true"], [aria-pressed="true"], [kind="pillsActive"],
+    [data-testid="stBaseButton-pillsActive"]
+) :is(p, span, div) {
+    color: #ffffff !important;
+}
+
+html body [data-testid="stBaseButton-pills"] :is(p, span, div) {
+    color: var(--text) !important;
 }
 
 </style>
