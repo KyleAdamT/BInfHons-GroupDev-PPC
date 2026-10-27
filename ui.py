@@ -139,6 +139,71 @@ DARK_CSS = """
 [data-testid="stVegaLiteChart"], [data-testid="stDataFrame"] {
     filter: invert(0.92) hue-rotate(180deg);
 }
+
+/* the heatmap gets its own dark colours (set in ops_hrs.py), so don't flip it */
+.st-key-chart-card-demand-heatmap [data-testid="stVegaLiteChart"] {
+    filter: none !important;
+}
+
+/* sidebar filter boxes: only the input boxes themselves, not their labels */
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] * {
+    background-color: transparent !important;
+}
+[data-testid="stDateInput"] [data-baseweb="input"],
+[data-testid="stDateInput"] [data-baseweb="base-input"],
+[data-testid="stDateInput"] input,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stSelectbox"] input,
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stTextInput"] [data-baseweb="base-input"],
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stNumberInput"] input {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+[data-testid="stDateInput"] svg,
+[data-testid="stSelectbox"] svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
+/* dropdown lists and the date picker pop-up */
+[data-baseweb="popover"] :is([role="listbox"], ul, li, [role="option"]) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+}
+[data-baseweb="calendar"],
+[data-baseweb="calendar"] :is(div, button):not([aria-selected="true"]) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+}
+[data-testid="stElementToolbar"] {background-color: var(--input-bg) !important;}
+
+/* dark everything inside the filter widgets (boxes, icon areas, inner wrappers) */
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) :is(
+    [data-testid="stDateInput"], [data-testid="stSelectbox"],
+    [data-testid="stTextInput"], [data-testid="stNumberInput"]
+) :is(div, input) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* clear label rows (Pharmacy, Select date range, ...), must come AFTER rule 1 */
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stWidgetLabel"],
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stWidgetLabel"] :is(div, p, span, label),
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stTooltipHoverTarget"],
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stTooltipHoverTarget"] :is(div, span) {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
 </style>
 """
 
