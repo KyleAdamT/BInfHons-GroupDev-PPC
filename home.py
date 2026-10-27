@@ -77,8 +77,8 @@ def home():
     css = "".join(card_css(key, file) for key, file in cards.items())
     css += """
     .st-key-about_box, .st-key-helps_box {
-        border: 1px solid #1F2A44 !important;
-        border-radius: 8px;
+                border: 1px solid var(--chart-card-border) !important;
+                border-radius: 8px;
     }
     """
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
