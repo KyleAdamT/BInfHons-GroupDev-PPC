@@ -116,6 +116,25 @@ heat["intensity"] = pd.to_numeric(heat["intensity"], errors="coerce").fillna(0)
 # Heading that changes with the selection
 graph_header(f"{measure} by {x_title.lower()} and {y_title.lower()}", "peak_visits")
 
+# ---- HEATMAP COLOURS: the dark mode look ----
+# First colour = lowest / empty cells, last colour = busiest cells.
+# Use any number of hex colours (2 or more), from darkest to brightest.
+DARK_HEAT_COLOURS = ["#15355a", "#1f5f99", "#3d8fd1", "#7cc0f0", "#cdeaff"]
+
+is_dark = current_theme() == "dark"
+if is_dark:
+    lo = float(heat["intensity"].min())
+    hi = float(heat["intensity"].max())
+    if hi == lo:
+        hi = lo + 1
+    n = len(DARK_HEAT_COLOURS)
+    heat_scale = alt.Scale(
+        domain=[lo + (hi - lo) * i / (n - 1) for i in range(n)],
+        range=DARK_HEAT_COLOURS,
+    )
+else:
+    heat_scale = alt.Scale(scheme="blues")   # light mode: unchanged
+
 # HEATMAP
 heatmap = (
     alt.Chart(heat)
@@ -128,7 +147,7 @@ heatmap = (
         color=alt.Color(
             "intensity:Q",
             title=measure,
-            scale=alt.Scale(scheme="blues"),
+            scale=heat_scale,
         ),
         # box shown when hovering over a cell
         tooltip=[
@@ -141,8 +160,22 @@ heatmap = (
     .properties(height=max(320, 18 * len(y_order)))
 )
 
+if is_dark:
+    heatmap = (
+        heatmap
+        .configure(background="transparent")
+        .configure_axis(
+            labelColor="#e6edf3", titleColor="#e6edf3",
+            domainColor="#5b6678", tickColor="#5b6678",
+        )
+        .configure_legend(labelColor="#e6edf3", titleColor="#e6edf3")
+        .configure_view(stroke=None)
+    )
 with chart_container("demand-heatmap"):
-    st.altair_chart(heatmap, use_container_width=True)
+    st.altair_chart(
+        heatmap, 
+        use_container_width=True,
+        theme=None if is_dark else "streamlit")
 
 calendar_col, right_col = st.columns([1.8, 1], gap="large")
 
