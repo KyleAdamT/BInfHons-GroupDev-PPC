@@ -5,6 +5,7 @@ Usage in a page:
     from ui import setup_page, page_header, render_disclaimer, sidebar_date_filter
 """
 from datetime import timedelta
+import html
 from pathlib import Path
 import pandas as pd
 import streamlit as st
@@ -271,6 +272,29 @@ def apply_theme() -> None:
         div[class*="st-key-insight_pager_content_"] {
             display: flex;
             flex-direction: column;
+            gap: 0 !important;
+        }
+        .insight-page-deck {
+            display: grid;
+            grid-template-areas: "page";
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .insight-page-deck > section {
+            grid-area: page;
+            min-width: 0;
+            visibility: hidden;
+        }
+        .insight-page-deck > section.active {
+            visibility: visible;
+        }
+        .insight-page-deck h4 {
+            margin: 0 0 0.5rem;
+        }
+        .insight-page-deck h4 a {
+            display: none !important;
+        }
+        .insight-page-deck p {
+            margin: 0;
         }
         .insight-pagination-dots {
             display: flex;
@@ -278,7 +302,6 @@ def apply_theme() -> None:
             justify-content: center;
             gap: 0.4rem;
             min-height: 2.5rem;
-            transform: translateY(-0.5rem);
         }
         .insight-pagination-dot {
             width: 0.45rem;
@@ -291,25 +314,24 @@ def apply_theme() -> None:
         }
         div[class*="st-key-insight_pagination_"] {
             padding-top: 0.75rem;
-            border-top: 1px solid var(--divider);
         }
         div[data-testid="stLayoutWrapper"]:has(
             > div[class*="st-key-insight_pagination_"]
         ) {
-            margin-top: 2rem !important;
+            margin-top: 0 !important;
         }
         div[class*="st-key-insight_pager_controls_"] {
-            min-height: 3.5rem;
+            min-height: 2.5rem;
             width: 100%;
-            justify-content: space-between !important;
-            align-items: center !important;
         }
         div[class*="st-key-insight_previous_"] button,
         div[class*="st-key-insight_next_"] button {
-            width: 2.25rem;
-            min-width: 2.25rem;
-            height: 2.5rem;
+            width: 2rem;
+            min-width: 2rem;
+            height: 2rem;
             padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
         }
         div[class*="st-key-insight_previous_"] button > div,
         div[class*="st-key-insight_next_"] button > div {
@@ -662,46 +684,57 @@ def _render_insight_pager(
     st.session_state[page_key] = current_page
 
     with st.container(key=f"insight_pager_content_{insight_key}"):
-        st.markdown(f"#### {insights[current_page]['heading']}")
-        st.write(insights[current_page]["text"])
-        with st.container(key=f"insight_pagination_{insight_key}"):
-            with st.container(
-                key=f"insight_pager_controls_{insight_key}",
-                horizontal=True,
-                horizontal_alignment="center",
-                vertical_alignment="center"
-            ):
-                # render back button
-                st.button(
-                    " ",
-                    icon=":material/chevron_left:",
-                    key=f"insight_previous_{insight_key}",
-                    help="Previous insight",
-                    disabled=current_page == 0,
-                    on_click=_change_insight_page,
-                    args=(insight_key, len(insights), -1),
-                )
-                # render page dots
-                dots = "".join(
-                    '<span class="insight-pagination-dot'
-                    f'{" active" if page == current_page else ""}"></span>'
-                    for page in range(len(insights))
-                )
-                st.markdown(
-                    f'<div class="insight-pagination-dots" role="img" '
-                    f'aria-label="Page {current_page + 1} of {len(insights)}">{dots}</div>',
-                    unsafe_allow_html=True,
-                )
-                # render next button
-                st.button(
-                    " ",
-                    icon=":material/chevron_right:",
-                    key=f"insight_next_{insight_key}",
-                    help="Next insight",
-                    disabled=current_page == len(insights) - 1,
-                    on_click=_change_insight_page,
-                    args=(insight_key, len(insights), 1),
-                )
+        pages = "".join(
+            f'<section class="{"active" if page == current_page else ""}" '
+            f'aria-hidden="{"false" if page == current_page else "true"}">'
+            f"<h4>{html.escape(insight['heading'])}</h4>"
+            f"<p>{html.escape(insight['text'])}</p></section>"
+            for page, insight in enumerate(insights)
+        )
+        st.markdown(
+            f'<div class="insight-page-deck">{pages}</div>',
+            unsafe_allow_html=True,
+        )
+        if len(insights) > 1:
+            with st.container(key=f"insight_pagination_{insight_key}"):
+                with st.container(key=f"insight_pager_controls_{insight_key}"):
+                    previous_col, dots_col, next_col = st.columns(
+                        3, vertical_alignment="center"
+                    )
+                    with previous_col:
+                        if current_page > 0:
+                            st.button(
+                                " ",
+                                icon=":material/chevron_left:",
+                                key=f"insight_previous_{insight_key}",
+                                help="Previous insight",
+                                on_click=_change_insight_page,
+                                args=(insight_key, len(insights), -1),
+                            )
+                    dots = "".join(
+                        '<span class="insight-pagination-dot'
+                        f'{" active" if page == current_page else ""}"></span>'
+                        for page in range(len(insights))
+                    )
+                    with dots_col:
+                        st.markdown(
+                            f'<div class="insight-pagination-dots" role="img" '
+                            f'aria-label="Page {current_page + 1} of {len(insights)}">{dots}</div>',
+                            unsafe_allow_html=True,
+                        )
+                    with next_col:
+                        if current_page < len(insights) - 1:
+                            with st.container(
+                                horizontal=True, horizontal_alignment="right"
+                            ):
+                                st.button(
+                                    " ",
+                                    icon=":material/chevron_right:",
+                                    key=f"insight_next_{insight_key}",
+                                    help="Next insight",
+                                    on_click=_change_insight_page,
+                                    args=(insight_key, len(insights), 1),
+                                )
 
 
 def insights_button(insight_key: str) -> None:
