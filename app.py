@@ -1,7 +1,7 @@
 from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
-from ui import apply_logo
+from ui import apply_logo, current_theme
 
 st.set_page_config(layout="wide")
 
@@ -18,6 +18,9 @@ def do_logout():
     st.session_state.logged_in = False
     st.session_state.user_info = None
     st.rerun()
+
+def _on_theme_toggle() -> None:
+    st.session_state.theme_mode = "dark" if st.session_state.theme_toggle else "light"
 
 #hide streamlit default deploy button, it is irrelevant...
 st.html(
@@ -144,6 +147,24 @@ if st.session_state.get("logged_in", False):
             """
         )
 
+         # dark mode: make the round profile button dark too
+        if current_theme() == "dark":
+            st.html(
+                """
+                <style>
+                .st-key-account_menu button {
+                    background-color: #e6edf3 !important;
+                    border: 1px solid #2f3f55 !important;
+                }
+                .st-key-account_menu button [data-testid="stIconMaterial"],
+                .st-key-account_menu button svg {
+                    color: #223148 !important;
+                    fill: #223148 !important;
+                }
+                </style>
+                """
+            )
+
         #popover menu for account information, only visible when user is logged in
         with st.popover(
             "Account",
@@ -168,15 +189,22 @@ if st.session_state.get("logged_in", False):
                 st.markdown("  \n".join(profile_lines))
             if st.button("Settings", width="stretch", key="btn_settings"):
                 st.switch_page("pages/settings.py")
+            st.toggle(
+                "🌙 Dark mode",
+                value=st.session_state.get("theme_mode", "light") == "dark",
+                key="theme_toggle",
+                on_change=_on_theme_toggle,
+            )
+            st.button("Settings", width="stretch", key="btn_settings")
             with st.container(key="account_footer"):
                 if st.button("Log out", width="stretch", key="btn_logout"):
                     do_logout()
 
     pages = [
         st.Page("home.py", title="Home", icon=":material/home:", default=True),
-        st.Page("pages/student_spending.py", title="Spending"),
-        st.Page("pages/promo.py", title="Promotions"),
-        st.Page("pages/ops_hrs.py", title="Demand"),
+        st.Page("pages/student_spending.py", title="Student Spending", icon=":material/payments:"),
+        st.Page("pages/promo.py", title="Promotions & Pricing ", icon=":material/sell:"),
+        st.Page("pages/ops_hrs.py", title="Capacity Trends",  icon=":material/timeline:"),
         st.Page("pages/settings.py", title="Settings", visibility="hidden"),
     ]
     position = "top"

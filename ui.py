@@ -39,6 +39,25 @@ ALERT_COLOR = RED_01         #disclaimer icon and box
 ALERT_TEXT = WHITE_01        #disclaimer text
 SHADOW = BLACK_01            #disclaimer box shadow
 
+# ------ Dark/Light Mode ------
+THEMES = {
+    "light": dict(
+        header_bg=BLUE_04, header_text=NAVY_01, header_hover=WHITE_01,
+        sidebar_bg=BLUE_05, card_bg="#f4f8fb", card_border="#cbd9e5",
+        divider="#e5e9ed", dot="#c7c7c7",
+        app_bg="#ffffff", text="#31333F", muted="#6b7280", input_bg="#ffffff",
+    ),
+    "dark": dict(
+        header_bg="#14243a", header_text="#e6edf3", header_hover=WHITE_01,
+        sidebar_bg="#162033", card_bg="#1a2535", card_border="#2f3f55",
+        divider="#2f3f55", dot="#5b6678",
+        app_bg="#0e1621", text="#e6edf3", muted="#9aa8ba", input_bg="#223148",
+    ),
+}
+
+def current_theme() -> str:
+    return st.session_state.get("theme_mode", "light")
+
 #student spending roles
 GIRL_COLOR = RED_02
 BOY_COLOR = BLUE_02
@@ -62,13 +81,13 @@ DISCLAIMER_TEXT = "Disclaimer! Insights provided by PPC Ltd. do not guarantee in
 
 
 @st.cache_data
-def wide_logo() -> str:
+def wide_logo(text_color: str) -> str:
     """Badge + company name as one wide SVG, returned as a data URI for st.logo."""
     badge = base64.b64encode(LOGO_BADGE.read_bytes()).decode()
     wide = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1890 567">'
         f'<image href="data:image/svg+xml;base64,{badge}" x="0" y="0" width="567" height="567"/>'
-        f'<text x="620" y="385" font-size="300" font-weight="700" fill="{HEADER_TEXT}" '
+        f'<text x="620" y="385" font-size="300" font-weight="700" fill="{text_color}" '
         'font-family="Arial, Helvetica, sans-serif" textLength="1250" '
         f'lengthAdjust="spacingAndGlyphs">{COMPANY_NAME}</text></svg>'
     )
@@ -77,16 +96,176 @@ def wide_logo() -> str:
 
 def apply_logo() -> None:
     """Wide logo when the sidebar is open, badge only when collapsed."""
-    st.logo(wide_logo(), icon_image=str(LOGO_BADGE), size="large")
-    
+    colour = THEMES[current_theme()]["header_text"]
+    st.logo(wide_logo(colour), icon_image=str(LOGO_BADGE), size="large")    
+
+DARK_CSS = """
+<style>
+/* page + text */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background-color: var(--app-bg) !important; color: var(--text);
+}
+[data-testid="stMainBlockContainer"] :is(h1,h2,h3,h4,h5,h6,p,li,label,span,summary),
+[data-testid="stSidebar"] :is(h1,h2,h3,h4,h5,h6,p,li,label,span),
+[data-testid="stPopoverBody"] :is(h1,h2,h3,h4,h5,h6,p,li,label,span) {color: var(--text);}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {color: var(--muted) !important;}
+[data-testid="stMetric"] * {color: var(--text) !important;}
+
+/* popovers, dropdowns, calendar picker */
+[data-testid="stPopoverBody"] {
+    background-color: var(--chart-card-bg) !important;
+    border: 1px solid var(--chart-card-border);
+}
+
+/* inputs + buttons */
+[data-baseweb="input"], [data-baseweb="base-input"],
+[data-baseweb="select"] > div, [data-baseweb="textarea"] {background-color: var(--input-bg) !important;}
+[data-baseweb="input"] input, [data-baseweb="select"] * {color: var(--text) !important;}
+[data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-pills"],
+[data-testid="stPopoverButton"] {
+    background-color: var(--input-bg); border-color: var(--chart-card-border);
+}
+[data-testid="stExpander"] details {
+    background-color: var(--chart-card-bg); border-color: var(--chart-card-border);
+}
+.insight-pagination-dot.active {background-color: #6fbbdb;}
+
+/* charts and tables draw to canvas, so CSS can't recolour them directly: flip them */
+[data-testid="stVegaLiteChart"], [data-testid="stDataFrame"] {
+    filter: invert(0.92) hue-rotate(180deg);
+}
+
+/* the heatmap gets its own dark colours (set in ops_hrs.py), so don't flip it */
+.st-key-chart-card-demand-heatmap [data-testid="stVegaLiteChart"] {
+    filter: none !important;
+}
+
+/* sidebar filter boxes: only the input boxes themselves, not their labels */
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] * {
+    background-color: transparent !important;
+}
+[data-testid="stDateInput"] [data-baseweb="input"],
+[data-testid="stDateInput"] [data-baseweb="base-input"],
+[data-testid="stDateInput"] input,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stSelectbox"] input,
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stTextInput"] [data-baseweb="base-input"],
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stNumberInput"] input {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+[data-testid="stDateInput"] svg,
+[data-testid="stSelectbox"] svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
+[data-testid="stElementToolbar"] {background-color: var(--input-bg) !important;}
+
+/* dark everything inside the filter widgets (boxes, icon areas, inner wrappers) */
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) :is(
+    [data-testid="stDateInput"], [data-testid="stSelectbox"],
+    [data-testid="stTextInput"], [data-testid="stNumberInput"]
+) :is(div, input) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* clear label rows (Pharmacy, Select date range, ...), must come AFTER rule 1 */
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stWidgetLabel"],
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stWidgetLabel"] :is(div, p, span, label),
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stTooltipHoverTarget"],
+html body :is([data-testid="stSidebar"], [data-testid="stMain"]) [data-testid="stTooltipHoverTarget"] :is(div, span) {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+/* the round profile button, top right */
+html body .st-key-account_menu button {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+}
+html body .st-key-account_menu button :is([data-testid="stIconMaterial"], svg, span) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+
+/* pop-ups drawn outside the page: date picker calendar + Pharmacy dropdown list */
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"])),
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    :is(div, ul, li, span, p, button, label):not([aria-selected="true"], [aria-selected="true"] *) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* selected dates (start / end) stay blue */
+html body div:has([id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    :is([aria-selected="true"], [aria-selected="true"] *) {
+    background-color: #316ba1 !important;
+    color: #ffffff !important;
+}
+
+/* selected + hovered options in the Pharmacy list */
+html body div:has([role="listbox"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    [role="option"]:is([aria-selected="true"], :hover),
+html body div:has([role="listbox"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"]))
+    [role="option"]:is([aria-selected="true"], :hover) * {
+    background-color: #2f4566 !important;
+    color: var(--text) !important;
+}
+
+/* arrows and chevrons inside the pop-ups */
+html body div:has([role="listbox"], [id$="-calendar"]):not(:has([data-testid="stMain"], [data-testid="stSidebar"], [data-testid="stHeader"])) svg {
+    fill: var(--text) !important;
+}
+
+/* expander header ("Show chart data"): stay dark whether hovered, focused, open or closed */
+html body [data-testid="stExpander"] summary,
+html body [data-testid="stExpander"] details[open] > summary,
+html body [data-testid="stExpander"] summary:is(:focus, :active, :focus-visible) {
+    background-color: var(--chart-card-bg) !important;
+    color: var(--text) !important;
+}
+
+/* slightly lighter on hover so it still feels interactive */
+html body [data-testid="stExpander"] summary:hover {
+    background-color: var(--input-bg) !important;
+}
+
+/* arrow and label inside the header */
+html body [data-testid="stExpander"] summary :is(span, p, div) {
+    color: var(--text) !important;
+}
+html body [data-testid="stExpander"] summary svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
+</style>
+"""
+
 def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
+    t = THEMES[current_theme()]
     st.markdown(
-        f"<style>:root {{ --header-bg: {HEADER_BG}; --header-text:{HEADER_TEXT};"
-        f"--header-hover: {HEADER_HOVER}; --shadow: {SHADOW}; --sidebar-bg: {SIDEBAR_BG};"
-        f"--chart-card-bg: {CHART_CARD_BG}; --chart-card-border: {CHART_CARD_BORDER}}}</style>",
+        f"<style>:root {{ --header-bg: {t['header_bg']}; --header-text:{t['header_text']};"
+        f"--header-hover: {t['header_hover']}; --shadow: {SHADOW}; --sidebar-bg: {t['sidebar_bg']};"
+        f"--chart-card-bg: {t['card_bg']}; --chart-card-border: {t['card_border']};"
+        f"--divider: {t['divider']}; --dot: {t['dot']}; --app-bg: {t['app_bg']};"
+        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']}}}</style>",
         unsafe_allow_html=True
     )
+
     st.markdown(
         """
         <style>
@@ -152,14 +331,14 @@ def apply_theme() -> None:
             width: 0.45rem;
             height: 0.45rem;
             border-radius: 50%;
-            background-color: #c7c7c7;
+            background-color: var(--dot);
         }
         .insight-pagination-dot.active {
             background-color: var(--header-bg);
         }
         div[class*="st-key-insight_pagination_"] {
             padding-top: 0.75rem;
-            border-top: 1px solid #e5e9ed;
+            border-top: 1px solid var(--divider);
         }
         div[data-testid="stLayoutWrapper"]:has(
             > div[class*="st-key-insight_pagination_"]
@@ -216,6 +395,9 @@ def apply_theme() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    if current_theme() == "dark":
+        st.markdown(DARK_CSS, unsafe_allow_html=True)
 
 
 #visualisation border
