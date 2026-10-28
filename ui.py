@@ -21,7 +21,7 @@ RED_03 = "#ec7676"       #medium red
 BLUE_01 = "#A0C8EB"      #logo blue
 BLUE_02 = "#1f5f99"      #darker blue
 BLUE_03 = "#6fbbdb"      #light blue
-BLUE_04 = "#316ba1"      #deeper blue (accent and header)
+BLUE_04 = "#71a9dd"      #deeper blue (accent and header)
 BLUE_05 = "#C3E8FA"      #medium blue (sidebar)
 NAVY_01 = "#1F2A44"      #dark text colour
 BLACK_01 = "#000000"
@@ -316,6 +316,17 @@ html body :is(.st-key-promo_selected_brackets, [data-testid="stButtonGroup"]) bu
 
 html body [data-testid="stBaseButton-pills"] :is(p, span, div) {
     color: var(--text) !important;
+}
+
+/* table toolbar: it sits inside the flipped table, so flip it back */
+html body [data-testid="stDataFrame"] [data-testid="stElementToolbar"] {
+    filter: invert(0.92) hue-rotate(180deg);
+}
+
+/* links (e.g. emails in the user details) were dark blue on dark */
+html body [data-testid="stMain"] a,
+html body [data-testid="stMain"] a :is(p, span, div) {
+    color: #6fbbdb !important;
 }
 
 </style>
