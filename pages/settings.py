@@ -401,14 +401,28 @@ st.subheader("Your account")
 full_name = " ".join(
     filter(None, [profile.get("first_name"), profile.get("last_name")])
 )
+
+vendor_id = profile.get("vendor_id")
+
 account_details = [
     ("Name", full_name or "Not provided"),
     ("Email", profile.get("email") or "Not provided"),
     ("Username", profile.get("username") or "Not provided"),
-    ("Phone", profile.get("phone") or "Not provided"),
+    ("Phone Number", profile.get("phone") or "Not provided"),
 ]
-if profile.get("vendor_id") is not None:
-    account_details.append(("Pharmacy ID", str(profile["vendor_id"])))
+# only look up and show the pharmacy when this user is assigned to one
+if vendor_id is not None:
+    vendor_rows = (
+        get_user_client()
+        .table("vendors")
+        .select("vendor_id, name")
+        .eq("vendor_id", vendor_id)
+        .execute()
+        .data
+    ) or []
+    vendors = {row["vendor_id"]: row["name"] for row in vendor_rows}
+
+    account_details.append(("Organisation", _pharmacy_name(vendor_id, vendors)))
 
 with st.container(border=True):
     detail_columns = st.columns(2)
