@@ -4,7 +4,7 @@ import string
 import streamlit as st
 
 from db import get_user_client, get_user_profile
-from ui import page_header, render_disclaimer, setup_page
+from ui import page_header, setup_page
 
 # password strength handling, based on initial implementation on old sign-up page
 def _validate_password(password: str, password_repeat: str) -> list[str]:
@@ -23,67 +23,44 @@ def _validate_password(password: str, password_repeat: str) -> list[str]:
         problems.append("Passwords must match.")
     return problems
 
-# allow user to change password, calls password_handling to ensure strong password
-def _render_password_settings() -> None:
-    st.subheader("Change your password")
+@st.dialog("Edit your credentials")
+def _render_own_credential_editor(profile: dict) -> None:
     st.caption(
-        "Choose a password that is at least 6 characters and includes an "
-        "uppercase letter, lowercase letter, number, and symbol."
+        "Update your email, phone number, and/or password. Your email address "
+        "is also used to sign in."
     )
-
-    with st.form("change_own_password"):
+    with st.form("update_own_credentials"):
+        email = st.text_input("Email", value=profile.get("email") or "").strip().lower()
+        phone = st.text_input("Phone number", value=profile.get("phone") or "").strip()
         current_password = st.text_input("Current password", type="password")
         password = st.text_input("New password", type="password")
         password_repeat = st.text_input("Confirm new password", type="password")
-        submitted = st.form_submit_button("Update password", type="primary")
+        submitted = st.form_submit_button("Save changes", type="primary")
 
     if not submitted:
-        return
-
-    if not current_password:
-        st.warning("Enter your current password to continue.")
-        return
-
-    problems = _validate_password(password, password_repeat)
-    if problems:
-        for problem in problems:
-            st.warning(problem)
-        return
-
-    try:
-        get_user_client().auth.update_user(
-            {"current_password": current_password, "password": password}
-        )
-    except Exception as error:
-        st.error(f"Password update failed: {error}")
-        return
-
-    st.success("Your password has been updated.")
-
-
-def _render_account_details(profile: dict) -> None:
-    st.subheader("Update your account details")
-    st.caption("Your email address is also used to sign in.")
-
-    with st.form("update_account_details"):
-        email = st.text_input("Email", value=profile.get("email") or "").strip().lower()
-        phone = st.text_input("Phone number", value=profile.get("phone") or "").strip()
-        submitted = st.form_submit_button("Save details", type="primary")
-
-    if not submitted:
-        return
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        st.warning("Enter a valid email address.")
-        return
-    if not phone.isdigit() or len(phone) != 10:
-        st.warning("Phone number must be exactly 10 digits.")
         return
 
     email_changed = email != (profile.get("email") or "").strip().lower()
     phone_changed = phone != (profile.get("phone") or "").strip()
-    if not email_changed and not phone_changed:
-        st.info("Your account details are already up to date.")
+    password_changed = bool(password or password_repeat)
+
+    if email_changed and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        st.warning("Enter a valid email address.")
+        return
+    if phone_changed and (not phone.isdigit() or len(phone) != 10):
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+    if password_changed:
+        if not current_password:
+            st.warning("Enter your current password to change it.")
+            return
+        problems = _validate_password(password, password_repeat)
+        if problems:
+            for problem in problems:
+                st.warning(problem)
+            return
+    if not email_changed and not phone_changed and not password_changed:
+        st.info("Your credentials are already up to date.")
         return
 
     auth_updates = {}
@@ -91,6 +68,9 @@ def _render_account_details(profile: dict) -> None:
         auth_updates["email"] = email
     if phone_changed:
         auth_updates["data"] = {"phone": phone}
+    if password_changed:
+        auth_updates["current_password"] = current_password
+        auth_updates["password"] = password
 
     try:
         get_user_client().auth.update_user(auth_updates)
@@ -103,30 +83,29 @@ def _render_account_details(profile: dict) -> None:
         profile_updates["email"] = email
     if phone_changed:
         profile_updates["phone"] = phone
+    if profile_updates:
+        try:
+            (
+                get_user_client()
+                .table("users")
+                .update(profile_updates)
+                .eq("user_id", profile["user_id"])
+                .execute()
+            )
+        except Exception as error:
+            st.error(
+                "Your authentication details were updated, but saving your "
+                f"profile details failed: {error}"
+            )
+            return
+        profile.update(profile_updates)
 
-    try:
-        (
-            get_user_client()
-            .table("users")
-            .update(profile_updates)
-            .eq("user_id", profile["user_id"])
-            .execute()
-        )
-    except Exception as error:
-        st.error(
-            "Your authentication details were updated, but saving your profile "
-            f"details failed: {error}"
-        )
-        return
-
-    profile.update(profile_updates)
+    st.success("Your credentials have been updated.")
     if email_changed:
-        st.success(
-            "Your email address has been updated. If email confirmation is "
-            "enabled, verify the new address before using it to sign in."
+        st.info(
+            "If email confirmation is enabled, verify the new address before "
+            "using it to sign in."
         )
-    else:
-        st.success("Your phone number has been updated.")
 
 
 def _render_credential_editor(user: dict, form_key: str) -> None:
@@ -605,32 +584,31 @@ with st.container(border=True):
     for index, (label, value) in enumerate(account_details):
         with detail_columns[index % 2]:
             st.markdown(f"**{label}**  \n{value}")
+    if st.button("Edit credentials", type="primary", key="edit_own_credentials"):
+        _render_own_credential_editor(profile)
 
 st.divider()
 
-tab_titles = ["My credentials", "Account details"]
+tab_titles = []
 if is_manager:
     tab_titles.extend(["Add user", "Manage users"])
 if is_superuser:
     tab_titles.append("Manage accounts")
 
-tabs = st.tabs(tab_titles)
-with tabs[0]:
-    _render_password_settings()
-with tabs[1]:
-    _render_account_details(profile)
+if tab_titles:
+    tabs = st.tabs(tab_titles)
 
-# handle case for missing vendor_id for a manager, if this occurs, somehow.
-if is_manager:
-    with tabs[2]:
-        _render_add_user()
-    with tabs[3]:
-        vendor_id = profile.get("vendor_id")
-        if vendor_id is None:
-            st.error("Your manager account is not assigned to a pharmacy.")
-        else:
-            _render_managed_users(vendor_id)
+    # handle case for missing vendor_id for a manager, if this occurs, somehow.
+    if is_manager:
+        with tabs[0]:
+            _render_add_user()
+        with tabs[1]:
+            vendor_id = profile.get("vendor_id")
+            if vendor_id is None:
+                st.error("Your manager account is not assigned to a pharmacy.")
+            else:
+                _render_managed_users(vendor_id)
 
-if is_superuser:
-    with tabs[-1]:
-        _render_admin_directory()
+    if is_superuser:
+        with tabs[-1]:
+            _render_admin_directory()
