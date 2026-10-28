@@ -389,7 +389,7 @@ def _render_admin_directory() -> None:
             )
 
 
-setup_page("Settings", icon=":material/settings:")
+setup_page("PPC Ltd.")
 page_header("Settings")
 
 profile = get_user_profile()

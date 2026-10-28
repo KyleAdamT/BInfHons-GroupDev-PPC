@@ -30,8 +30,8 @@ DARK_CALENDAR_CSS = """
     .fc .fc-day-today {background-color: rgba(111,187,219,.15) !important;}
 """
 
-setup_page("Demand")
-page_header("Demand")
+setup_page("PPC Ltd.")
+page_header("Capacity Trends")
 
 
 DATA_MIN, DATA_MAX = get_transaction_date_bounds()

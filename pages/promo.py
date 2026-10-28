@@ -19,8 +19,8 @@ from ui import (
     graph_header
 )
 
-setup_page("Promotion Analysis")
-page_header("Promotion Analysis")
+setup_page("PPC Ltd.")
+page_header("Promotions & Pricing")
 
 STEP = 10
 DISCOUNT_IS_FRACTION = False
