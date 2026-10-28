@@ -195,17 +195,21 @@ if st.session_state.get("logged_in", False):
                     }
                 except Exception as error:
                     st.error(f"Could not load pharmacy names: {error}")
-            pharmacy_name = _pharmacy_name(vendor_id, vendors)
+                        
             #display relevant account information drawing from supabase, with fallbacks for missing data
             st.subheader(full_name or "Account")
-            profile_lines = [
-                f"**Company:** {pharmacy_name}",
+            profile_lines = []
+            # only show the company when this user is assigned to a pharmacy
+            if vendor_id is not None:
+                profile_lines.append(f"**Company:** {_pharmacy_name(vendor_id, vendors)}")
+            profile_lines += [
                 f"**Email:** {current_user.get('email', 'Not provided')}",
                 f"**Username:** {current_user.get('username', 'Not provided')}",
                 f"**Phone Number:** {current_user.get('phone', 'Not provided')}",
             ]
             if current_user.get("role"):
                 profile_lines.append(f"**Role:** {current_user['role']}")
+                
             with st.container(key="account_profile"):
                 st.markdown("  \n".join(profile_lines))
             st.toggle(
