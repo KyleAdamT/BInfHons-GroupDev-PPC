@@ -3,7 +3,11 @@ import string
 import streamlit as st
 
 from db import _pharmacy_name, get_user_client, get_user_profile
-from ui import page_header, render_disclaimer, setup_page
+from ui import apply_theme
+
+apply_theme()
+
+st.title("Settings")
 
 # password strength handling, based on initial implementation on old sign-up page
 def _validate_password(password: str, password_repeat: str) -> list[str]:
@@ -387,10 +391,6 @@ def _render_admin_directory() -> None:
                 hide_index=True,
                 width="stretch",
             )
-
-
-setup_page("PPC Ltd.")
-page_header("Settings")
 
 profile = get_user_profile()
 is_manager = profile.get("role") == "manager"
