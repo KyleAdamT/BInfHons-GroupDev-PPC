@@ -434,55 +434,49 @@ def _render_admin_directory() -> None:
         if not managers:
             st.caption("No manager accounts were found.")
         else:
-            st.dataframe(
-                [
-                    {
-                        "Name": _person_name(manager),
-                        "Email": manager.get("email"),
-                        "Username": manager.get("username"),
-                        "Phone": manager.get("phone"),
-                        "Pharmacy": _pharmacy_name(manager.get("vendor_id"), vendors),
-                        "Employees at pharmacy": sum(
-                            employee.get("vendor_id") == manager.get("vendor_id")
-                            for employee in employees
-                        ) if manager.get("vendor_id") is not None else 0,
-                    }
-                    for manager in managers
-                ],
+            manager_table_rows = [
+                {
+                    "Name": _person_name(manager),
+                    "Email": manager.get("email"),
+                    "Username": manager.get("username"),
+                    "Phone": manager.get("phone"),
+                    "Pharmacy": _pharmacy_name(manager.get("vendor_id"), vendors),
+                    "Employees at pharmacy": sum(
+                        employee.get("vendor_id") == manager.get("vendor_id")
+                        for employee in employees
+                    ) if manager.get("vendor_id") is not None else 0,
+                }
+                for manager in managers
+            ]
+            manager_selection = st.dataframe(
+                manager_table_rows,
                 hide_index=True,
                 width="stretch",
+                on_select="rerun",
+                selection_mode="single-row",
+                key="admin_managers_table",
             )
 
-            manager_options = {
-                manager["user_id"]: f"{_person_name(manager)} | "
-                f"{_pharmacy_name(manager.get('vendor_id'), vendors)}"
-                for manager in managers
-            }
-            # select from a list of users (based on pharamcy + manager)
-            selected_manager_id = st.selectbox(
-                "View users at a manager's pharmacy",
-                options=list(manager_options),
-                format_func=lambda user_id: manager_options[user_id],
-                key="settings_admin_selected_manager",
-            )
-            selected_manager = next(
-                manager for manager in managers
-                if manager["user_id"] == selected_manager_id
-            )
-            _render_credential_editor(
-                selected_manager,
-                f"admin_edit_manager_credentials_{selected_manager_id}",
-            )
-            manager_employees = [
-                employee
-                for employee in employees
-                if selected_manager.get("vendor_id") is not None
-                and employee.get("vendor_id") == selected_manager.get("vendor_id")
-            ]
-            # display table of users under manager
-            if manager_employees:
-                st.dataframe(
-                    [
+            selected_manager_rows = manager_selection.selection.rows
+            if selected_manager_rows:
+                selected_manager_row = selected_manager_rows[0]
+                if selected_manager_row >= len(managers):
+                    st.error("The selected manager is no longer in the list. Refresh the page.")
+                    return
+
+                selected_manager = managers[selected_manager_row]
+                _render_credential_editor(
+                    selected_manager,
+                    f"admin_edit_manager_credentials_{selected_manager['user_id']}",
+                )
+                manager_employees = [
+                    employee
+                    for employee in employees
+                    if selected_manager.get("vendor_id") is not None
+                    and employee.get("vendor_id") == selected_manager.get("vendor_id")
+                ]
+                if manager_employees:
+                    manager_employee_rows = [
                         {
                             "Name": _person_name(employee),
                             "Username": employee.get("username"),
@@ -490,12 +484,32 @@ def _render_admin_directory() -> None:
                             "Phone": employee.get("phone"),
                         }
                         for employee in manager_employees
-                    ],
-                    hide_index=True,
-                    width="stretch",
-                )
+                    ]
+                    employee_selection = st.dataframe(
+                        manager_employee_rows,
+                        hide_index=True,
+                        width="stretch",
+                        on_select="rerun",
+                        selection_mode="single-row",
+                        key=f"admin_manager_employees_{selected_manager['user_id']}",
+                    )
+                    selected_employee_rows = employee_selection.selection.rows
+                    if selected_employee_rows:
+                        selected_employee_row = selected_employee_rows[0]
+                        if selected_employee_row >= len(manager_employees):
+                            st.error("The selected user is no longer in the list. Refresh the page.")
+                            return
+                        selected_employee = manager_employees[selected_employee_row]
+                        _render_credential_editor(
+                            selected_employee,
+                            f"admin_manager_employee_credentials_{selected_employee['user_id']}",
+                        )
+                    else:
+                        st.caption("Select a user row to edit their credentials.")
+                else:
+                    st.caption("No users were found at this manager's pharmacy.")
             else:
-                st.caption("No users were found at this manager's pharmacy.")
+                st.caption("Select a manager row to edit their credentials and view users at their pharmacy.")
 
     with user_tab:
         if not employees:
@@ -526,47 +540,43 @@ def _render_admin_directory() -> None:
                 or employee.get("vendor_id") == selected_vendor_id
             ]
             # show entire list of users, unbound by pharmacy (option to filter by pharmacy)
-            st.dataframe(
-                [
-                    {
-                        "Name": _person_name(employee),
-                        "Username": employee.get("username"),
-                        "Email": employee.get("email"),
-                        "Phone": employee.get("phone"),
-                        "Pharmacy": _pharmacy_name(
-                            employee.get("vendor_id"), vendors
-                        ),
-                        "Manager(s) at pharmacy": manager_labels_for(
-                            employee.get("vendor_id")
-                        ),
-                    }
-                    for employee in visible_employees
-                ],
+            # offers checklist to select user to edit
+            employee_table_rows = [
+                {
+                    "Name": _person_name(employee),
+                    "Username": employee.get("username"),
+                    "Email": employee.get("email"),
+                    "Phone": employee.get("phone"),
+                    "Pharmacy": _pharmacy_name(
+                        employee.get("vendor_id"), vendors
+                    ),
+                    "Manager(s) at pharmacy": manager_labels_for(
+                        employee.get("vendor_id")
+                    ),
+                }
+                for employee in visible_employees
+            ]
+            employee_selection = st.dataframe(
+                employee_table_rows,
                 hide_index=True,
                 width="stretch",
+                on_select="rerun",
+                selection_mode="single-row",
+                key="admin_users_table",
             )
-            employee_options = {
-                employee["user_id"]: (
-                    f"{_person_name(employee)} | "
-                    f"{_pharmacy_name(employee.get('vendor_id'), vendors)}"
+            selected_employee_rows = employee_selection.selection.rows
+            if selected_employee_rows:
+                selected_employee_row = selected_employee_rows[0]
+                if selected_employee_row >= len(visible_employees):
+                    st.error("The selected user is no longer in the list. Refresh the page.")
+                    return
+                selected_employee = visible_employees[selected_employee_row]
+                _render_credential_editor(
+                    selected_employee,
+                    f"admin_edit_employee_credentials_{selected_employee['user_id']}",
                 )
-                for employee in visible_employees
-            }
-            selected_employee_id = st.selectbox(
-                "Select a user to edit credentials",
-                options=list(employee_options),
-                format_func=lambda user_id: employee_options[user_id],
-                key="settings_admin_selected_employee",
-            )
-            selected_employee = next(
-                employee
-                for employee in visible_employees
-                if employee["user_id"] == selected_employee_id
-            )
-            _render_credential_editor(
-                selected_employee,
-                f"admin_edit_employee_credentials_{selected_employee_id}",
-            )
+            else:
+                st.caption("Select a user row to edit their credentials.")
 
 
 setup_page("Settings", icon=":material/settings:")
