@@ -517,7 +517,7 @@ def metric_container(metric_id: str):
     return st.container(border=True, key=f"chart-card-metric-{metric_id}")
 
 
-def setup_page(title: str, icon: str = "📈") -> None:
+def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
     """Call first in every page. Sets the page layout (safe if already set)."""
     try:
         st.set_page_config(
