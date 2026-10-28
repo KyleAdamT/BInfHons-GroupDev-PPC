@@ -1,10 +1,8 @@
-#TODO admin version of settings page, inc. adding managers, users under managers and filteres manager/user views
-
 import string
 
 import streamlit as st
 
-from db import get_user_client
+from db import get_user_client, get_user_profile
 from ui import page_header, render_disclaimer, setup_page
 
 # password strength handling, based on initial implementation on old sign-up page
@@ -184,6 +182,7 @@ def _render_managed_users(vendor_id: int | str) -> None:
         ) or "Name not provided"
         email = user.get("email") or "Email not provided"
         user_labels[user["user_id"]] = f"{name}  |  {email}"
+    # select from a list of users under a certain pharmacy    
     selected_user_id = st.selectbox(
         "Select a user",
         options=list(user_labels),
@@ -205,13 +204,203 @@ def _render_managed_users(vendor_id: int | str) -> None:
             key=f"settings_change_credentials_{selected_user_id}",
         )
 
+# prepare admin settings page, retrieving all data relevant to them
+def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
+    profile = get_user_profile()
+    if profile.get("role") != "superuser":
+        raise PermissionError("Only superusers can view the user directory.")
+
+    client = get_user_client()
+    user_response = (
+        client.table("users")
+        .select(
+            "user_id, first_name, last_name, username, email, phone, role, vendor_id"
+        )
+        .order("last_name")
+        .execute()
+    )
+    if user_response.data is None:
+        raise RuntimeError("Supabase returned no data for the user directory.")
+
+    vendor_response = (
+        client.table("vendors")
+        .select("vendor_id, name")
+        .order("name")
+        .execute()
+    )
+    if vendor_response.data is None:
+        raise RuntimeError("Supabase returned no data for the pharmacy directory.")
+
+    
+    users = user_response.data
+    managers = [user for user in users if user.get("role") == "manager"]
+    employees = [user for user in users if user.get("role") == "employee"]
+    vendors = {vendor["vendor_id"]: vendor["name"] for vendor in vendor_response.data}
+    return managers, employees, vendors
+
+# construct full name of a user record
+def _person_name(user: dict) -> str:
+    return " ".join(filter(None, [user.get("first_name"), user.get("last_name")])) or (
+        "Name not provided"
+    )
+
+# handles pharamcy name + its respective ID, handles case where vendor_id is empty as well
+def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
+    if vendor_id is None:
+        return "Not assigned"
+    return vendors.get(vendor_id, f"Pharmacy {vendor_id}")
+
+# display unique admin/superuser version of settings page, more robust than manager variant of the page
+def _render_admin_directory() -> None:
+    st.subheader("Managers and users")
+    st.info(
+        "Users and managers are associated here by pharmacy (vendor_id). "
+        "If a pharmacy has multiple managers, all of them are shown for its users; "
+        "the current data model does not identify a single manager per user."
+    )
+
+    try:
+        managers, employees, vendors = _get_admin_directory()
+    except Exception as error:
+        st.error(f"Could not load the manager and user directory: {error}")
+        return
+
+    managers_by_vendor: dict[int | str, list[dict]] = {}
+    for manager in managers:
+        vendor_id = manager.get("vendor_id")
+        if vendor_id is not None:
+            managers_by_vendor.setdefault(vendor_id, []).append(manager)
+
+    # prepare manager per vendor ID, handle missing vendor_id and lack of managers 
+    def manager_labels_for(vendor_id: int | str | None) -> str:
+        if vendor_id is None:
+            return "Not assigned to a pharmacy"
+        matching = managers_by_vendor.get(vendor_id, [])
+        if not matching:
+            return "No manager at this pharmacy"
+        return ", ".join(_person_name(manager) for manager in matching)
+
+    manager_tab, user_tab = st.tabs(["Managers", "Users"])
+    # display managers table
+    with manager_tab:
+        if not managers:
+            st.caption("No manager accounts were found.")
+        else:
+            st.dataframe(
+                [
+                    {
+                        "Name": _person_name(manager),
+                        "Email": manager.get("email"),
+                        "Username": manager.get("username"),
+                        "Phone": manager.get("phone"),
+                        "Pharmacy": _pharmacy_name(manager.get("vendor_id"), vendors),
+                        "Employees at pharmacy": sum(
+                            employee.get("vendor_id") == manager.get("vendor_id")
+                            for employee in employees
+                        ) if manager.get("vendor_id") is not None else 0,
+                    }
+                    for manager in managers
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+
+            manager_options = {
+                manager["user_id"]: f"{_person_name(manager)} | "
+                f"{_pharmacy_name(manager.get('vendor_id'), vendors)}"
+                for manager in managers
+            }
+            # select from a list of users (based on pharamcy + manager)
+            selected_manager_id = st.selectbox(
+                "View users at a manager's pharmacy",
+                options=list(manager_options),
+                format_func=lambda user_id: manager_options[user_id],
+                key="settings_admin_selected_manager",
+            )
+            selected_manager = next(
+                manager for manager in managers
+                if manager["user_id"] == selected_manager_id
+            )
+            manager_employees = [
+                employee
+                for employee in employees
+                if selected_manager.get("vendor_id") is not None
+                and employee.get("vendor_id") == selected_manager.get("vendor_id")
+            ]
+            # display table of users under manager
+            if manager_employees:
+                st.dataframe(
+                    [
+                        {
+                            "Name": _person_name(employee),
+                            "Username": employee.get("username"),
+                            "Email": employee.get("email"),
+                            "Phone": employee.get("phone"),
+                        }
+                        for employee in manager_employees
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
+            else:
+                st.caption("No users were found at this manager's pharmacy.")
+
+    with user_tab:
+        if not employees:
+            st.caption("No user accounts were found.")
+        else:
+            pharmacy_options = sorted(
+                {
+                    employee.get("vendor_id")
+                    for employee in employees
+                    if employee.get("vendor_id") is not None
+                },
+                key=lambda vendor_id: str(vendor_id),
+            )
+            selected_vendor_id = st.selectbox(
+                "Filter users by pharmacy",
+                options=[None, *pharmacy_options],
+                format_func=lambda vendor_id: (
+                    "All pharmacies"
+                    if vendor_id is None
+                    else vendors.get(vendor_id, f"Pharmacy {vendor_id}")
+                ),
+                key="settings_admin_selected_pharmacy",
+            )
+            visible_employees = [
+                employee
+                for employee in employees
+                if selected_vendor_id is None
+                or employee.get("vendor_id") == selected_vendor_id
+            ]
+            # show entire list of users, unbound by pharmacy (option to filter by pharmacy)
+            st.dataframe(
+                [
+                    {
+                        "Name": _person_name(employee),
+                        "Username": employee.get("username"),
+                        "Email": employee.get("email"),
+                        "Phone": employee.get("phone"),
+                        "Pharmacy": _pharmacy_name(
+                            employee.get("vendor_id"), vendors
+                        ),
+                        "Manager(s) at pharmacy": manager_labels_for(
+                            employee.get("vendor_id")
+                        ),
+                    }
+                    for employee in visible_employees
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+
 
 setup_page("Settings", icon=":material/settings:")
 page_header("Settings")
 
-# verify that a manager is currently logged-in, admin version of settings page PENDING
-profile = st.session_state.get("user_info") or {}
+profile = get_user_profile()
 is_manager = profile.get("role") == "manager"
+is_superuser = profile.get("role") == "superuser"
 
 # current account info display
 st.subheader("Your account")
@@ -238,6 +427,8 @@ st.divider()
 tab_titles = ["My credentials"]
 if is_manager:
     tab_titles.extend(["Add user", "Manage users"])
+if is_superuser:
+    tab_titles.append("Manage accounts")
 
 tabs = st.tabs(tab_titles)
 with tabs[0]:
@@ -254,4 +445,6 @@ if is_manager:
         else:
             _render_managed_users(vendor_id)
 
-
+if is_superuser:
+    with tabs[-1]:
+        _render_admin_directory()
