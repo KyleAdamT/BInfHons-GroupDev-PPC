@@ -356,18 +356,21 @@ def apply_theme() -> None:
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
         [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
         [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
-        [data-testid="stPopoverBody"] {
-            width: max-content; min-width: 20rem; max-width: 32rem;
-            height: auto !important; max-height: none !important;
-            overflow: visible !important;}
-        [data-testid="stPopoverBody"] > div {
-            max-height: none !important; overflow: visible !important;}
-        [data-testid="stPopoverBody"] {
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
+            width: max-content; min-width: min(20rem, calc(100vw - 2rem));
+            max-width: min(32rem, calc(100vw - 2rem));
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
             padding: 1rem 1.25rem 1.5rem !important;
             box-sizing: border-box;}
-        [data-testid="stPopoverBody"] [data-testid="stVerticalBlock"] {
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) > div {
+            max-height: none !important; overflow: visible !important;}
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) [data-testid="stVerticalBlock"] {
             padding-bottom: 0.5rem;}
-        div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
+        div[data-baseweb="popover"]:has(
+            [data-testid="stPopoverBody"] [class*="st-key-insight_popup_"]
+        ) {
             max-height: none !important; overflow: visible !important;}
         [data-testid="stHeader"] {
             z-index: 999999 !important;
@@ -419,6 +422,10 @@ def apply_theme() -> None:
         }
         .insight-page-deck p {
             margin: 0;
+        }
+        .insight-single-footer {
+            height: 3.25rem;
+            flex: 0 0 3.25rem;
         }
         .insight-pagination-dots {
             display: flex;
@@ -819,7 +826,12 @@ def _render_insight_pager(
             f'<div class="insight-page-deck">{pages}</div>',
             unsafe_allow_html=True,
         )
-        if len(insights) > 1:
+        if len(insights) == 1:
+            st.markdown(
+                '<div class="insight-single-footer" aria-hidden="true"></div>',
+                unsafe_allow_html=True,
+            )
+        else:
             with st.container(key=f"insight_pagination_{insight_key}"):
                 with st.container(key=f"insight_pager_controls_{insight_key}"):
                     previous_col, dots_col, next_col = st.columns(
