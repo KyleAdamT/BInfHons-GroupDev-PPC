@@ -318,6 +318,17 @@ html body [data-testid="stBaseButton-pills"] :is(p, span, div) {
     color: var(--text) !important;
 }
 
+/* table toolbar: it sits inside the flipped table, so flip it back */
+html body [data-testid="stDataFrame"] [data-testid="stElementToolbar"] {
+    filter: invert(0.92) hue-rotate(180deg);
+}
+
+/* links (e.g. emails in the user details) were dark blue on dark */
+html body [data-testid="stMain"] a,
+html body [data-testid="stMain"] a :is(p, span, div) {
+    color: #6fbbdb !important;
+}
+
 </style>
 """
 
