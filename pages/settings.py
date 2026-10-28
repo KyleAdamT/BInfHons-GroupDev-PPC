@@ -2,7 +2,7 @@ import string
 
 import streamlit as st
 
-from db import get_user_client, get_user_profile
+from db import _pharmacy_name, get_user_client, get_user_profile
 from ui import page_header, render_disclaimer, setup_page
 
 # password strength handling, based on initial implementation on old sign-up page
@@ -243,12 +243,6 @@ def _person_name(user: dict) -> str:
     return " ".join(filter(None, [user.get("first_name"), user.get("last_name")])) or (
         "Name not provided"
     )
-
-# handles pharamcy name + its respective ID, handles case where vendor_id is empty as well
-def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
-    if vendor_id is None:
-        return "Not assigned"
-    return vendors.get(vendor_id, f"Pharmacy {vendor_id}")
 
 # display unique admin/superuser version of settings page, more robust than manager variant of the page
 def _render_admin_directory() -> None:
