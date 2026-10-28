@@ -1,5 +1,3 @@
-#TODO admin version of settings page, inc. adding managers, users under managers and filteres manager/user views
-
 import string
 
 import streamlit as st
