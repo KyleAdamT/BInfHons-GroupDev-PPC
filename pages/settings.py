@@ -1,3 +1,4 @@
+import re
 import string
 
 import streamlit as st
@@ -58,6 +59,163 @@ def _render_password_settings() -> None:
         return
 
     st.success("Your password has been updated.")
+
+
+def _render_account_details(profile: dict) -> None:
+    st.subheader("Update your account details")
+    st.caption("Your email address is also used to sign in.")
+
+    with st.form("update_account_details"):
+        email = st.text_input("Email", value=profile.get("email") or "").strip().lower()
+        phone = st.text_input("Phone number", value=profile.get("phone") or "").strip()
+        submitted = st.form_submit_button("Save details", type="primary")
+
+    if not submitted:
+        return
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        st.warning("Enter a valid email address.")
+        return
+    if not phone.isdigit() or len(phone) != 10:
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+
+    email_changed = email != (profile.get("email") or "").strip().lower()
+    phone_changed = phone != (profile.get("phone") or "").strip()
+    if not email_changed and not phone_changed:
+        st.info("Your account details are already up to date.")
+        return
+
+    auth_updates = {}
+    if email_changed:
+        auth_updates["email"] = email
+    if phone_changed:
+        auth_updates["data"] = {"phone": phone}
+
+    try:
+        get_user_client().auth.update_user(auth_updates)
+    except Exception as error:
+        st.error(f"Could not update your authentication details: {error}")
+        return
+
+    profile_updates = {}
+    if email_changed:
+        profile_updates["email"] = email
+    if phone_changed:
+        profile_updates["phone"] = phone
+
+    try:
+        (
+            get_user_client()
+            .table("users")
+            .update(profile_updates)
+            .eq("user_id", profile["user_id"])
+            .execute()
+        )
+    except Exception as error:
+        st.error(
+            "Your authentication details were updated, but saving your profile "
+            f"details failed: {error}"
+        )
+        return
+
+    profile.update(profile_updates)
+    if email_changed:
+        st.success(
+            "Your email address has been updated. If email confirmation is "
+            "enabled, verify the new address before using it to sign in."
+        )
+    else:
+        st.success("Your phone number has been updated.")
+
+
+def _render_credential_editor(user: dict, form_key: str) -> None:
+    st.markdown(f"**Edit credentials for {_person_name(user)}**")
+    st.caption(
+        "Email and phone updates are attempted on the profile. Changing another "
+        "account's Supabase Auth email or password requires a privileged "
+        "Supabase function."
+    )
+
+    with st.form(form_key):
+        email = st.text_input("Email", value=user.get("email") or "").strip().lower()
+        phone = st.text_input(
+            "Phone number", value=user.get("phone") or ""
+        ).strip()
+        new_password = st.text_input(
+            "New password (not currently supported)", type="password"
+        )
+        confirm_password = st.text_input(
+            "Confirm new password", type="password"
+        )
+        submitted = st.form_submit_button("Save credentials", type="primary")
+
+    if not submitted:
+        return
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        st.warning("Enter a valid email address.")
+        return
+    if not phone.isdigit() or len(phone) != 10:
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+    if (new_password or confirm_password) and new_password != confirm_password:
+        st.warning("Passwords must match.")
+        return
+    if new_password:
+        password_problems = _validate_password(new_password, confirm_password)
+        if password_problems:
+            for problem in password_problems:
+                st.warning(problem)
+            return
+
+    profile_updates = {}
+    if email != (user.get("email") or "").strip().lower():
+        profile_updates["email"] = email
+    if phone != (user.get("phone") or "").strip():
+        profile_updates["phone"] = phone
+
+    if profile_updates:
+        try:
+            result = (
+                get_user_client()
+                .table("users")
+                .update(profile_updates)
+                .eq("user_id", user["user_id"])
+                .select("user_id")
+                .execute()
+            )
+        except Exception as error:
+            st.error(
+                "Could not update this profile through Supabase. Check the "
+                f"connection and users-table permissions. Details: {error}"
+            )
+            # TODO: move profile and Auth credential changes to a privileged
+            # Supabase function with explicit role and pharmacy authorization.
+            return
+
+        if not result.data:
+            st.error(
+                "Supabase did not return an updated profile. Check the "
+                "connection and users-table permissions."
+            )
+        else:
+            user.update(profile_updates)
+            st.success("The profile email and phone updates were saved.")
+
+    if "email" in profile_updates:
+        st.warning(
+            "The profile email was changed, but the account's Supabase Auth "
+            "login email was not. Auth email updates require the privileged "
+            "Supabase function (TODO)."
+        )
+    if new_password:
+        st.warning(
+            "The password was not changed. Updating another account's Supabase "
+            "Auth password requires the privileged Supabase function (TODO)."
+        )
+    if not profile_updates and not new_password:
+        st.info("No credential changes to save.")
 
 
 # add a new user. this user exists underneath the current logged-in manager in the hiearchy
@@ -195,13 +353,9 @@ def _render_managed_users(vendor_id: int | str) -> None:
         st.markdown(f"**{user_labels[selected_user_id]}**")
         st.write(f"Username: {selected_user.get('username') or 'Not provided'}")
         st.write(f"Phone: {selected_user.get('phone') or 'Not provided'}")
-        st.button(
-            "Change this user's credentials",
-            disabled=True,
-            help=(
-                "FEATURE PENDING"
-            ),
-            key=f"settings_change_credentials_{selected_user_id}",
+        _render_credential_editor(
+            selected_user,
+            f"manager_edit_credentials_{selected_user_id}",
         )
 
 # prepare admin settings page, retrieving all data relevant to them
@@ -321,6 +475,10 @@ def _render_admin_directory() -> None:
                 manager for manager in managers
                 if manager["user_id"] == selected_manager_id
             )
+            _render_credential_editor(
+                selected_manager,
+                f"admin_edit_manager_credentials_{selected_manager_id}",
+            )
             manager_employees = [
                 employee
                 for employee in employees
@@ -393,6 +551,28 @@ def _render_admin_directory() -> None:
                 hide_index=True,
                 width="stretch",
             )
+            employee_options = {
+                employee["user_id"]: (
+                    f"{_person_name(employee)} | "
+                    f"{_pharmacy_name(employee.get('vendor_id'), vendors)}"
+                )
+                for employee in visible_employees
+            }
+            selected_employee_id = st.selectbox(
+                "Select a user to edit credentials",
+                options=list(employee_options),
+                format_func=lambda user_id: employee_options[user_id],
+                key="settings_admin_selected_employee",
+            )
+            selected_employee = next(
+                employee
+                for employee in visible_employees
+                if employee["user_id"] == selected_employee_id
+            )
+            _render_credential_editor(
+                selected_employee,
+                f"admin_edit_employee_credentials_{selected_employee_id}",
+            )
 
 
 setup_page("Settings", icon=":material/settings:")
@@ -424,7 +604,7 @@ with st.container(border=True):
 
 st.divider()
 
-tab_titles = ["My credentials"]
+tab_titles = ["My credentials", "Account details"]
 if is_manager:
     tab_titles.extend(["Add user", "Manage users"])
 if is_superuser:
@@ -433,12 +613,14 @@ if is_superuser:
 tabs = st.tabs(tab_titles)
 with tabs[0]:
     _render_password_settings()
+with tabs[1]:
+    _render_account_details(profile)
 
 # handle case for missing vendor_id for a manager, if this occurs, somehow.
 if is_manager:
-    with tabs[1]:
-        _render_add_user()
     with tabs[2]:
+        _render_add_user()
+    with tabs[3]:
         vendor_id = profile.get("vendor_id")
         if vendor_id is None:
             st.error("Your manager account is not assigned to a pharmacy.")
