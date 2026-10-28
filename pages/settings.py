@@ -317,45 +317,39 @@ def _render_managed_users(vendor_id: int | str) -> None:
         st.caption("No employee accounts were found for your pharmacy.")
         return
 
-    st.dataframe(
-        [
-            {
-                "Name": " ".join(
-                    filter(None, [user.get("first_name"), user.get("last_name")])
-                ),
-                "Username": user.get("username"),
-                "Email": user.get("email"),
-                "Phone": user.get("phone"),
-            }
-            for user in users
-        ],
+    table_rows = [
+        {
+            "Name": _person_name(user),
+            "Username": user.get("username"),
+            "Email": user.get("email"),
+            "Phone": user.get("phone"),
+        }
+        for user in users
+    ]
+    selection = st.dataframe(
+        table_rows,
         hide_index=True,
         width="stretch",
+        on_select="rerun",
+        selection_mode="single-row",
+        key="manager_users_table",
     )
 
-    user_labels = {}
-    for user in users:
-        name = " ".join(
-            filter(None, [user.get("first_name"), user.get("last_name")])
-        ) or "Name not provided"
-        email = user.get("email") or "Email not provided"
-        user_labels[user["user_id"]] = f"{name}  |  {email}"
-    # select from a list of users under a certain pharmacy    
-    selected_user_id = st.selectbox(
-        "Select a user",
-        options=list(user_labels),
-        format_func=lambda user_id: user_labels[user_id],
-        key="settings_managed_user",
-    )
-    selected_user = next(user for user in users if user["user_id"] == selected_user_id)
+    selected_rows = selection.selection.rows
+    if not selected_rows:
+        st.caption("Select a user row to edit their credentials.")
+        return
 
+    selected_row = selected_rows[0]
+    if selected_row >= len(users):
+        st.error("The selected user is no longer in the list. Refresh the page.")
+        return
+
+    selected_user = users[selected_row]
     with st.container(border=True):
-        st.markdown(f"**{user_labels[selected_user_id]}**")
-        st.write(f"Username: {selected_user.get('username') or 'Not provided'}")
-        st.write(f"Phone: {selected_user.get('phone') or 'Not provided'}")
         _render_credential_editor(
             selected_user,
-            f"manager_edit_credentials_{selected_user_id}",
+            f"manager_edit_credentials_{selected_user['user_id']}",
         )
 
 # prepare admin settings page, retrieving all data relevant to them
