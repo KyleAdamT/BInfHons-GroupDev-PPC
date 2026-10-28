@@ -34,6 +34,13 @@ def get_user_client():
     )
     return connection.session_client()
 
+
+def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
+    if vendor_id is None:
+        return "Not assigned"
+    return vendors.get(vendor_id, f"Pharmacy {vendor_id}")
+
+
 # apply pharmacy scope to queries based on the user's role and vendor assignment
 def _apply_pharmacy_scope(query):
     profile = get_user_profile()

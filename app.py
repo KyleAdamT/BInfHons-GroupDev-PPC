@@ -1,6 +1,7 @@
 from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
+from db import _pharmacy_name, get_user_client
 from ui import apply_logo, current_theme
 
 st.set_page_config(layout="wide")
@@ -176,12 +177,32 @@ if st.session_state.get("logged_in", False):
             full_name = " ".join(
                 filter(None, [current_user.get("first_name"), current_user.get("last_name")])
             )
+            vendor_id = current_user.get("vendor_id")
+            vendors = {}
+            if vendor_id is not None:
+                try:
+                    vendor_response = (
+                        get_user_client()
+                        .table("vendors")
+                        .select("vendor_id, name")
+                        .execute()
+                    )
+                    if vendor_response.data is None:
+                        raise RuntimeError("Supabase returned no pharmacy data.")
+                    vendors = {
+                        vendor["vendor_id"]: vendor["name"]
+                        for vendor in vendor_response.data
+                    }
+                except Exception as error:
+                    st.error(f"Could not load pharmacy names: {error}")
+            pharmacy_name = _pharmacy_name(vendor_id, vendors)
             #display relevant account information drawing from supabase, with fallbacks for missing data
             st.subheader(full_name or "Account")
             profile_lines = [
+                f"**Company:** {pharmacy_name}",
                 f"**Email:** {current_user.get('email', 'Not provided')}",
                 f"**Username:** {current_user.get('username', 'Not provided')}",
-                f"**Phone:** {current_user.get('phone', 'Not provided')}",
+                f"**Phone Number:** {current_user.get('phone', 'Not provided')}",
             ]
             if current_user.get("role"):
                 profile_lines.append(f"**Role:** {current_user['role']}")
