@@ -51,8 +51,8 @@ from ui import (
 # ============================================================================
 # PAGE SETUP
 # ============================================================================
-setup_page("Spending")      # <- from ui.py
-page_header("Spending")     # <- from ui.py
+setup_page("PPC Ltd.")      # <- from ui.py
+page_header("Student Spending")     # <- from ui.py
 
 # ============================================================================
 # SETTINGS (for female/male)
