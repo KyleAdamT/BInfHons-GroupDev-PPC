@@ -422,8 +422,7 @@ if vendor_id is not None:
     ) or []
     vendors = {row["vendor_id"]: row["name"] for row in vendor_rows}
 
-    account_details.append(("Pharmacy Name", _pharmacy_name(vendor_id, vendors)))
-    account_details.append(("Pharmacy ID", str(vendor_id)))
+    account_details.append(("Organisation", _pharmacy_name(vendor_id, vendors)))
 
 with st.container(border=True):
     detail_columns = st.columns(2)

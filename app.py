@@ -201,7 +201,7 @@ if st.session_state.get("logged_in", False):
             profile_lines = []
             # only show the company when this user is assigned to a pharmacy
             if vendor_id is not None:
-                profile_lines.append(f"**Company:** {_pharmacy_name(vendor_id, vendors)}")
+                profile_lines.append(f"**Organisation:** {_pharmacy_name(vendor_id, vendors)}")
             profile_lines += [
                 f"**Email:** {current_user.get('email', 'Not provided')}",
                 f"**Username:** {current_user.get('username', 'Not provided')}",
