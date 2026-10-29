@@ -42,7 +42,12 @@ if DATA_MIN is None or DATA_MAX is None:
 
 # FILTER
 
-range_start, range_end = sidebar_date_filter(DATA_MIN, DATA_MAX, default_days=30)
+range_start, range_end = sidebar_date_filter(
+    DATA_MIN,
+    DATA_MAX,
+    default_days=30,
+    default_range="Month",
+)
 
 HEAT_VIEWS = ["Year / Month", "Month / Day", "Day / Hour"]
 MEASURES = ["Total sales (Rands)", "Number of transactions"]

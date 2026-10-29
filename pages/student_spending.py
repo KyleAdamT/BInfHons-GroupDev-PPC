@@ -82,7 +82,10 @@ chart_col = st.container()
 # The filter code itself is in ui.py -> sidebar_date_filter()
 # ============================================================================
 range_start, range_end, view_by = sidebar_date_filter(
-    DATA_MIN, DATA_MAX, default_days=30, show_view_by=True
+    DATA_MIN,
+    DATA_MAX,
+    show_view_by=True,
+    default_range="6 Months",
 )
 
 # Get aggregated data for the main charts and age-band charts.

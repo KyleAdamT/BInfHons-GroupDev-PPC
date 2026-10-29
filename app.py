@@ -184,13 +184,13 @@ if st.session_state.get("logged_in", False):
                     vendor_response = (
                         get_user_client()
                         .table("vendors")
-                        .select("vendor_id, name")
+                        .select("id, name")
                         .execute()
                     )
                     if vendor_response.data is None:
                         raise RuntimeError("Supabase returned no pharmacy data.")
                     vendors = {
-                        vendor["vendor_id"]: vendor["name"]
+                        vendor["id"]: vendor["name"]
                         for vendor in vendor_response.data
                     }
                 except Exception as error:

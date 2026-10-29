@@ -193,7 +193,9 @@ def _render_managed_users(vendor_id: int | str) -> None:
         format_func=lambda user_id: user_labels[user_id],
         key="settings_managed_user",
     )
-    selected_user = next(user for user in users if user["user_id"] == selected_user_id)
+    selected_user = next(
+        user for user in users if user["user_id"] == selected_user_id
+    )
 
     with st.container(border=True):
         st.markdown(f"**{user_labels[selected_user_id]}**")
@@ -228,7 +230,7 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
 
     vendor_response = (
         client.table("vendors")
-        .select("vendor_id, name")
+        .select("id, name")
         .order("name")
         .execute()
     )
@@ -239,7 +241,7 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     users = user_response.data
     managers = [user for user in users if user.get("role") == "manager"]
     employees = [user for user in users if user.get("role") == "employee"]
-    vendors = {vendor["vendor_id"]: vendor["name"] for vendor in vendor_response.data}
+    vendors = {vendor["id"]: vendor["name"] for vendor in vendor_response.data}
     return managers, employees, vendors
 
 # construct full name of a user record
@@ -415,12 +417,12 @@ if vendor_id is not None:
     vendor_rows = (
         get_user_client()
         .table("vendors")
-        .select("vendor_id, name")
-        .eq("vendor_id", vendor_id)
+        .select("id, name")
+        .eq("id", vendor_id)
         .execute()
         .data
     ) or []
-    vendors = {row["vendor_id"]: row["name"] for row in vendor_rows}
+    vendors = {row["id"]: row["name"] for row in vendor_rows}
 
     account_details.append(("Organisation", _pharmacy_name(vendor_id, vendors)))
 

@@ -538,12 +538,12 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
         vendor_rows = (
             get_user_client()
             .table("vendors")
-            .select("vendor_id, name")
+            .select("id, name")
             .order("name")
             .execute()
             .data
         )
-        vendor_names = {row["vendor_id"]: row["name"] for row in vendor_rows}
+        vendor_names = {row["id"]: row["name"] for row in vendor_rows}
 
         with st.sidebar:
             st.selectbox(
@@ -633,7 +633,7 @@ def local_range_to_utc(range_start, range_end) -> tuple[str, str]:
 
 # SIDEBAR FILTER
 
-#Preset date ranges that a page opens up on, in days
+# Preset date ranges that a page opens up on.
 RANGE_PRESETS = {"Week": 7, "Month": 30, "Year": 365}
 
 def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False, default_view ="Month", default_range="Year"):
@@ -651,24 +651,35 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False,
 
     What the page opens on: (can stil be changed by the user)
     default_view  -> "Hour", "Day", "Week", "Month" or "Year"
-    default_range -> "Week", "Month", "Year" (the most recent 7,30 or 365 days) or "All" (range of the whole data set). Overides default_days when supplied.
+    default_range -> "Week", "Month", "6 Months", "Year" or "All"
+        (range of the whole data set). Overrides default_days when supplied.
     """
 
     if default_view not in TIME_LEVELS:
         raise ValueError(f"default_view must be one of {TIME_LEVELS}, not {default_view!r}")
+    default_start = None
     if default_range == "All":
         default_days = (data_max - data_min).days + 1
+    elif default_range == "6 Months":
+        default_start = (pd.Timestamp(data_max) - pd.DateOffset(months=6)).date()
     elif default_range in RANGE_PRESETS:
         default_days = RANGE_PRESETS[default_range]
     elif default_range is not None:
-        raise ValueError(f"default_range must be 'All' or one of {list(RANGE_PRESETS)}, not {default_range!r}")
+        allowed_ranges = ["All", "6 Months", *RANGE_PRESETS]
+        raise ValueError(
+            f"default_range must be one of {allowed_ranges}, not {default_range!r}"
+        )
+
+    if default_start is None:
+        default_start = data_max - timedelta(days=default_days - 1)
+    default_start = max(data_min, default_start)
 
     with st.sidebar:
         st.subheader("Filter")
 
         date_range = st.date_input(
             "Select date range.",
-            value=(max(data_min, data_max - timedelta(days=default_days - 1)), data_max),
+            value=(default_start, data_max),
             min_value=data_min,
             max_value=data_max,
             format="DD/MM/YYYY",
