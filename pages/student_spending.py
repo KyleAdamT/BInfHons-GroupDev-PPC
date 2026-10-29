@@ -28,10 +28,9 @@ from db import (
 #   sorted_labels         -> x-axis text + invisible prefix so bars stay in time order
 # ============================================================================
 from ui import (
-    AGE_COLORS,
-    AGE_GROUPS,
     AVERAGE_COLOR,
     BOY_COLOR,
+    CHART_PALETTE,
     GIRL_COLOR,
     OTHER_COLOR,
     X_TITLE,
@@ -110,6 +109,20 @@ if not age_summary.empty:
         age_summary["total_sales"], errors="raise"
     )
     age_summary["visits"] = pd.to_numeric(age_summary["visits"], errors="raise")
+
+age_brackets = sorted(
+    {str(group) for group in age_summary["age_group"].dropna()},
+    key=lambda group: (
+        0,
+        int(group.split("-", 1)[0]),
+    )
+    if group.split("-", 1)[0].isdigit()
+    else (1, group.casefold()),
+)
+age_colors = {
+    group: CHART_PALETTE[index % len(CHART_PALETTE)]
+    for index, group in enumerate(age_brackets)
+}
 
 
 # ============================================================================
@@ -278,14 +291,14 @@ with chart_col:
                 columns="age_group",
                 values="total_sales",
             )
-            lines = lines.reindex(index=all_periods, columns=AGE_GROUPS).fillna(0)
+            lines = lines.reindex(index=all_periods, columns=age_brackets).fillna(0)
             lines.index = chart_data.index             # same x-axis labels as above
             return lines.round(2)
 
         def age_metrics(gender: str) -> None:
             """One metric per age group: total sales over the selected range."""
             rows = age_summary[age_summary["gender"] == gender]
-            for col, group in zip(st.columns(len(AGE_GROUPS)), AGE_GROUPS):
+            for col, group in zip(st.columns(len(age_brackets)), age_brackets):
                 group_rows = rows[rows["age_group"] == group]
                 sales = (
                     group_rows["total_sales"].sum()
@@ -314,14 +327,14 @@ with chart_col:
                 age_metrics("Females")
                 with chart_container("sales_age_females"):
                     st.line_chart(
-                        girls_lines,                       # columns: 17-20, 21-25, 26-30
-                        color=AGE_COLORS,                  # same order as the columns
+                        girls_lines,
+                        color=[age_colors[group] for group in girls_lines.columns],
                         x_label=X_TITLE[view_by],          # imported from ui.py
                         y_label="Total sales (transaction value)",
                         height=400,
                     )
             else:
-                st.info("No Females aged 17-30 with a transaction in this date range.")
+                st.info("No female age-bracket transactions in this date range.")
 
         # --- Right graph: Males only ---
         with boys_graph:
@@ -331,18 +344,17 @@ with chart_col:
                 with chart_container("sales_age_males"):
                     st.line_chart(
                         boys_lines,
-                        color=AGE_COLORS,
+                        color=[age_colors[group] for group in boys_lines.columns],
                         x_label=X_TITLE[view_by],          # imported from ui.py
                         y_label="Total sales (transaction value)",
                         height=400,
                     )
             else:
-                st.info("No Males aged 17-30 with a transaction in this date range.")
+                st.info("No male age-bracket transactions in this date range.")
 
         st.caption(
-            f"Based on {age_visit_count:,} transactions by students aged 17-30 "
-            "(age on the day of the transaction). Transactions by other ages, or "
-            "without a date of birth, are not shown."
+            f"Based on {age_visit_count:,} transactions in the age brackets returned "
+            "for this dataset (age on the day of the transaction)."
         )
 
         # --- Sales totals for the selected range, split by age and gender ---
@@ -350,7 +362,7 @@ with chart_col:
             age_summary.groupby(["age_group", "gender"])["total_sales"]
             .sum()
             .unstack("gender")
-            .reindex(index=AGE_GROUPS, columns=["Females", "Males"])
+            .reindex(index=age_brackets, columns=["Females", "Males"])
             .fillna(0)
         )
         sales_by_age_gender["Total"] = sales_by_age_gender.sum(axis=1)

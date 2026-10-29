@@ -30,14 +30,14 @@ INSIGHTS = {
     "sales_age_females": [
         {
             "heading": "Total sales (Females)",
-            "text": "Breaks female student spending into age groups (17–20, 21–25, 26–30) over time. Compare the lines to see which age group spends most and whether that is changing.",
+            "text": "Breaks female student spending into the age brackets present in the selected data over time. Compare the lines to see which age bracket spends most and whether that is changing.",
         },
     ],
 
     "sales_age_males": [
         {
             "heading": "Total sales (Males)",
-            "text": "Breaks male student spending into age groups (17–20, 21–25, 26–30) over time. Compare the lines to see which age group spends most and whether that is changing.",
+            "text": "Breaks male student spending into the age brackets present in the selected data over time. Compare the lines to see which age bracket spends most and whether that is changing.",
         },
     ],
 
