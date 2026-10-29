@@ -19,7 +19,7 @@ INSIGHTS = {
     "total_sales": [
         {
             "heading": "Total Sales",
-            "text": "Tracks how much the students spend over time, for female students, male students and all students combined. A rising line means students are spending more. Use this to see which group drives revenue, not just traffic",
+            "text": "Tracks how much the students spend over time, for female students, male students and all students combined. A rising line means students are spending more. Use this to see which group drives revenue, not just traffic. \n (To avoid the graph looking overpopulated students with missing gender information is not displayed on the graph)",
         },
         {
             "heading": "Delivery Opportunity",
@@ -30,14 +30,14 @@ INSIGHTS = {
     "sales_age_females": [
         {
             "heading": "Total sales (Females)",
-            "text": "Breaks female student spending into age groups (17–20, 21–25, 26–30, 31–35) over time. Compare the lines to see which age group spends most and whether that is changing. (To avoid the graph looking overpopulated students with missing age information is not displayed on the graph)",
+            "text": "Breaks female student spending into age groups (17–20, 21–25, 26–30, 31–35) over time. Compare the lines to see which age group spends most and whether that is changing. \n(To avoid the graph looking overpopulated students with missing age information is not displayed on the graph)",
         },
     ],
 
     "sales_age_males": [
         {
             "heading": "Total sales (Males)",
-            "text": "Breaks male student spending into age groups (17–20, 21–25, 26–30, 31–35) over time. Compare the lines to see which age group spends most and whether that is changing. (To avoid the graph looking overpopulated students with missing age information is not displayed on the graph)",
+            "text": "Breaks male student spending into age groups (17–20, 21–25, 26–30, 31–35) over time. Compare the lines to see which age group spends most and whether that is changing. \n(To avoid the graph looking overpopulated students with missing age information is not displayed on the graph)",
         },
     ],
 
