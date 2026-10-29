@@ -369,6 +369,120 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     vendors = {vendor["id"]: vendor["name"] for vendor in vendor_response.data}
     return managers, employees, vendors
 
+
+def _render_superuser_add_account() -> None:
+    st.subheader("Add a manager or user")
+    st.caption(
+        "Create an account and assign it to a pharmacy. A temporary password "
+        "must be shared with the new account holder through a secure channel."
+    )
+    st.info(
+        "Account creation requires the privileged Supabase "
+        "`superuser-create-account` Edge Function. It is not included in this "
+        "repository; if it is not deployed, the form will display a Supabase "
+        "error when submitted."
+    )
+
+    try:
+        vendor_response = (
+            get_user_client()
+            .table("vendors")
+            .select("id, name")
+            .order("name")
+            .execute()
+        )
+    except Exception as error:
+        st.error(f"Could not load pharmacies from Supabase: {error}")
+        return
+
+    if vendor_response.data is None:
+        st.error("Supabase returned no pharmacy data.")
+        return
+    if not vendor_response.data:
+        st.warning("Add a pharmacy before creating a manager or user.")
+        return
+
+    vendors = vendor_response.data
+    vendor_labels = {
+        vendor["id"]: vendor["name"] for vendor in vendors
+    }
+
+    with st.form("superuser_add_account", clear_on_submit=True):
+        account_type = st.selectbox("Account type", ["Manager", "User"])
+        role = "manager" if account_type == "Manager" else "employee"
+        vendor_id = st.selectbox(
+            "Pharmacy",
+            options=list(vendor_labels),
+            format_func=lambda selected_id: vendor_labels[selected_id],
+        )
+        first_name, last_name = st.columns(2)
+        with first_name:
+            first_name_value = st.text_input("First name")
+        with last_name:
+            last_name_value = st.text_input("Last name")
+        username = st.text_input("Username")
+        phone = st.text_input("Phone number")
+        email = st.text_input("Email")
+        initial_password = st.text_input("Initial password", type="password")
+        password_repeat = st.text_input("Confirm initial password", type="password")
+        submitted = st.form_submit_button("Create account", type="primary")
+
+    if not submitted:
+        return
+
+    account_details = {
+        "role": role,
+        "vendor_id": vendor_id,
+        "first_name": first_name_value.strip(),
+        "last_name": last_name_value.strip(),
+        "username": username.strip(),
+        "phone": phone.strip(),
+        "email": email.strip().lower(),
+    }
+    if any(
+        not account_details[field]
+        for field in ("first_name", "last_name", "username", "phone", "email")
+    ):
+        st.warning("Complete all account fields.")
+        return
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account_details["email"]):
+        st.warning("Enter a valid email address.")
+        return
+    if not account_details["phone"].isdigit() or len(account_details["phone"]) != 10:
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+
+    password_problems = _validate_password(initial_password, password_repeat)
+    if password_problems:
+        for problem in password_problems:
+            st.warning(problem)
+        return
+
+    account_details["password"] = initial_password
+    try:
+        # TODO: deploy this privileged Edge Function; no account-creation
+        # function for superusers is included in this repository.
+        response = get_user_client().functions.invoke(
+            "superuser-create-account",
+            {"body": account_details, "responseType": "json"},
+        )
+    except Exception as error:
+        status = getattr(error, "status", None)
+        status_text = f" (HTTP {status})" if status is not None else ""
+        st.error(
+            "Could not create the account through Supabase"
+            f"{status_text}: {error}. The superuser-create-account Edge "
+            "Function may not be deployed or may need configuration."
+        )
+        return
+
+    message = response.get("message") if isinstance(response, dict) else None
+    if message == "User created.":
+        st.success(f"{account_type} account created successfully.")
+    else:
+        st.error("Supabase did not confirm that the account was created.")
+
+
 # construct full name of a user record
 def _person_name(user: dict) -> str:
     return " ".join(filter(None, [user.get("first_name"), user.get("last_name")])) or (
@@ -601,22 +715,26 @@ tab_titles = []
 if is_manager:
     tab_titles.extend(["Add user", "Manage users"])
 if is_superuser:
-    tab_titles.append("Manage accounts")
+    tab_titles.extend(["Add account", "Manage accounts"])
 
 if tab_titles:
     tabs = st.tabs(tab_titles)
+    next_tab = 0
 
     # handle case for missing vendor_id for a manager, if this occurs, somehow.
     if is_manager:
-        with tabs[0]:
+        with tabs[next_tab]:
             _render_add_user()
-        with tabs[1]:
+        with tabs[next_tab + 1]:
             vendor_id = profile.get("vendor_id")
             if vendor_id is None:
                 st.error("Your manager account is not assigned to a pharmacy.")
             else:
                 _render_managed_users(vendor_id)
+        next_tab += 2
 
     if is_superuser:
-        with tabs[-1]:
+        with tabs[next_tab]:
+            _render_superuser_add_account()
+        with tabs[next_tab + 1]:
             _render_admin_directory()
