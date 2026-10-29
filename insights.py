@@ -30,7 +30,7 @@ INSIGHTS = {
     "sales_age_females": [
         {
             "heading": "Total sales (Females)",
-            "text": "Breaks female student spending into age groups (17–20, 21–25, 26–30) over time. Compare the lines to see which age group spends most and whether that is changing.",
+            "text": "Breaks female student spending into age groups (17–20, 21–25, 26–30) over time. Compare the lines to see which age group spends most and whether that is changing. (To avoid the graph looking overpopulated students with missing age information is not displayed on the graph)",
         },
     ],
 
@@ -44,7 +44,7 @@ INSIGHTS = {
     "discount_comp": [
         {
             "heading": "Discount Comparison",
-            "text": "Compares student spend across your discount periods over time, with each discount level shown as its own line. Lines that sit higher show which discounts drew the strongest student response. Use this to see which promotions performed best relative to each other.",
+            "text": "Compares student spend across your discount periods over time, with each discount level shown as its own line. Lines that sit higher show which discounts drew the strongest student response. Use this to see which promotions performed best relative to each other. (To avoid the graph looking overpopulated students with missing age information is not displayed on the graph)",
         },
         {
             "heading": "Discount Elasticity",
