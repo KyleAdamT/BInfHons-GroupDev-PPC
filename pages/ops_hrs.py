@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 from streamlit_calendar import calendar as render_calendar
 
-from db import fetch_demand_summary, get_transaction_date_bounds
+from db import fetch_calendar_events, fetch_demand_summary, get_transaction_date_bounds
 from ui import (
     page_header,
     render_disclaimer,
@@ -183,6 +183,7 @@ with chart_container("demand-heatmap"):
         theme=None if is_dark else "streamlit")
 
 calendar_col, right_col = st.columns([1.8, 1], gap="large")
+calendar_rows = fetch_calendar_events()
 
 with right_col:
     st.subheader(measure)
@@ -208,37 +209,26 @@ def render_calendar_view():
         "initialView": "dayGridMonth",
         "height": 500
     }
-    calendar_dates = [
-        ("University reopens", "2026-01-05", "2026-01-05", "2027-01-04", "2027-01-04", "#0d6efd"),
-        ("First term commences", "2026-02-09", "2026-02-09", "2027-02-08", "2027-02-08", "#316ba1"),
-        ("First term ends", "2026-03-27", "2026-03-27", "2027-03-25", "2027-03-25", "#316ba1"),
-        ("Graduation ceremonies", "2026-03-23", "2026-03-27", "2027-04-05", "2027-04-13", "#a5660d"),
-        ("Mid-semester 1 recess", "2026-03-28", "2026-04-06", "2027-03-26", "2027-04-04", "#6b7f95"),
-        ("Second term commences", "2026-04-07", "2026-04-07", "2027-04-05", "2027-04-05", "#316ba1"),
-        ("Second term ends", "2026-05-15", "2026-05-15", "2027-05-14", "2027-05-14", "#316ba1"),
-        ("June A2 assessment period", "2026-05-08", "2026-06-10", "2027-05-17", "2027-06-07", "#1e3a5f"),
-        ("June A3 assessment period", "2026-06-11", "2026-06-27", "2027-06-08", "2027-06-25", "#1e3a5f"),
-        ("First semester ends", "2026-06-27", "2026-06-27", "2027-06-25", "2027-06-25", "#1f7a8c"),
-        ("Mid-year recess", "2026-06-28", "2026-07-19", "2027-06-26", "2027-07-18", "#6b7f95"),
-        ("Third term commences", "2026-07-20", "2026-07-20", "2027-07-19", "2027-07-19", "#316ba1"),
-        ("Third term ends", "2026-09-04", "2026-09-04", "2027-09-03", "2027-09-03", "#316ba1"),
-        ("Mid-semester 2 recess", "2026-09-05", "2026-09-13", "2027-09-04", "2027-09-12", "#6b7f95"),
-        ("Fourth term commences", "2026-09-14", "2026-09-14", "2027-09-13", "2027-09-13", "#316ba1"),
-        ("Fourth term ends", "2026-10-23", "2026-10-23", "2027-10-22", "2027-10-22", "#316ba1"),
-        ("November A2 assessment period", "2026-10-26", "2026-11-18", "2027-10-25", "2027-11-17", "#1e3a5f"),
-        ("November A3 assessment period", "2026-11-19", "2026-12-05", "2027-11-18", "2027-12-04", "#1e3a5f"),
-        ("Second semester ends", "2026-12-11", "2026-12-11", "2027-12-10", "2027-12-10", "#1f7a8c"),
+    event_colors = {
+        "assessment": "#1e3a5f",
+        "graduation": "#a5660d",
+        "public_holiday": "#6b7f95",
+        "recess": "#6b7f95",
+        "semester_end": "#1f7a8c",
+        "term": "#316ba1",
+        "university_reopen": "#0d6efd",
+        "welcoming": "#316ba1",
+    }
+    calendar_events = [
+        {
+            "title": row["name"],
+            "start": row["start_date"],
+            "end": (date.fromisoformat(row["end_date"]) + timedelta(days=1)).isoformat(),
+            "allDay": True,
+            "color": event_colors.get(row["event_type"], "#316ba1"),
+        }
+        for row in calendar_rows
     ]
-    calendar_events = []
-    for title, start_2026, end_2026, start_2027, end_2027, color in calendar_dates:
-        for start, inclusive_end in ((start_2026, end_2026), (start_2027, end_2027)):
-            calendar_events.append({
-                "title": title,
-                "start": start,
-                "end": (date.fromisoformat(inclusive_end) + timedelta(days=1)).isoformat(),
-                "allDay": True,
-                "color": color,
-            })
 
     custom_css = """
         .fc-event-past {
@@ -272,6 +262,14 @@ def render_calendar_view():
 
     if current_theme() == "dark":
         custom_css += DARK_CALENDAR_CSS
+
+    if not calendar_events:
+        st.warning(
+            "Supabase returned no calendar events for this user. "
+            "Check that the CALENDAR_EVENT table has a SELECT policy for "
+            "authenticated users; row-level security can hide rows without "
+            "returning an error."
+        )
 
     render_calendar(
         events=calendar_events,
