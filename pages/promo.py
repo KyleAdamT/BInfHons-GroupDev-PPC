@@ -23,7 +23,7 @@ setup_page("PPC Ltd.")
 page_header("Promotions & Pricing")
 
 STEP = 10
-DISCOUNT_IS_FRACTION = False
+DISCOUNT_IS_FRACTION = True
 PILL_KEY = "promo_selected_brackets"
 
 
