@@ -121,6 +121,13 @@ heat["intensity"] = pd.to_numeric(heat["intensity"], errors="coerce").fillna(0)
 # Heading that changes with the selection
 graph_header(f"{measure} by {x_title.lower()} and {y_title.lower()}", "peak_visits")
 
+# Sub-header: the date range the heatmap is showing
+shown_start = range_start.date()
+shown_end = (range_end - pd.Timedelta(days=1)).date()
+st.caption(
+    f"This graph shows data from {shown_start:%d/%m/%Y} to {shown_end:%d/%m/%Y}"
+)
+
 # ---- HEATMAP COLOURS: the dark mode look ----
 # First colour = lowest / empty cells, last colour = busiest cells.
 # Use any number of hex colours (2 or more), from darkest to brightest.
