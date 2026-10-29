@@ -214,7 +214,8 @@ def render_calendar_view():
             "right": "dayGridMonth,timeGridWeek",
         },
         "initialView": "dayGridMonth",
-        "height": 500
+        "height": "auto",
+        "fixedWeekCount": False,
     }
     event_colors = {
         "assessment": "#1e3a5f",
@@ -277,6 +278,17 @@ def render_calendar_view():
             "authenticated users; row-level security can hide rows without "
             "returning an error."
         )
+
+    st.markdown(
+        """
+        <style>
+        iframe[title*="streamlit_calendar"] {
+            height: 800px !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
     render_calendar(
         events=calendar_events,
