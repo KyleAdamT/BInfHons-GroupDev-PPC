@@ -64,8 +64,8 @@ GIRL_COLOR = RED_02
 BOY_COLOR = BLUE_02
 OTHER_COLOR = BLUE_03
 AVERAGE_COLOR = BLACK_01    
-AGE_GROUPS = ["17-20", "21-25", "26-30"]
-AGE_COLORS = [RED_02, BLUE_02, BLUE_03]
+AGE_GROUPS = ["17-20", "21-25", "26-30", "31-35"]
+AGE_COLORS = [RED_02, BLUE_02, BLUE_03, ORANGE_01]
 
 # --- CHART PALETTE (Chart series colours) ----
 CHART_PALETTE = ["#5761F5", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
@@ -356,18 +356,21 @@ def apply_theme() -> None:
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
         [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
         [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
-        [data-testid="stPopoverBody"] {
-            width: max-content; min-width: 20rem; max-width: 32rem;
-            height: auto !important; max-height: none !important;
-            overflow: visible !important;}
-        [data-testid="stPopoverBody"] > div {
-            max-height: none !important; overflow: visible !important;}
-        [data-testid="stPopoverBody"] {
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
+            width: max-content; min-width: min(20rem, calc(100vw - 2rem));
+            max-width: min(32rem, calc(100vw - 2rem));
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
             padding: 1rem 1.25rem 1.5rem !important;
             box-sizing: border-box;}
-        [data-testid="stPopoverBody"] [data-testid="stVerticalBlock"] {
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) > div {
+            max-height: none !important; overflow: visible !important;}
+        [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) [data-testid="stVerticalBlock"] {
             padding-bottom: 0.5rem;}
-        div[data-baseweb="popover"]:has([data-testid="stPopoverBody"]) {
+        div[data-baseweb="popover"]:has(
+            [data-testid="stPopoverBody"] [class*="st-key-insight_popup_"]
+        ) {
             max-height: none !important; overflow: visible !important;}
         [data-testid="stHeader"] {
             z-index: 999999 !important;
@@ -419,6 +422,10 @@ def apply_theme() -> None:
         }
         .insight-page-deck p {
             margin: 0;
+        }
+        .insight-single-footer {
+            height: 3.25rem;
+            flex: 0 0 3.25rem;
         }
         .insight-pagination-dots {
             display: flex;
@@ -510,7 +517,7 @@ def metric_container(metric_id: str):
     return st.container(border=True, key=f"chart-card-metric-{metric_id}")
 
 
-def setup_page(title: str, icon: str = "📈") -> None:
+def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
     """Call first in every page. Sets the page layout (safe if already set)."""
     try:
         st.set_page_config(
@@ -531,12 +538,12 @@ def setup_page(title: str, icon: str = "📈") -> None:
         vendor_rows = (
             get_user_client()
             .table("vendors")
-            .select("vendor_id, name")
+            .select("id, name")
             .order("name")
             .execute()
             .data
         )
-        vendor_names = {row["vendor_id"]: row["name"] for row in vendor_rows}
+        vendor_names = {row["id"]: row["name"] for row in vendor_rows}
 
         with st.sidebar:
             st.selectbox(
@@ -626,7 +633,7 @@ def local_range_to_utc(range_start, range_end) -> tuple[str, str]:
 
 # SIDEBAR FILTER
 
-#Preset date ranges that a page opens up on, in days
+# Preset date ranges that a page opens up on.
 RANGE_PRESETS = {"Week": 7, "Month": 30, "Year": 365}
 
 def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False, default_view ="Month", default_range="Year"):
@@ -644,24 +651,35 @@ def sidebar_date_filter(data_min, data_max, default_days=30, show_view_by=False,
 
     What the page opens on: (can stil be changed by the user)
     default_view  -> "Hour", "Day", "Week", "Month" or "Year"
-    default_range -> "Week", "Month", "Year" (the most recent 7,30 or 365 days) or "All" (range of the whole data set). Overides default_days when supplied.
+    default_range -> "Week", "Month", "6 Months", "Year" or "All"
+        (range of the whole data set). Overrides default_days when supplied.
     """
 
     if default_view not in TIME_LEVELS:
         raise ValueError(f"default_view must be one of {TIME_LEVELS}, not {default_view!r}")
+    default_start = None
     if default_range == "All":
         default_days = (data_max - data_min).days + 1
+    elif default_range == "6 Months":
+        default_start = (pd.Timestamp(data_max) - pd.DateOffset(months=6)).date()
     elif default_range in RANGE_PRESETS:
         default_days = RANGE_PRESETS[default_range]
     elif default_range is not None:
-        raise ValueError(f"default_range must be 'All' or one of {list(RANGE_PRESETS)}, not {default_range!r}")
+        allowed_ranges = ["All", "6 Months", *RANGE_PRESETS]
+        raise ValueError(
+            f"default_range must be one of {allowed_ranges}, not {default_range!r}"
+        )
+
+    if default_start is None:
+        default_start = data_max - timedelta(days=default_days - 1)
+    default_start = max(data_min, default_start)
 
     with st.sidebar:
         st.subheader("Filter")
 
         date_range = st.date_input(
             "Select date range.",
-            value=(max(data_min, data_max - timedelta(days=default_days - 1)), data_max),
+            value=(default_start, data_max),
             min_value=data_min,
             max_value=data_max,
             format="DD/MM/YYYY",
@@ -819,7 +837,12 @@ def _render_insight_pager(
             f'<div class="insight-page-deck">{pages}</div>',
             unsafe_allow_html=True,
         )
-        if len(insights) > 1:
+        if len(insights) == 1:
+            st.markdown(
+                '<div class="insight-single-footer" aria-hidden="true"></div>',
+                unsafe_allow_html=True,
+            )
+        else:
             with st.container(key=f"insight_pagination_{insight_key}"):
                 with st.container(key=f"insight_pager_controls_{insight_key}"):
                     previous_col, dots_col, next_col = st.columns(

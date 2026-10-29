@@ -19,11 +19,11 @@ from ui import (
     graph_header
 )
 
-setup_page("Promotion Analysis")
-page_header("Promotion Analysis")
+setup_page("PPC Ltd.")
+page_header("Promotions & Pricing")
 
 STEP = 10
-DISCOUNT_IS_FRACTION = False
+DISCOUNT_IS_FRACTION = True
 PILL_KEY = "promo_selected_brackets"
 
 
@@ -41,8 +41,8 @@ if DATA_MIN is None or DATA_MAX is None:
 range_start, range_end, view_by = sidebar_date_filter(
     DATA_MIN,
     DATA_MAX,
-    default_days=365,
     show_view_by=True,
+    default_range="6 Months",
 )
 
 start_utc, end_utc = local_range_to_utc(range_start, range_end)

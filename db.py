@@ -34,6 +34,13 @@ def get_user_client():
     )
     return connection.session_client()
 
+
+def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
+    if vendor_id is None:
+        return "Not assigned"
+    return vendors.get(vendor_id, f"Pharmacy {vendor_id}")
+
+
 # apply pharmacy scope to queries based on the user's role and vendor assignment
 def _apply_pharmacy_scope(query):
     profile = get_user_profile()
@@ -63,19 +70,19 @@ def _local_date(value: str):
 def get_transaction_date_bounds():
     client = get_user_client()
 
-    earliest_query = client.table("transactions").select("datetime")
+    earliest_query = client.table("transactions").select("tx_datetime")
     earliest = (
         _apply_pharmacy_scope(earliest_query)
-        .order("datetime")
+        .order("tx_datetime")
         .limit(1)
         .execute()
         .data
     )
 
-    latest_query = client.table("transactions").select("datetime")
+    latest_query = client.table("transactions").select("tx_datetime")
     latest = (
         _apply_pharmacy_scope(latest_query)
-        .order("datetime", desc=True)
+        .order("tx_datetime", desc=True)
         .limit(1)
         .execute()
         .data
@@ -84,7 +91,10 @@ def get_transaction_date_bounds():
     if not earliest or not latest:
         return None, None
 
-    return _local_date(earliest[0]["datetime"]), _local_date(latest[0]["datetime"])
+    return (
+        _local_date(earliest[0]["tx_datetime"]),
+        _local_date(latest[0]["tx_datetime"]),
+    )
 
 
 def _fetch_all_rows(
@@ -108,7 +118,7 @@ def _fetch_all_rows(
         query = client.table(table).select(columns)
         query = _apply_pharmacy_scope(query)
         if start_utc is not None and end_utc is not None:
-            query = query.gte("datetime", start_utc).lt("datetime", end_utc)
+            query = query.gte("tx_datetime", start_utc).lt("tx_datetime", end_utc)
         for column in order_by:
             query = query.order(column)
 
@@ -135,7 +145,7 @@ def fetch_transactions(
     return _fetch_all_rows(
         "transactions",
         columns,
-        ["transaction_id"],
+        ["id"],
         start_utc=start_utc,
         end_utc=end_utc,
     )
@@ -236,3 +246,28 @@ def fetch_student_insights(columns: str) -> list[dict]:
         columns,
         ["vendor_id", "student_id", "gender", "dob"],
     )
+
+
+def fetch_calendar_events() -> list[dict]:
+    client = get_user_client()
+    rows: list[dict] = []
+    offset = 0
+    page_size = 500
+
+    while True:
+        response = (
+            client.table("CALENDAR_EVENT")
+            .select("event_type,name,start_date,end_date")
+            .order("start_date")
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        page = response.data
+        if page is None:
+            raise RuntimeError("Supabase returned no data for table 'CALENDAR_EVENT'.")
+
+        rows.extend(page)
+        if len(page) < page_size:
+            return rows
+
+        offset += page_size

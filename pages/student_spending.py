@@ -51,8 +51,8 @@ from ui import (
 # ============================================================================
 # PAGE SETUP
 # ============================================================================
-setup_page("Spending")      # <- from ui.py
-page_header("Spending")     # <- from ui.py
+setup_page("PPC Ltd.")      # <- from ui.py
+page_header("Student Spending")     # <- from ui.py
 
 # ============================================================================
 # SETTINGS (for female/male)
@@ -82,7 +82,10 @@ chart_col = st.container()
 # The filter code itself is in ui.py -> sidebar_date_filter()
 # ============================================================================
 range_start, range_end, view_by = sidebar_date_filter(
-    DATA_MIN, DATA_MAX, default_days=30, show_view_by=True
+    DATA_MIN,
+    DATA_MAX,
+    show_view_by=True,
+    default_range="6 Months",
 )
 
 # Get aggregated data for the main charts and age-band charts.
@@ -314,14 +317,14 @@ with chart_col:
                 age_metrics("Females")
                 with chart_container("sales_age_females"):
                     st.line_chart(
-                        girls_lines,                       # columns: 17-20, 21-25, 26-30
+                        girls_lines,                       # columns follow AGE_GROUPS
                         color=AGE_COLORS,                  # same order as the columns
                         x_label=X_TITLE[view_by],          # imported from ui.py
                         y_label="Total sales (transaction value)",
                         height=400,
                     )
             else:
-                st.info("No Females aged 17-30 with a transaction in this date range.")
+                st.info("No Females aged 17-35 with a transaction in this date range.")
 
         # --- Right graph: Males only ---
         with boys_graph:
@@ -337,10 +340,10 @@ with chart_col:
                         height=400,
                     )
             else:
-                st.info("No Males aged 17-30 with a transaction in this date range.")
+                st.info("No Males aged 17-35 with a transaction in this date range.")
 
         st.caption(
-            f"Based on {age_visit_count:,} transactions by students aged 17-30 "
+            f"Based on {age_visit_count:,} transactions by students aged 17-35 "
             "(age on the day of the transaction). Transactions by other ages, or "
             "without a date of birth, are not shown."
         )

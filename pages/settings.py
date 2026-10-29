@@ -3,8 +3,12 @@ import string
 
 import streamlit as st
 
-from db import get_user_client, get_user_profile
-from ui import page_header, setup_page
+from db import _pharmacy_name, get_user_client, get_user_profile
+from ui import apply_theme
+
+apply_theme()
+
+st.title("Settings")
 
 # password strength handling, based on initial implementation on old sign-up page
 def _validate_password(password: str, password_repeat: str) -> list[str]:
@@ -351,7 +355,7 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
 
     vendor_response = (
         client.table("vendors")
-        .select("vendor_id, name")
+        .select("id, name")
         .order("name")
         .execute()
     )
@@ -362,7 +366,7 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     users = user_response.data
     managers = [user for user in users if user.get("role") == "manager"]
     employees = [user for user in users if user.get("role") == "employee"]
-    vendors = {vendor["vendor_id"]: vendor["name"] for vendor in vendor_response.data}
+    vendors = {vendor["id"]: vendor["name"] for vendor in vendor_response.data}
     return managers, employees, vendors
 
 # construct full name of a user record
@@ -370,12 +374,6 @@ def _person_name(user: dict) -> str:
     return " ".join(filter(None, [user.get("first_name"), user.get("last_name")])) or (
         "Name not provided"
     )
-
-# handles pharamcy name + its respective ID, handles case where vendor_id is empty as well
-def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
-    if vendor_id is None:
-        return "Not assigned"
-    return vendors.get(vendor_id, f"Pharmacy {vendor_id}")
 
 # display unique admin/superuser version of settings page, more robust than manager variant of the page
 def _render_admin_directory() -> None:
@@ -557,10 +555,6 @@ def _render_admin_directory() -> None:
             else:
                 st.caption("Select a user row to edit their credentials.")
 
-
-setup_page("Settings", icon=":material/settings:")
-page_header("Settings")
-
 profile = get_user_profile()
 is_manager = profile.get("role") == "manager"
 is_superuser = profile.get("role") == "superuser"
@@ -570,14 +564,28 @@ st.subheader("Your account")
 full_name = " ".join(
     filter(None, [profile.get("first_name"), profile.get("last_name")])
 )
+
+vendor_id = profile.get("vendor_id")
+
 account_details = [
     ("Name", full_name or "Not provided"),
     ("Email", profile.get("email") or "Not provided"),
     ("Username", profile.get("username") or "Not provided"),
-    ("Phone", profile.get("phone") or "Not provided"),
+    ("Phone Number", profile.get("phone") or "Not provided"),
 ]
-if profile.get("vendor_id") is not None:
-    account_details.append(("Pharmacy ID", str(profile["vendor_id"])))
+# only look up and show the pharmacy when this user is assigned to one
+if vendor_id is not None:
+    vendor_rows = (
+        get_user_client()
+        .table("vendors")
+        .select("id, name")
+        .eq("id", vendor_id)
+        .execute()
+        .data
+    ) or []
+    vendors = {row["id"]: row["name"] for row in vendor_rows}
+
+    account_details.append(("Organisation", _pharmacy_name(vendor_id, vendors)))
 
 with st.container(border=True):
     detail_columns = st.columns(2)
