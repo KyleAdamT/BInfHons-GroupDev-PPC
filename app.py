@@ -2,9 +2,9 @@ from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
 from db import _pharmacy_name, get_user_client
-from ui import apply_logo, current_theme
+from ui import apply_logo, current_theme, LOGO_BADGE
 
-st.set_page_config(layout="wide")
+st.set_page_config(page_title="PPC Ltd.", page_icon=str(LOGO_BADGE), layout="wide")
 
 #logs out the user, clears session state. app is rerun and shows log in screen once more
 def do_logout():
