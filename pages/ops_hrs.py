@@ -218,14 +218,14 @@ def render_calendar_view():
         "fixedWeekCount": False,
     }
     event_colors = {
-        "assessment": "#1e3a5f",
-        "graduation": "#a5660d",
-        "public_holiday": "#6b7f95",
-        "recess": "#6b7f95",
+        "assessment": "#7b3fa0",
+        "graduation": "#a86608",
+        "public_holiday": "#2b7a4b",
+        "recess": "#b5533c",
         "semester_end": "#1f7a8c",
         "term": "#316ba1",
-        "university_reopen": "#0d6efd",
-        "welcoming": "#316ba1",
+        "university_reopen": "#1b2f5e",
+        "welcoming": "#12807d",
     }
     calendar_events = [
         {
