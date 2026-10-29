@@ -246,3 +246,28 @@ def fetch_student_insights(columns: str) -> list[dict]:
         columns,
         ["vendor_id", "student_id", "gender", "dob"],
     )
+
+
+def fetch_calendar_events() -> list[dict]:
+    client = get_user_client()
+    rows: list[dict] = []
+    offset = 0
+    page_size = 500
+
+    while True:
+        response = (
+            client.table("CALENDAR_EVENT")
+            .select("event_type,name,start_date,end_date")
+            .order("start_date")
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        page = response.data
+        if page is None:
+            raise RuntimeError("Supabase returned no data for table 'CALENDAR_EVENT'.")
+
+        rows.extend(page)
+        if len(page) < page_size:
+            return rows
+
+        offset += page_size
