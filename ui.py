@@ -924,7 +924,7 @@ def _render_insight_pager(
             f'<section class="{"active" if page == current_page else ""}" '
             f'aria-hidden="{"false" if page == current_page else "true"}">'
             f"<h4>{html.escape(insight['heading'])}</h4>"
-            f"<p>{html.escape(insight['text'])}</p></section>"
+            f"<p>{html.escape(insight['text']).replace(chr(10), '<br>')}</p></section>"
             for page, insight in enumerate(insights)
         )
         st.markdown(
