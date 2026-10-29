@@ -484,10 +484,22 @@ def apply_theme() -> None:
             transform: translate(-50%, -50%);
         }
 
-.metric-card {position: relative; cursor: default; padding: 0.15rem 0.25rem 0.9rem;}
-.metric-card .metric-label {font-size: 0.875rem; color: var(--muted); line-height: 1.4;}
+.metric-card {
+    position: relative; cursor: default; padding: 0.15rem 0.25rem 0.9rem;
+    container-type: inline-size;
+}
+
+.metric-card .metric-label {
+    font-size: 0.875rem;                    /* fallback for old browsers */
+    font-size: min(0.875rem, 13cqw);        /* shrinks with the card, same as the value */
+    color: var(--muted); line-height: 1.4;
+    white-space: nowrap;
+}
+
 .metric-card .metric-value {
-    font-size: 1.5rem; line-height: 1.25; color: var(--text);
+    font-size: 1.5rem;                      /* fallback for old browsers */
+    font-size: min(1.5rem, 22cqw);          /* shrinks with the card, never bigger than 1.5rem */
+    line-height: 1.25; color: var(--text);
     white-space: nowrap;
 }
 .metric-card .metric-tooltip {
@@ -513,6 +525,18 @@ def apply_theme() -> None:
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: var(--chart-card-bg);
             border-color: var(--chart-card-border);
+        }
+        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stMainBlockContainer"] {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"])
+            [data-testid="stColumn"]:has(.age-spacer) {
+            flex: 0 0 0 !important;
+            width: 0 !important;
+            min-width: 0 !important;
+            overflow: hidden;
         }
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,

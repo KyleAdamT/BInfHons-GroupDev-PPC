@@ -153,7 +153,7 @@ with chart_col:
     ):
         with col:
             metric_card(metric_id, label, value)
-            
+
     try:
         with chart_container("visits"):
             st.bar_chart(
@@ -312,6 +312,9 @@ with chart_col:
         age_visit_count = female_visits + male_visits
 
         girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
+        girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
+        with _spacer:
+            st.markdown('<span class="age-spacer"></span>', unsafe_allow_html=True)
 
         # --- Left graph: Females only ---
         with girls_graph:
