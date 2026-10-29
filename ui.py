@@ -29,6 +29,8 @@ WHITE_01 = "#ffffff"
 WHITE_02 = "#fce6de"
 GREY_01 = "#afafaf"
 ORANGE_01 = "#f79f3b"
+GREEN_01 = "#87ae73"
+PURPLE_01 = "#a47dab"
 
 # ------- COLOUR ROLES (where colours from the palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
@@ -65,7 +67,7 @@ BOY_COLOR = BLUE_02
 OTHER_COLOR = BLUE_03
 AVERAGE_COLOR = BLACK_01    
 AGE_GROUPS = ["17-20", "21-25", "26-30", "31-35"]
-AGE_COLORS = [RED_02, BLUE_02, BLUE_03, ORANGE_01]
+AGE_COLORS = [RED_02, GREEN_01, BLUE_03, PURPLE_01]
 
 # --- CHART PALETTE (Chart series colours) ----
 CHART_PALETTE = ["#5761F5", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
@@ -481,10 +483,60 @@ def apply_theme() -> None:
             line-height: 1.5rem !important;
             transform: translate(-50%, -50%);
         }
+
+.metric-card {
+    position: relative; cursor: default; padding: 0.15rem 0.25rem 0.9rem;
+    container-type: inline-size;
+}
+
+.metric-card .metric-label {
+    font-size: 0.875rem;                    /* fallback for old browsers */
+    font-size: min(0.875rem, 13cqw);        /* shrinks with the card, same as the value */
+    color: var(--muted); line-height: 1.4;
+    white-space: nowrap;
+}
+
+.metric-card .metric-value {
+    font-size: 1.5rem;                      /* fallback for old browsers */
+    font-size: min(1.5rem, 22cqw);          /* shrinks with the card, never bigger than 1.5rem */
+    line-height: 1.25; color: var(--text);
+    white-space: nowrap;
+}
+.metric-card .metric-tooltip {
+    position: absolute; top: calc(100% + 0.4rem); left: 0.25rem;
+    display: flex; gap: 0.75rem; align-items: baseline;
+    padding: 0.5rem 0.75rem;
+    background: var(--input-bg); color: var(--text);
+    border: 1px solid var(--chart-card-border); border-radius: 8px;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 15%, transparent);
+    font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .15s ease, visibility 0s linear .15s;
+    z-index: 1000;
+}
+.metric-card:hover .metric-tooltip {
+    opacity: 1; visibility: visible;
+    transition: opacity .15s ease, visibility 0s;
+}
+.metric-card .tt-key {color: var(--muted);}
+.metric-card .tt-val {color: var(--text); font-weight: 600;}
+
         [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: var(--chart-card-bg);
             border-color: var(--chart-card-border);
+        }
+        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stMainBlockContainer"] {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"])
+            [data-testid="stColumn"]:has(.age-spacer) {
+            flex: 0 0 0 !important;
+            width: 0 !important;
+            min-width: 0 !important;
+            overflow: hidden;
         }
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
@@ -516,6 +568,48 @@ def chart_container(chart_id: str):
 def metric_container(metric_id: str):
     return st.container(border=True, key=f"chart-card-metric-{metric_id}")
 
+def format_metric(value, money: bool = False) -> tuple[str, str]:
+    """Return (short, full) text for a metric, e.g. ('R5.8M', 'R5,812,345.67')."""
+    if value is None or pd.isna(value):
+        return "-", "-"
+
+    prefix = "R" if money else ""
+    sign = "-" if value < 0 else ""
+    n = abs(float(value))
+    full = f"{sign}{prefix}{n:,.2f}" if money else f"{sign}{n:,.0f}"
+
+    units = ["", "K", "M", "B", "T"]
+    i = 0
+    while n >= 1000 and i < len(units) - 1:
+        n /= 1000
+        i += 1
+    # 999,960 rounds to "1000.0K", so roll it over to "1.0M"
+    if round(n, 1) >= 1000 and i < len(units) - 1:
+        n /= 1000
+        i += 1
+
+    if i == 0:
+        short = f"{n:,.2f}" if money else f"{n:,.0f}"
+    else:
+        short = f"{n:.1f}{units[i]}"
+    return f"{sign}{prefix}{short}", full
+
+
+def metric_card(metric_id: str, label: str, value, money: bool = False) -> None:
+    """Bordered metric box showing a rounded value; hovering shows the full amount."""
+    short, full = format_metric(value, money)
+    with metric_container(metric_id):
+        st.markdown(
+            f'<div class="metric-card">'
+            f'<div class="metric-label">{html.escape(label)}</div>'
+            f'<div class="metric-value">{html.escape(short)}</div>'
+            f'<div class="metric-tooltip">'
+            f'<span class="tt-key">{html.escape(label)}</span>'
+            f'<span class="tt-val">{html.escape(full)}</span>'
+            f'</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
 def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
     """Call first in every page. Sets the page layout (safe if already set)."""

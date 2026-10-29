@@ -39,6 +39,7 @@ from ui import (
     chart_container,
     graph_header,
     metric_container,
+    metric_card,
     render_disclaimer,
     setup_page,
     sidebar_date_filter,
@@ -145,14 +146,13 @@ with chart_col:
     # Metrics: totals for the selected date range
     total_col, girls_col, males_col, other_col = st.columns(4)
     for col, metric_id, label, value in (
-        (total_col, "visits-total", "Total visits", f"{int(chart_data.values.sum()):,}"),
-        (girls_col, "visits-females", "Females", f"{int(chart_data['Females'].sum()):,}"),
-        (males_col, "visits-males", "Males", f"{int(chart_data['Males'].sum()):,}"),
-        (other_col, "visits-other", "Other", f"{int(chart_data['Other'].sum()):,}"),
+        (total_col, "visits-total", "Total visits", int(chart_data.values.sum())),
+        (girls_col, "visits-females", "Females", int(chart_data["Females"].sum())),
+        (males_col, "visits-males", "Males", int(chart_data["Males"].sum())),
+        (other_col, "visits-other", "Other", int(chart_data["Other"].sum())),
     ):
         with col:
-            with metric_container(metric_id):
-                st.metric(label, value)
+            metric_card(metric_id, label, value)
 
     try:
         with chart_container("visits"):
@@ -202,14 +202,13 @@ with chart_col:
         overall_col, f_col, m_col, o_col = st.columns(4)
         total_sales = summary["total_sales"].sum()
         for col, metric_id, label, value in (
-            (overall_col, "total-sales-total", "Total sales", format_sales(total_sales)),
-            (f_col, "total-sales-females", "Females", format_sales(gender_sales_total("Females"))),
-            (m_col, "total-sales-males", "Males", format_sales(gender_sales_total("Males"))),
-            (o_col, "total-sales-other", "Other", format_sales(gender_sales_total("Other"))),
+            (overall_col, "total-sales-total", "Total sales", total_sales),
+            (f_col, "total-sales-females", "Females", gender_sales_total("Females")),
+            (m_col, "total-sales-males", "Males", gender_sales_total("Males")),
+            (o_col, "total-sales-other", "Other", gender_sales_total("Other")),
         ):
             with col:
-                with metric_container(metric_id):
-                    st.metric(label, value)
+                metric_card(metric_id, label, value, money=True)
 
         # Total sales per period: Females, Males and everyone together.
         sales_by_gender = (
@@ -296,8 +295,12 @@ with chart_col:
                     else float("nan")
                 )
                 with col:
-                    with metric_container(f"{gender.lower()}-age-{group}"):
-                        st.metric(f"Age {group}", format_sales(sales))
+                    metric_card(
+                        f"{gender.lower()}-age-{group}",
+                        f"Age {group}",
+                        sales,
+                        money=True,
+                    )
 
         girls_lines, boys_lines = age_lines("Females"), age_lines("Males")
         female_visits = int(
@@ -309,6 +312,9 @@ with chart_col:
         age_visit_count = female_visits + male_visits
 
         girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
+        girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
+        with _spacer:
+            st.markdown('<span class="age-spacer"></span>', unsafe_allow_html=True)
 
         # --- Left graph: Females only ---
         with girls_graph:
