@@ -317,14 +317,14 @@ with chart_col:
                 age_metrics("Females")
                 with chart_container("sales_age_females"):
                     st.line_chart(
-                        girls_lines,                       # columns: 17-20, 21-25, 26-30
+                        girls_lines,                       # columns follow AGE_GROUPS
                         color=AGE_COLORS,                  # same order as the columns
                         x_label=X_TITLE[view_by],          # imported from ui.py
                         y_label="Total sales (transaction value)",
                         height=400,
                     )
             else:
-                st.info("No Females aged 17-30 with a transaction in this date range.")
+                st.info("No Females aged 17-35 with a transaction in this date range.")
 
         # --- Right graph: Males only ---
         with boys_graph:
@@ -340,10 +340,10 @@ with chart_col:
                         height=400,
                     )
             else:
-                st.info("No Males aged 17-30 with a transaction in this date range.")
+                st.info("No Males aged 17-35 with a transaction in this date range.")
 
         st.caption(
-            f"Based on {age_visit_count:,} transactions by students aged 17-30 "
+            f"Based on {age_visit_count:,} transactions by students aged 17-35 "
             "(age on the day of the transaction). Transactions by other ages, or "
             "without a date of birth, are not shown."
         )
