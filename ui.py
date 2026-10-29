@@ -29,6 +29,8 @@ WHITE_01 = "#ffffff"
 WHITE_02 = "#fce6de"
 GREY_01 = "#afafaf"
 ORANGE_01 = "#f79f3b"
+GREEN_01 = "#87ae73"
+PURPLE_01 = "#a47dab"
 
 # ------- COLOUR ROLES (where colours from the palette are assigned to certain jobs) --------
 # these are what should be imported to pages, not colours from the palette directly
@@ -65,7 +67,7 @@ BOY_COLOR = BLUE_02
 OTHER_COLOR = BLUE_03
 AVERAGE_COLOR = BLACK_01    
 AGE_GROUPS = ["17-20", "21-25", "26-30", "31-35"]
-AGE_COLORS = [RED_02, BLUE_02, BLUE_03, ORANGE_01]
+AGE_COLORS = [RED_02, GREEN_01, BLUE_03, PURPLE_01]
 
 # --- CHART PALETTE (Chart series colours) ----
 CHART_PALETTE = ["#5761F5", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"]
