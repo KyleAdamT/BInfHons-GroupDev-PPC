@@ -70,19 +70,19 @@ def _local_date(value: str):
 def get_transaction_date_bounds():
     client = get_user_client()
 
-    earliest_query = client.table("transactions").select("datetime")
+    earliest_query = client.table("transactions").select("tx_datetime")
     earliest = (
         _apply_pharmacy_scope(earliest_query)
-        .order("datetime")
+        .order("tx_datetime")
         .limit(1)
         .execute()
         .data
     )
 
-    latest_query = client.table("transactions").select("datetime")
+    latest_query = client.table("transactions").select("tx_datetime")
     latest = (
         _apply_pharmacy_scope(latest_query)
-        .order("datetime", desc=True)
+        .order("tx_datetime", desc=True)
         .limit(1)
         .execute()
         .data
@@ -91,7 +91,10 @@ def get_transaction_date_bounds():
     if not earliest or not latest:
         return None, None
 
-    return _local_date(earliest[0]["datetime"]), _local_date(latest[0]["datetime"])
+    return (
+        _local_date(earliest[0]["tx_datetime"]),
+        _local_date(latest[0]["tx_datetime"]),
+    )
 
 
 def _fetch_all_rows(
@@ -115,7 +118,7 @@ def _fetch_all_rows(
         query = client.table(table).select(columns)
         query = _apply_pharmacy_scope(query)
         if start_utc is not None and end_utc is not None:
-            query = query.gte("datetime", start_utc).lt("datetime", end_utc)
+            query = query.gte("tx_datetime", start_utc).lt("tx_datetime", end_utc)
         for column in order_by:
             query = query.order(column)
 
@@ -142,7 +145,7 @@ def fetch_transactions(
     return _fetch_all_rows(
         "transactions",
         columns,
-        ["transaction_id"],
+        ["id"],
         start_utc=start_utc,
         end_utc=end_utc,
     )
