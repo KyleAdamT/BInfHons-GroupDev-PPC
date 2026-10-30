@@ -210,18 +210,30 @@ def _render_add_user() -> None:
         "through a secure channel. They can change it after signing in."
     )
 
-    with st.form("manager_add_user", clear_on_submit=True):
-        first_name, last_name = st.columns(2)
-        with first_name:
-            first_name_value = st.text_input("First name")
-        with last_name:
-            last_name_value = st.text_input("Last name")
-        username = st.text_input("Username")
-        phone = st.text_input("Phone number")
-        email = st.text_input("Email")
-        initial_password = st.text_input("Initial password", type="password")
-        password_repeat = st.text_input("Confirm initial password", type="password")
-        submitted = st.form_submit_button("Create user", type="primary")
+    form_columns = st.columns([1, 2, 1])
+    with form_columns[1]:
+        with st.form("manager_add_user", clear_on_submit=True):
+            first_name, last_name = st.columns(2)
+            with first_name:
+                first_name_value = st.text_input("First name")
+            with last_name:
+                last_name_value = st.text_input("Last name")
+            username_column, phone_column = st.columns(2)
+            with username_column:
+                username = st.text_input("Username")
+            with phone_column:
+                phone = st.text_input("Phone number")
+            email = st.text_input("Email")
+            password_column, password_repeat_column = st.columns(2)
+            with password_column:
+                initial_password = st.text_input(
+                    "Initial password", type="password"
+                )
+            with password_repeat_column:
+                password_repeat = st.text_input(
+                    "Confirm initial password", type="password"
+                )
+            submitted = st.form_submit_button("Create user", type="primary")
 
     if not submitted:
         return
@@ -376,13 +388,6 @@ def _render_superuser_add_account() -> None:
         "Create an account and assign it to a pharmacy. A temporary password "
         "must be shared with the new account holder through a secure channel."
     )
-    st.info(
-        "Account creation requires the privileged Supabase "
-        "`superuser-create-account` Edge Function. It is not included in this "
-        "repository; if it is not deployed, the form will display a Supabase "
-        "error when submitted."
-    )
-
     try:
         vendor_response = (
             get_user_client()
@@ -407,25 +412,40 @@ def _render_superuser_add_account() -> None:
         vendor["id"]: vendor["name"] for vendor in vendors
     }
 
-    with st.form("superuser_add_account", clear_on_submit=True):
-        account_type = st.selectbox("Account type", ["Manager", "User"])
-        role = "manager" if account_type == "Manager" else "employee"
-        vendor_id = st.selectbox(
-            "Pharmacy",
-            options=list(vendor_labels),
-            format_func=lambda selected_id: vendor_labels[selected_id],
-        )
-        first_name, last_name = st.columns(2)
-        with first_name:
-            first_name_value = st.text_input("First name")
-        with last_name:
-            last_name_value = st.text_input("Last name")
-        username = st.text_input("Username")
-        phone = st.text_input("Phone number")
-        email = st.text_input("Email")
-        initial_password = st.text_input("Initial password", type="password")
-        password_repeat = st.text_input("Confirm initial password", type="password")
-        submitted = st.form_submit_button("Create account", type="primary")
+    form_columns = st.columns([1, 2, 1])
+    with form_columns[1]:
+        with st.form("superuser_add_account", clear_on_submit=True):
+            account_type_column, vendor_column = st.columns(2)
+            with account_type_column:
+                account_type = st.selectbox("Account type", ["Manager", "User"])
+            role = "manager" if account_type == "Manager" else "employee"
+            with vendor_column:
+                vendor_id = st.selectbox(
+                    "Pharmacy",
+                    options=list(vendor_labels),
+                    format_func=lambda selected_id: vendor_labels[selected_id],
+                )
+            first_name, last_name = st.columns(2)
+            with first_name:
+                first_name_value = st.text_input("First name")
+            with last_name:
+                last_name_value = st.text_input("Last name")
+            username_column, phone_column = st.columns(2)
+            with username_column:
+                username = st.text_input("Username")
+            with phone_column:
+                phone = st.text_input("Phone number")
+            email = st.text_input("Email")
+            password_column, password_repeat_column = st.columns(2)
+            with password_column:
+                initial_password = st.text_input(
+                    "Initial password", type="password"
+                )
+            with password_repeat_column:
+                password_repeat = st.text_input(
+                    "Confirm initial password", type="password"
+                )
+            submitted = st.form_submit_button("Create account", type="primary")
 
     if not submitted:
         return
@@ -460,19 +480,29 @@ def _render_superuser_add_account() -> None:
 
     account_details["password"] = initial_password
     try:
-        # TODO: deploy this privileged Edge Function; no account-creation
-        # function for superusers is included in this repository.
-        response = get_user_client().functions.invoke(
-            "superuser-create-account",
-            {"body": account_details, "responseType": "json"},
+        client = get_user_client()
+        session = client.auth.get_session()
+        if session is None:
+            st.error("Your Supabase session has expired. Please log in again.")
+            return
+
+        response = client.functions.invoke(
+            "superuser-create-manager-plus-user",
+            {
+                "body": account_details,
+                "headers": {
+                    "Authorization": f"Bearer {session.access_token}",
+                },
+                "responseType": "json",
+            },
         )
     except Exception as error:
         status = getattr(error, "status", None)
         status_text = f" (HTTP {status})" if status is not None else ""
         st.error(
             "Could not create the account through Supabase"
-            f"{status_text}: {error}. The superuser-create-account Edge "
-            "Function may not be deployed or may need configuration."
+            f"{status_text}: {error}. Check the function's authentication "
+            "configuration and logs."
         )
         return
 
