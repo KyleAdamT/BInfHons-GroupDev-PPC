@@ -326,7 +326,13 @@ def _render_add_user() -> None:
                     type="password",
                     key="manager_add_user_password_repeat",
                 )
-            submitted = st.form_submit_button("Create user", type="primary")
+            submit_column, validation_column = st.columns(
+                [1, 5], vertical_alignment="bottom"
+            )
+            with submit_column:
+                submitted = st.form_submit_button("Create user", type="primary")
+            with validation_column:
+                validation_message = st.empty()
 
     if not submitted:
         return
@@ -340,16 +346,19 @@ def _render_add_user() -> None:
     }
     required_fields = ("first_name", "last_name", "username", "email")
     if any(not user_details[field] for field in required_fields):
-        st.warning("Please complete first name, last name, username, and email.")
+        validation_message.markdown(
+            "**:red[Please complete first name, last name, username, and email.]**"
+        )
         return
     if "@" not in user_details["email"]:
-        st.warning("Enter a valid email address.")
+        validation_message.markdown("**:red[Enter a valid email address.]**")
         return
 
     password_problems = _validate_password(initial_password, password_repeat)
     if password_problems:
-        for problem in password_problems:
-            st.warning(problem)
+        validation_message.markdown(
+            f"**:red[{' '.join(password_problems)}]**"
+        )
         return
 
     user_details["password"] = initial_password
@@ -603,7 +612,15 @@ def _render_superuser_add_account() -> None:
                         type="password",
                         key="superuser_add_account_password_repeat",
                     )
-                submitted = st.form_submit_button("Create account", type="primary")
+                submit_column, validation_column = st.columns(
+                    [1, 5], vertical_alignment="bottom"
+                )
+                with submit_column:
+                    submitted = st.form_submit_button(
+                        "Create account", type="primary"
+                    )
+                with validation_column:
+                    validation_message = st.empty()
 
     if not submitted:
         return
@@ -621,19 +638,22 @@ def _render_superuser_add_account() -> None:
         not account_details[field]
         for field in ("first_name", "last_name", "username", "phone", "email")
     ):
-        st.warning("Complete all account fields.")
+        validation_message.markdown("**:red[Complete all account fields.]**")
         return
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account_details["email"]):
-        st.warning("Enter a valid email address.")
+        validation_message.markdown("**:red[Enter a valid email address.]**")
         return
     if not account_details["phone"].isdigit() or len(account_details["phone"]) != 10:
-        st.warning("Phone number must be exactly 10 digits.")
+        validation_message.markdown(
+            "**:red[Phone number must be exactly 10 digits.]**"
+        )
         return
 
     password_problems = _validate_password(initial_password, password_repeat)
     if password_problems:
-        for problem in password_problems:
-            st.warning(problem)
+        validation_message.markdown(
+            f"**:red[{' '.join(password_problems)}]**"
+        )
         return
 
     account_details["password"] = initial_password
