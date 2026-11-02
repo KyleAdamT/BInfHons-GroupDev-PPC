@@ -534,6 +534,17 @@ html body [data-testid="stDataFrame"] :is([class*="gdg-search"], [class*="search
     opacity: 1 !important;
 }
 
+/* secondary buttons in the main area (All / None etc.): clear hover state */
+html body [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover {
+    background-color: #3a6ea5 !important;
+    border-color: #6fbbdb !important;
+    color: #ffffff !important;
+}
+html body [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover :is(p, span, svg, [data-testid="stIconMaterial"]) {
+    color: #ffffff !important;
+    fill: #ffffff !important;
+}
+
 </style>
 """
 def enable_header_shrink() -> None:
@@ -814,6 +825,20 @@ def apply_theme() -> None:
 .metric-card .tt-key {color: var(--muted);}
 .metric-card .tt-val {color: var(--text); font-weight: 600;}
 
+/* help tooltips: appear instantly, hold briefly, then fade out slowly */
+@keyframes ppc-tooltip-fade {
+    0%, 35% {opacity: 1; visibility: visible;}
+    99%     {opacity: 0; visibility: visible;}
+    100%    {opacity: 0; visibility: hidden;}
+}
+html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]),
+html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) > div {
+    transition: none !important;
+}
+html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) {
+    animation: ppc-tooltip-fade 2s linear forwards;
+    pointer-events: none;
+}
         [data-testid="stMainBlockContainer"] {padding-top: 5.5rem;}
 
         /* collapse the empty elements that only carry CSS, so they don't add gaps above the title.
