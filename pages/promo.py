@@ -97,57 +97,91 @@ else:
         b for b in st.session_state[PILL_KEY] if b in brackets
     ]
 
-graph_header("Total sales by discount bracket", "discount_comp")
-
-
-
-st.markdown("**Choose which discount brackets to highlight**")
-st.caption(
-    "Each button is a discount range, e.g. 10-20% means items sold with 10% to 20% off. "
-    "Click a button to highlight that bracket in colour; click it again again to turn it grey. "
-    "Greyed lines stay on the chart for context."
-)
-
-selected = st.pills(
-    "Discount brackets",
-    brackets,
-    selection_mode="multi",
-    key=PILL_KEY,
-    label_visibility="collapsed",
-    help="Highlighted brackets are drawn in colour. Everything else turns grey."
-) or []
-
-all_col, none_col, _spacer = st.columns([1, 1, 6])
-all_col.button("Select all", on_click=_selected_all, width="stretch")
-none_col.button("Deselect all", on_click=_clear_all, width="stretch")
-
-st.caption(
-    f"Highlighting {len(selected)} of {len(brackets)} brackets."
-    "Each poin is the total Rands sold in that discount bracket during the selected period."
-)
+header_graph_col, _header_controls_col = st.columns([4, 1])
+with header_graph_col:
+    graph_header("Total sales by discount bracket", "discount_comp")
 
 chart_data = totals
 y_title = "Total sales"
 chart_data = chart_data[brackets].round(2)
 chart_data.index = sorted_labels(all_periods, view_by, range_start, range_end)
 
-if not selected:
-    st.info("Every bracket is greyed out. Click a bracket above to bring it back into colour. ")
+graph_col, controls_col = st.columns([4, 1])
 
-line_colours = [
-    colours[b] if b in selected else GREY_01 for b in brackets
-]
-
-with chart_container("promotion-sales"):
-    st.line_chart(
-        chart_data,
-        color=line_colours,
-        x_label=X_TITLE[view_by],
-        y_label=y_title,
-        height=550,
+with controls_col:
+    st.markdown("**Choose which discount brackets to highlight**")
+    st.caption(
+        "Each button is a discount range, e.g. 10-20% means items sold with 10% to 20% off. "
+        "Click a button to highlight that bracket in colour; click it again to turn it grey. "
+        "Greyed lines stay on the chart for context."
     )
 
-with st.expander("Show chart data"):
-    st.dataframe(chart_data, width="stretch")
+    selected = st.pills(
+        "Discount brackets",
+        brackets,
+        selection_mode="multi",
+        key=PILL_KEY,
+        label_visibility="collapsed",
+        help="Highlighted brackets are drawn in colour. Everything else turns grey.",
+        wrap=True,
+    ) or []
+
+    st.html(
+        """
+        <style>
+        .st-key-promo_select_all button,
+        .st-key-promo_deselect_all button {
+            min-height: 1.8rem !important;
+            height: 1.8rem !important;
+            padding: 0 0.45rem !important;
+            font-size: 0.8rem !important;
+        }
+        .st-key-promo_select_all [data-testid="stIconMaterial"],
+        .st-key-promo_deselect_all [data-testid="stIconMaterial"] {
+            font-size: 1rem !important;
+        }
+        </style>
+        """
+    )
+
+    with st.container(horizontal=True, gap="small"):
+        st.button(
+            "All",
+            on_click=_selected_all,
+            help="Select all discount brackets",
+            icon=":material/done_all:",
+            key="promo_select_all",
+            width="content",
+            wrap=False,
+        )
+        st.button(
+            "None",
+            on_click=_clear_all,
+            help="Deselect all discount brackets",
+            icon=":material/remove_done:",
+            key="promo_deselect_all",
+            width="content",
+            wrap=False,
+        )
+
+    st.caption(f"Highlighting {len(selected)} of {len(brackets)} brackets.")
+
+    if not selected:
+        st.info("Every bracket is greyed out. Click a bracket above to bring it back into colour.")
+
+line_colours = [colours[b] if b in selected else GREY_01 for b in brackets]
+
+with graph_col:
+    with chart_container("promotion-sales"):
+        st.line_chart(
+            chart_data,
+            color=line_colours,
+            x_label=X_TITLE[view_by],
+            y_label=y_title,
+            height=550,
+        )
+
+    with st.expander("Show chart data"):
+        st.dataframe(chart_data, width="stretch")
 
 render_disclaimer()

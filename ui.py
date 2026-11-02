@@ -1132,7 +1132,7 @@ def make_labels(periods: pd.DatetimeIndex, level: str, range_start, range_end) -
         week_ends = periods + pd.Timedelta(days=6)
         return [f"{s:{fmt}} - {e:{fmt}}" for s, e in zip(periods, week_ends)]
     if level == "Month":
-        return list(periods.strftime("%B %Y"))
+        return list(periods.strftime("%b %y"))
     return list(periods.strftime("%Y"))
 
 
