@@ -465,7 +465,7 @@ html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:not(:c
     border-color: var(--muted) !important;
 }
 
-/* checked and "select all" (mixed) boxes stay blue; keep this AFTER the rule above */
+/* checked and "select all" (mixed) boxes stay blue */
 html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:checked, input[aria-checked="mixed"]) > span:first-child,
 html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:checked, input[aria-checked="mixed"]) > div:first-child {
     background-color: #316ba1 !important;
