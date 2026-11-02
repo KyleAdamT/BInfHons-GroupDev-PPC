@@ -638,19 +638,26 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
             .data
         )
         vendor_names = {row["id"]: row["name"] for row in vendor_rows}
+        ALL_PHARMACIES = "__all__"
 
         with st.sidebar:
-            st.selectbox(
+            choice = st.selectbox(
                 "Pharmacy",
-                options=[None, *vendor_names],
+                options=[ALL_PHARMACIES, *vendor_names],
+                index=None,
+                placeholder="All pharmacies (type to search)",
                 format_func=lambda vendor_id: (
                     "All pharmacies"
-                    if vendor_id is None
+                    if vendor_id == ALL_PHARMACIES
                     else vendor_names[vendor_id]
                 ),
-                key="selected_vendor_id",
+                key="pharmacy_choice",
             )
 
+        # db.py reads this key: None means "all pharmacies"
+        st.session_state["selected_vendor_id"] = (
+            None if choice in (None, ALL_PHARMACIES) else choice
+        )
 
 def page_header(title: str) -> None:
     """Page title on the left."""
