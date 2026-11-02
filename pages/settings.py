@@ -29,69 +29,39 @@ def _validate_password(password: str, password_repeat: str) -> list[str]:
 
 @st.dialog("Edit your credentials")
 def _render_own_credential_editor(profile: dict) -> None:
-    st.caption(
-        "Update your email, phone number, and/or password. Your email address "
-        "is also used to sign in."
+    username_tab, email_tab, phone_tab, password_tab = st.tabs(
+        ["Username", "Email address", "Phone number", "Password"]
     )
-    with st.form("update_own_credentials"):
-        email = st.text_input("Email", value=profile.get("email") or "").strip().lower()
-        phone = st.text_input("Phone number", value=profile.get("phone") or "").strip()
-        current_password = st.text_input("Current password", type="password")
-        password = st.text_input("New password", type="password")
-        password_repeat = st.text_input("Confirm new password", type="password")
-        submitted = st.form_submit_button("Save changes", type="primary")
 
-    if not submitted:
-        return
-
-    email_changed = email != (profile.get("email") or "").strip().lower()
-    phone_changed = phone != (profile.get("phone") or "").strip()
-    password_changed = bool(password or password_repeat)
-
-    if email_changed and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        st.warning("Enter a valid email address.")
-        return
-    if phone_changed and (not phone.isdigit() or len(phone) != 10):
-        st.warning("Phone number must be exactly 10 digits.")
-        return
-    if password_changed:
+    def verify_current_password(current_password: str):
         if not current_password:
-            st.warning("Enter your current password to change it.")
-            return
-        problems = _validate_password(password, password_repeat)
-        if problems:
-            for problem in problems:
-                st.warning(problem)
-            return
-    if not email_changed and not phone_changed and not password_changed:
-        st.info("Your credentials are already up to date.")
-        return
+            st.warning("Enter your current password to save this change.")
+            return None
+        client = get_user_client()
+        try:
+            client.auth.sign_in_with_password(
+                {
+                    "email": profile.get("email"),
+                    "password": current_password,
+                }
+            )
+        except Exception as error:
+            st.error(f"Could not verify your current password: {error}")
+            return None
+        return client
 
-    auth_updates = {}
-    if email_changed:
-        auth_updates["email"] = email
-    if phone_changed:
-        auth_updates["data"] = {"phone": phone}
-    if password_changed:
-        auth_updates["current_password"] = current_password
-        auth_updates["password"] = password
+    def save_account_detail(
+        client, auth_updates: dict, profile_updates: dict
+    ) -> bool:
+        try:
+            client.auth.update_user(auth_updates)
+        except Exception as error:
+            st.error(f"Could not update your authentication details: {error}")
+            return False
 
-    try:
-        get_user_client().auth.update_user(auth_updates)
-    except Exception as error:
-        st.error(f"Could not update your authentication details: {error}")
-        return
-
-    profile_updates = {}
-    if email_changed:
-        profile_updates["email"] = email
-    if phone_changed:
-        profile_updates["phone"] = phone
-    if profile_updates:
         try:
             (
-                get_user_client()
-                .table("users")
+                client.table("users")
                 .update(profile_updates)
                 .eq("user_id", profile["user_id"])
                 .execute()
@@ -101,15 +71,123 @@ def _render_own_credential_editor(profile: dict) -> None:
                 "Your authentication details were updated, but saving your "
                 f"profile details failed: {error}"
             )
-            return
-        profile.update(profile_updates)
+            return False
 
-    st.success("Your credentials have been updated.")
-    if email_changed:
-        st.info(
-            "If email confirmation is enabled, verify the new address before "
-            "using it to sign in."
-        )
+        profile.update(profile_updates)
+        return True
+
+    with username_tab:
+        with st.form("update_own_username"):
+            username = st.text_input(
+                "Username", value=profile.get("username") or ""
+            ).strip()
+            username_current_password = st.text_input(
+                "Current password", type="password"
+            )
+            username_submitted = st.form_submit_button(
+                "Save username", type="primary"
+            )
+
+        if username_submitted:
+            if not username:
+                st.warning("Username cannot be empty.")
+            elif username == (profile.get("username") or "").strip():
+                st.info("Your username is already up to date.")
+            else:
+                client = verify_current_password(username_current_password)
+                if client and save_account_detail(
+                    client,
+                    {"data": {"username": username}},
+                    {"username": username},
+                ):
+                    st.success("Your username has been updated.")
+
+    with email_tab:
+        st.caption("Your email address is also used to sign in.")
+        with st.form("update_own_email"):
+            email = st.text_input(
+                "Email address", value=profile.get("email") or ""
+            ).strip().lower()
+            email_current_password = st.text_input(
+                "Current password", type="password"
+            )
+            email_submitted = st.form_submit_button(
+                "Save email address", type="primary"
+            )
+
+        if email_submitted:
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+                st.warning("Enter a valid email address.")
+            elif email == (profile.get("email") or "").strip().lower():
+                st.info("Your email address is already up to date.")
+            else:
+                client = verify_current_password(email_current_password)
+                if client and save_account_detail(
+                    client,
+                    {"email": email},
+                    {"email": email},
+                ):
+                    st.success("Your email address has been updated.")
+                    st.info(
+                        "If email confirmation is enabled, verify the new "
+                        "address before using it to sign in."
+                    )
+
+    with phone_tab:
+        with st.form("update_own_phone"):
+            phone = st.text_input(
+                "Phone number", value=profile.get("phone") or ""
+            ).strip()
+            phone_current_password = st.text_input(
+                "Current password", type="password"
+            )
+            phone_submitted = st.form_submit_button(
+                "Save phone number", type="primary"
+            )
+
+        if phone_submitted:
+            if not phone.isdigit() or len(phone) != 10:
+                st.warning("Phone number must be exactly 10 digits.")
+            elif phone == (profile.get("phone") or "").strip():
+                st.info("Your phone number is already up to date.")
+            else:
+                client = verify_current_password(phone_current_password)
+                if client and save_account_detail(
+                    client,
+                    {"data": {"phone": phone}},
+                    {"phone": phone},
+                ):
+                    st.success("Your phone number has been updated.")
+
+    with password_tab:
+        with st.form("update_own_password"):
+            password = st.text_input("New password", type="password")
+            password_repeat = st.text_input(
+                "Confirm new password", type="password"
+            )
+            password_current_password = st.text_input(
+                "Current password", type="password"
+            )
+            password_submitted = st.form_submit_button(
+                "Save password", type="primary"
+            )
+
+        if password_submitted:
+            problems = _validate_password(password, password_repeat)
+            if problems:
+                for problem in problems:
+                    st.warning(problem)
+            else:
+                client = verify_current_password(password_current_password)
+                if client:
+                    try:
+                        client.auth.update_user({"password": password})
+                    except Exception as error:
+                        st.error(
+                            f"Could not update your authentication details: {error}"
+                        )
+                    else:
+                        st.success("Your password has been updated.")
 
 
 def _render_credential_editor(user: dict, form_key: str) -> None:
