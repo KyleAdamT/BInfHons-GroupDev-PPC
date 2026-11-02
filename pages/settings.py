@@ -1,3 +1,4 @@
+import re
 import string
 
 import streamlit as st
@@ -26,42 +27,178 @@ def _validate_password(password: str, password_repeat: str) -> list[str]:
         problems.append("Passwords must match.")
     return problems
 
-# allow user to change password, calls password_handling to ensure strong password
-def _render_password_settings() -> None:
-    st.subheader("Change your password")
+@st.dialog("Edit your credentials")
+def _render_own_credential_editor(profile: dict) -> None:
     st.caption(
-        "Choose a password that is at least 6 characters and includes an "
-        "uppercase letter, lowercase letter, number, and symbol."
+        "Update your email, phone number, and/or password. Your email address "
+        "is also used to sign in."
     )
-
-    with st.form("change_own_password"):
+    with st.form("update_own_credentials"):
+        email = st.text_input("Email", value=profile.get("email") or "").strip().lower()
+        phone = st.text_input("Phone number", value=profile.get("phone") or "").strip()
         current_password = st.text_input("Current password", type="password")
         password = st.text_input("New password", type="password")
         password_repeat = st.text_input("Confirm new password", type="password")
-        submitted = st.form_submit_button("Update password", type="primary")
+        submitted = st.form_submit_button("Save changes", type="primary")
 
     if not submitted:
         return
 
-    if not current_password:
-        st.warning("Enter your current password to continue.")
+    email_changed = email != (profile.get("email") or "").strip().lower()
+    phone_changed = phone != (profile.get("phone") or "").strip()
+    password_changed = bool(password or password_repeat)
+
+    if email_changed and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        st.warning("Enter a valid email address.")
+        return
+    if phone_changed and (not phone.isdigit() or len(phone) != 10):
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+    if password_changed:
+        if not current_password:
+            st.warning("Enter your current password to change it.")
+            return
+        problems = _validate_password(password, password_repeat)
+        if problems:
+            for problem in problems:
+                st.warning(problem)
+            return
+    if not email_changed and not phone_changed and not password_changed:
+        st.info("Your credentials are already up to date.")
         return
 
-    problems = _validate_password(password, password_repeat)
-    if problems:
-        for problem in problems:
-            st.warning(problem)
-        return
+    auth_updates = {}
+    if email_changed:
+        auth_updates["email"] = email
+    if phone_changed:
+        auth_updates["data"] = {"phone": phone}
+    if password_changed:
+        auth_updates["current_password"] = current_password
+        auth_updates["password"] = password
 
     try:
-        get_user_client().auth.update_user(
-            {"current_password": current_password, "password": password}
-        )
+        get_user_client().auth.update_user(auth_updates)
     except Exception as error:
-        st.error(f"Password update failed: {error}")
+        st.error(f"Could not update your authentication details: {error}")
         return
 
-    st.success("Your password has been updated.")
+    profile_updates = {}
+    if email_changed:
+        profile_updates["email"] = email
+    if phone_changed:
+        profile_updates["phone"] = phone
+    if profile_updates:
+        try:
+            (
+                get_user_client()
+                .table("users")
+                .update(profile_updates)
+                .eq("user_id", profile["user_id"])
+                .execute()
+            )
+        except Exception as error:
+            st.error(
+                "Your authentication details were updated, but saving your "
+                f"profile details failed: {error}"
+            )
+            return
+        profile.update(profile_updates)
+
+    st.success("Your credentials have been updated.")
+    if email_changed:
+        st.info(
+            "If email confirmation is enabled, verify the new address before "
+            "using it to sign in."
+        )
+
+
+def _render_credential_editor(user: dict, form_key: str) -> None:
+    st.markdown(f"**Edit credentials for {_person_name(user)}**")
+    st.caption(
+        "Email and phone updates are attempted on the profile. Changing another "
+        "account's Supabase Auth email or password requires a privileged "
+        "Supabase function."
+    )
+
+    with st.form(form_key):
+        email = st.text_input("Email", value=user.get("email") or "").strip().lower()
+        phone = st.text_input(
+            "Phone number", value=user.get("phone") or ""
+        ).strip()
+        new_password = st.text_input(
+            "New password (not currently supported)", type="password"
+        )
+        confirm_password = st.text_input(
+            "Confirm new password", type="password"
+        )
+        submitted = st.form_submit_button("Save credentials", type="primary")
+
+    if not submitted:
+        return
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        st.warning("Enter a valid email address.")
+        return
+    if not phone.isdigit() or len(phone) != 10:
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+    if (new_password or confirm_password) and new_password != confirm_password:
+        st.warning("Passwords must match.")
+        return
+    if new_password:
+        password_problems = _validate_password(new_password, confirm_password)
+        if password_problems:
+            for problem in password_problems:
+                st.warning(problem)
+            return
+
+    profile_updates = {}
+    if email != (user.get("email") or "").strip().lower():
+        profile_updates["email"] = email
+    if phone != (user.get("phone") or "").strip():
+        profile_updates["phone"] = phone
+
+    if profile_updates:
+        try:
+            result = (
+                get_user_client()
+                .table("users")
+                .update(profile_updates)
+                .eq("user_id", user["user_id"])
+                .select("user_id")
+                .execute()
+            )
+        except Exception as error:
+            st.error(
+                "Could not update this profile through Supabase. Check the "
+                f"connection and users-table permissions. Details: {error}"
+            )
+            # TODO: move profile and Auth credential changes to a privileged
+            # Supabase function with explicit role and pharmacy authorization.
+            return
+
+        if not result.data:
+            st.error(
+                "Supabase did not return an updated profile. Check the "
+                "connection and users-table permissions."
+            )
+        else:
+            user.update(profile_updates)
+            st.success("The profile email and phone updates were saved.")
+
+    if "email" in profile_updates:
+        st.warning(
+            "The profile email was changed, but the account's Supabase Auth "
+            "login email was not. Auth email updates require the privileged "
+            "Supabase function (TODO)."
+        )
+    if new_password:
+        st.warning(
+            "The password was not changed. Updating another account's Supabase "
+            "Auth password requires the privileged Supabase function (TODO)."
+        )
+    if not profile_updates and not new_password:
+        st.info("No credential changes to save.")
 
 
 # add a new user. this user exists underneath the current logged-in manager in the hiearchy
@@ -73,18 +210,30 @@ def _render_add_user() -> None:
         "through a secure channel. They can change it after signing in."
     )
 
-    with st.form("manager_add_user", clear_on_submit=True):
-        first_name, last_name = st.columns(2)
-        with first_name:
-            first_name_value = st.text_input("First name")
-        with last_name:
-            last_name_value = st.text_input("Last name")
-        username = st.text_input("Username")
-        phone = st.text_input("Phone number")
-        email = st.text_input("Email")
-        initial_password = st.text_input("Initial password", type="password")
-        password_repeat = st.text_input("Confirm initial password", type="password")
-        submitted = st.form_submit_button("Create user", type="primary")
+    form_columns = st.columns([1, 2, 1])
+    with form_columns[1]:
+        with st.form("manager_add_user", clear_on_submit=True):
+            first_name, last_name = st.columns(2)
+            with first_name:
+                first_name_value = st.text_input("First name")
+            with last_name:
+                last_name_value = st.text_input("Last name")
+            username_column, phone_column = st.columns(2)
+            with username_column:
+                username = st.text_input("Username")
+            with phone_column:
+                phone = st.text_input("Phone number")
+            email = st.text_input("Email")
+            password_column, password_repeat_column = st.columns(2)
+            with password_column:
+                initial_password = st.text_input(
+                    "Initial password", type="password"
+                )
+            with password_repeat_column:
+                password_repeat = st.text_input(
+                    "Confirm initial password", type="password"
+                )
+            submitted = st.form_submit_button("Create user", type="primary")
 
     if not submitted:
         return
@@ -163,51 +312,39 @@ def _render_managed_users(vendor_id: int | str) -> None:
         st.caption("No employee accounts were found for your pharmacy.")
         return
 
-    st.dataframe(
-        [
-            {
-                "Name": " ".join(
-                    filter(None, [user.get("first_name"), user.get("last_name")])
-                ),
-                "Username": user.get("username"),
-                "Email": user.get("email"),
-                "Phone": user.get("phone"),
-            }
-            for user in users
-        ],
+    table_rows = [
+        {
+            "Name": _person_name(user),
+            "Username": user.get("username"),
+            "Email": user.get("email"),
+            "Phone": user.get("phone"),
+        }
+        for user in users
+    ]
+    selection = st.dataframe(
+        table_rows,
         hide_index=True,
         width="stretch",
+        on_select="rerun",
+        selection_mode="single-row",
+        key="manager_users_table",
     )
 
-    user_labels = {}
-    for user in users:
-        name = " ".join(
-            filter(None, [user.get("first_name"), user.get("last_name")])
-        ) or "Name not provided"
-        email = user.get("email") or "Email not provided"
-        user_labels[user["user_id"]] = f"{name}  |  {email}"
-    # select from a list of users under a certain pharmacy    
-    selected_user_id = st.selectbox(
-        "Select a user",
-        options=list(user_labels),
-        format_func=lambda user_id: user_labels[user_id],
-        key="settings_managed_user",
-    )
-    selected_user = next(
-        user for user in users if user["user_id"] == selected_user_id
-    )
+    selected_rows = selection.selection.rows
+    if not selected_rows:
+        st.caption("Select a user row to edit their credentials.")
+        return
 
+    selected_row = selected_rows[0]
+    if selected_row >= len(users):
+        st.error("The selected user is no longer in the list. Refresh the page.")
+        return
+
+    selected_user = users[selected_row]
     with st.container(border=True):
-        st.markdown(f"**{user_labels[selected_user_id]}**")
-        st.write(f"Username: {selected_user.get('username') or 'Not provided'}")
-        st.write(f"Phone: {selected_user.get('phone') or 'Not provided'}")
-        st.button(
-            "Change this user's credentials",
-            disabled=True,
-            help=(
-                "FEATURE PENDING"
-            ),
-            key=f"settings_change_credentials_{selected_user_id}",
+        _render_credential_editor(
+            selected_user,
+            f"manager_edit_credentials_{selected_user['user_id']}",
         )
 
 # prepare admin settings page, retrieving all data relevant to them
@@ -243,6 +380,138 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     employees = [user for user in users if user.get("role") == "employee"]
     vendors = {vendor["id"]: vendor["name"] for vendor in vendor_response.data}
     return managers, employees, vendors
+
+
+def _render_superuser_add_account() -> None:
+    st.subheader("Add a manager or user")
+    st.caption(
+        "Create an account and assign it to a pharmacy. A temporary password "
+        "must be shared with the new account holder through a secure channel."
+    )
+    try:
+        vendor_response = (
+            get_user_client()
+            .table("vendors")
+            .select("id, name")
+            .order("name")
+            .execute()
+        )
+    except Exception as error:
+        st.error(f"Could not load pharmacies from Supabase: {error}")
+        return
+
+    if vendor_response.data is None:
+        st.error("Supabase returned no pharmacy data.")
+        return
+    if not vendor_response.data:
+        st.warning("Add a pharmacy before creating a manager or user.")
+        return
+
+    vendors = vendor_response.data
+    vendor_labels = {
+        vendor["id"]: vendor["name"] for vendor in vendors
+    }
+
+    form_columns = st.columns([1, 2, 1])
+    with form_columns[1]:
+        with st.form("superuser_add_account", clear_on_submit=True):
+            account_type_column, vendor_column = st.columns(2)
+            with account_type_column:
+                account_type = st.selectbox("Account type", ["Manager", "User"])
+            role = "manager" if account_type == "Manager" else "employee"
+            with vendor_column:
+                vendor_id = st.selectbox(
+                    "Pharmacy",
+                    options=list(vendor_labels),
+                    format_func=lambda selected_id: vendor_labels[selected_id],
+                )
+            first_name, last_name = st.columns(2)
+            with first_name:
+                first_name_value = st.text_input("First name")
+            with last_name:
+                last_name_value = st.text_input("Last name")
+            username_column, phone_column = st.columns(2)
+            with username_column:
+                username = st.text_input("Username")
+            with phone_column:
+                phone = st.text_input("Phone number")
+            email = st.text_input("Email")
+            password_column, password_repeat_column = st.columns(2)
+            with password_column:
+                initial_password = st.text_input(
+                    "Initial password", type="password"
+                )
+            with password_repeat_column:
+                password_repeat = st.text_input(
+                    "Confirm initial password", type="password"
+                )
+            submitted = st.form_submit_button("Create account", type="primary")
+
+    if not submitted:
+        return
+
+    account_details = {
+        "role": role,
+        "vendor_id": vendor_id,
+        "first_name": first_name_value.strip(),
+        "last_name": last_name_value.strip(),
+        "username": username.strip(),
+        "phone": phone.strip(),
+        "email": email.strip().lower(),
+    }
+    if any(
+        not account_details[field]
+        for field in ("first_name", "last_name", "username", "phone", "email")
+    ):
+        st.warning("Complete all account fields.")
+        return
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account_details["email"]):
+        st.warning("Enter a valid email address.")
+        return
+    if not account_details["phone"].isdigit() or len(account_details["phone"]) != 10:
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+
+    password_problems = _validate_password(initial_password, password_repeat)
+    if password_problems:
+        for problem in password_problems:
+            st.warning(problem)
+        return
+
+    account_details["password"] = initial_password
+    try:
+        client = get_user_client()
+        session = client.auth.get_session()
+        if session is None:
+            st.error("Your Supabase session has expired. Please log in again.")
+            return
+
+        response = client.functions.invoke(
+            "superuser-create-manager-plus-user",
+            {
+                "body": account_details,
+                "headers": {
+                    "Authorization": f"Bearer {session.access_token}",
+                },
+                "responseType": "json",
+            },
+        )
+    except Exception as error:
+        status = getattr(error, "status", None)
+        status_text = f" (HTTP {status})" if status is not None else ""
+        st.error(
+            "Could not create the account through Supabase"
+            f"{status_text}: {error}. Check the function's authentication "
+            "configuration and logs."
+        )
+        return
+
+    message = response.get("message") if isinstance(response, dict) else None
+    if message == "User created.":
+        st.success(f"{account_type} account created successfully.")
+    else:
+        st.error("Supabase did not confirm that the account was created.")
+
 
 # construct full name of a user record
 def _person_name(user: dict) -> str:
@@ -286,51 +555,49 @@ def _render_admin_directory() -> None:
         if not managers:
             st.caption("No manager accounts were found.")
         else:
-            st.dataframe(
-                [
-                    {
-                        "Name": _person_name(manager),
-                        "Email": manager.get("email"),
-                        "Username": manager.get("username"),
-                        "Phone": manager.get("phone"),
-                        "Pharmacy": _pharmacy_name(manager.get("vendor_id"), vendors),
-                        "Employees at pharmacy": sum(
-                            employee.get("vendor_id") == manager.get("vendor_id")
-                            for employee in employees
-                        ) if manager.get("vendor_id") is not None else 0,
-                    }
-                    for manager in managers
-                ],
+            manager_table_rows = [
+                {
+                    "Name": _person_name(manager),
+                    "Email": manager.get("email"),
+                    "Username": manager.get("username"),
+                    "Phone": manager.get("phone"),
+                    "Pharmacy": _pharmacy_name(manager.get("vendor_id"), vendors),
+                    "Employees at pharmacy": sum(
+                        employee.get("vendor_id") == manager.get("vendor_id")
+                        for employee in employees
+                    ) if manager.get("vendor_id") is not None else 0,
+                }
+                for manager in managers
+            ]
+            manager_selection = st.dataframe(
+                manager_table_rows,
                 hide_index=True,
                 width="stretch",
+                on_select="rerun",
+                selection_mode="single-row",
+                key="admin_managers_table",
             )
 
-            manager_options = {
-                manager["user_id"]: f"{_person_name(manager)} | "
-                f"{_pharmacy_name(manager.get('vendor_id'), vendors)}"
-                for manager in managers
-            }
-            # select from a list of users (based on pharamcy + manager)
-            selected_manager_id = st.selectbox(
-                "View users at a manager's pharmacy",
-                options=list(manager_options),
-                format_func=lambda user_id: manager_options[user_id],
-                key="settings_admin_selected_manager",
-            )
-            selected_manager = next(
-                manager for manager in managers
-                if manager["user_id"] == selected_manager_id
-            )
-            manager_employees = [
-                employee
-                for employee in employees
-                if selected_manager.get("vendor_id") is not None
-                and employee.get("vendor_id") == selected_manager.get("vendor_id")
-            ]
-            # display table of users under manager
-            if manager_employees:
-                st.dataframe(
-                    [
+            selected_manager_rows = manager_selection.selection.rows
+            if selected_manager_rows:
+                selected_manager_row = selected_manager_rows[0]
+                if selected_manager_row >= len(managers):
+                    st.error("The selected manager is no longer in the list. Refresh the page.")
+                    return
+
+                selected_manager = managers[selected_manager_row]
+                _render_credential_editor(
+                    selected_manager,
+                    f"admin_edit_manager_credentials_{selected_manager['user_id']}",
+                )
+                manager_employees = [
+                    employee
+                    for employee in employees
+                    if selected_manager.get("vendor_id") is not None
+                    and employee.get("vendor_id") == selected_manager.get("vendor_id")
+                ]
+                if manager_employees:
+                    manager_employee_rows = [
                         {
                             "Name": _person_name(employee),
                             "Username": employee.get("username"),
@@ -338,12 +605,32 @@ def _render_admin_directory() -> None:
                             "Phone": employee.get("phone"),
                         }
                         for employee in manager_employees
-                    ],
-                    hide_index=True,
-                    width="stretch",
-                )
+                    ]
+                    employee_selection = st.dataframe(
+                        manager_employee_rows,
+                        hide_index=True,
+                        width="stretch",
+                        on_select="rerun",
+                        selection_mode="single-row",
+                        key=f"admin_manager_employees_{selected_manager['user_id']}",
+                    )
+                    selected_employee_rows = employee_selection.selection.rows
+                    if selected_employee_rows:
+                        selected_employee_row = selected_employee_rows[0]
+                        if selected_employee_row >= len(manager_employees):
+                            st.error("The selected user is no longer in the list. Refresh the page.")
+                            return
+                        selected_employee = manager_employees[selected_employee_row]
+                        _render_credential_editor(
+                            selected_employee,
+                            f"admin_manager_employee_credentials_{selected_employee['user_id']}",
+                        )
+                    else:
+                        st.caption("Select a user row to edit their credentials.")
+                else:
+                    st.caption("No users were found at this manager's pharmacy.")
             else:
-                st.caption("No users were found at this manager's pharmacy.")
+                st.caption("Select a manager row to edit their credentials and view users at their pharmacy.")
 
     with user_tab:
         if not employees:
@@ -374,25 +661,43 @@ def _render_admin_directory() -> None:
                 or employee.get("vendor_id") == selected_vendor_id
             ]
             # show entire list of users, unbound by pharmacy (option to filter by pharmacy)
-            st.dataframe(
-                [
-                    {
-                        "Name": _person_name(employee),
-                        "Username": employee.get("username"),
-                        "Email": employee.get("email"),
-                        "Phone": employee.get("phone"),
-                        "Pharmacy": _pharmacy_name(
-                            employee.get("vendor_id"), vendors
-                        ),
-                        "Manager(s) at pharmacy": manager_labels_for(
-                            employee.get("vendor_id")
-                        ),
-                    }
-                    for employee in visible_employees
-                ],
+            # offers checklist to select user to edit
+            employee_table_rows = [
+                {
+                    "Name": _person_name(employee),
+                    "Username": employee.get("username"),
+                    "Email": employee.get("email"),
+                    "Phone": employee.get("phone"),
+                    "Pharmacy": _pharmacy_name(
+                        employee.get("vendor_id"), vendors
+                    ),
+                    "Manager(s) at pharmacy": manager_labels_for(
+                        employee.get("vendor_id")
+                    ),
+                }
+                for employee in visible_employees
+            ]
+            employee_selection = st.dataframe(
+                employee_table_rows,
                 hide_index=True,
                 width="stretch",
+                on_select="rerun",
+                selection_mode="single-row",
+                key="admin_users_table",
             )
+            selected_employee_rows = employee_selection.selection.rows
+            if selected_employee_rows:
+                selected_employee_row = selected_employee_rows[0]
+                if selected_employee_row >= len(visible_employees):
+                    st.error("The selected user is no longer in the list. Refresh the page.")
+                    return
+                selected_employee = visible_employees[selected_employee_row]
+                _render_credential_editor(
+                    selected_employee,
+                    f"admin_edit_employee_credentials_{selected_employee['user_id']}",
+                )
+            else:
+                st.caption("Select a user row to edit their credentials.")
 
 profile = get_user_profile()
 is_manager = profile.get("role") == "manager"
@@ -431,30 +736,35 @@ with st.container(border=True):
     for index, (label, value) in enumerate(account_details):
         with detail_columns[index % 2]:
             st.markdown(f"**{label}**  \n{value}")
+    if st.button("Edit credentials", type="primary", key="edit_own_credentials"):
+        _render_own_credential_editor(profile)
 
 st.divider()
 
-tab_titles = ["My credentials"]
+tab_titles = []
 if is_manager:
     tab_titles.extend(["Add user", "Manage users"])
 if is_superuser:
-    tab_titles.append("Manage accounts")
+    tab_titles.extend(["Add account", "Manage accounts"])
 
-tabs = st.tabs(tab_titles)
-with tabs[0]:
-    _render_password_settings()
+if tab_titles:
+    tabs = st.tabs(tab_titles)
+    next_tab = 0
 
-# handle case for missing vendor_id for a manager, if this occurs, somehow.
-if is_manager:
-    with tabs[1]:
-        _render_add_user()
-    with tabs[2]:
-        vendor_id = profile.get("vendor_id")
-        if vendor_id is None:
-            st.error("Your manager account is not assigned to a pharmacy.")
-        else:
-            _render_managed_users(vendor_id)
+    # handle case for missing vendor_id for a manager, if this occurs, somehow.
+    if is_manager:
+        with tabs[next_tab]:
+            _render_add_user()
+        with tabs[next_tab + 1]:
+            vendor_id = profile.get("vendor_id")
+            if vendor_id is None:
+                st.error("Your manager account is not assigned to a pharmacy.")
+            else:
+                _render_managed_users(vendor_id)
+        next_tab += 2
 
-if is_superuser:
-    with tabs[-1]:
-        _render_admin_directory()
+    if is_superuser:
+        with tabs[next_tab]:
+            _render_superuser_add_account()
+        with tabs[next_tab + 1]:
+            _render_admin_directory()
