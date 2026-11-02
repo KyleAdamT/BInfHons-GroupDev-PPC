@@ -222,11 +222,9 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
 # add a new user. this user exists underneath the current logged-in manager in the hiearchy
 def _render_add_user() -> None:
     st.subheader("Add a user")
-    st.caption("Create an employee account for your pharmacy.")
-    st.info(
-        "Set a temporary initial password and share it with the employee "
-        "through a secure channel. They can change it after signing in."
-    )
+    st.caption("Create an employee account for your pharmacy. " \
+               "Set a temporary initial password and share it with the employee through a secure channel. " 
+               "They can change it after signing in.")
 
     form_columns = st.columns([1, 2, 1])
     with form_columns[1]:
