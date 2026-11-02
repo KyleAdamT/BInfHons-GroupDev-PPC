@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import base64
+import streamlit.components.v1 as components
 
 from db import get_user_client
 from insights import INSIGHTS, NO_INSIGHT
@@ -333,6 +334,63 @@ html body [data-testid="stMain"] a :is(p, span, div) {
 
 </style>
 """
+def enable_header_shrink() -> None:
+    """Shrinks the header while scrolling down, restores it when scrolling up."""
+    st.markdown(
+        """
+        <style>
+        [data-testid="stHeader"],
+        [data-testid="stHeaderLogo"],
+        [data-testid="stSidebarHeader"],
+        [data-testid="stSidebarLogo"],
+        [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
+        [data-testid="stHeader"] a span {
+            transition: height .25s ease, min-height .25s ease, font-size .25s ease;
+        }
+
+        .st-key-account_menu {
+            transition: translate .25s ease;
+        }
+        body.ppc-compact [data-testid="stHeader"] {height: 3.75rem;}
+        body.ppc-compact [data-testid="stHeaderLogo"] {height: 3rem;}
+        body.ppc-compact [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
+        body.ppc-compact [data-testid="stSidebarLogo"] {height: 2.75rem;}
+        body.ppc-compact .st-key-account_menu {translate: 0 -0.875rem;}
+        body.ppc-compact [data-testid="stHeader"] a,
+        body.ppc-compact [data-testid="stHeader"] a p,
+        body.ppc-compact [data-testid="stHeader"] a span {font-size: 1.05rem !important;}
+
+        /* hide the empty iframe that carries the script */
+        [data-testid="stElementContainer"]:has(iframe[height="0"]) {
+            position: absolute; width: 0; height: 0; overflow: hidden;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    components.html(
+        """
+        <script>
+        const win = window.parent;
+        const doc = win.document;
+        if (win.__ppcShrink) doc.removeEventListener("scroll", win.__ppcShrink, true);
+
+        let last = 0;
+        win.__ppcShrink = (e) => {
+            const el = e.target === doc ? doc.documentElement : e.target;
+            if (!el || !el.matches ||
+                !el.matches('[data-testid="stMain"], [data-testid="stAppViewContainer"], section.main, html')) return;
+            const y = el.scrollTop;
+            const dy = y - last;
+            if (y < 10) doc.body.classList.remove("ppc-compact");
+            else if (dy > 2) doc.body.classList.add("ppc-compact");
+            last = y;
+        };
+        doc.addEventListener("scroll", win.__ppcShrink, true);
+        </script>
+        """,
+        height=0,
+    )
 
 def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
@@ -522,12 +580,18 @@ def apply_theme() -> None:
 .metric-card .tt-key {color: var(--muted);}
 .metric-card .tt-val {color: var(--text); font-weight: 600;}
 
-        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        [data-testid="stMainBlockContainer"] {padding-top: 5.5rem;}
+
+        /* collapse the empty elements that only carry CSS, so they don't add gaps above the title.
+           The disclaimer is excluded because it is a visible fixed icon. */
+        [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]:has(style):not(:has(.disclaimer)) {
+            display: none;
+        }
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: var(--chart-card-bg);
             border-color: var(--chart-card-border);
         }
-        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        
         .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stMainBlockContainer"] {
             padding-left: 1.5rem;
             padding-right: 1.5rem;
@@ -557,6 +621,8 @@ def apply_theme() -> None:
 
     if current_theme() == "dark":
         st.markdown(DARK_CSS, unsafe_allow_html=True)
+
+    enable_header_shrink()
 
 
 #visualisation border
