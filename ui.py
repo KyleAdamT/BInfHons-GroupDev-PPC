@@ -473,8 +473,8 @@ html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:checke
 }
 
 /* row hover */
-html body :is([data-baseweb="popover"], [data-testid="stPopoverBody"]):not(:has([class*="st-key-insight_popup_"])) label:hover,
-html body :is([data-baseweb="popover"], [data-testid="stPopoverBody"]):not(:has([class*="st-key-insight_popup_"])) label:hover :is(div, span) {
+html body :is([data-baseweb="popover"], [data-testid="stPopoverBody"]):not(:has([class*="st-key-insight_popup_"])) label:not(:has(input[role="switch"], [data-testid="stToggle"])):hover,
+html body :is([data-baseweb="popover"], [data-testid="stPopoverBody"]):not(:has([class*="st-key-insight_popup_"])) label:not(:has(input[role="switch"], [data-testid="stToggle"])):hover :is(div, span) {
     background-color: #2f4566 !important;
 }
 
