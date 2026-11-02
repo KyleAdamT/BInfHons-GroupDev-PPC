@@ -7,10 +7,13 @@ from datetime import date, timedelta
 import altair as alt  # Altair draws the heatmap
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from streamlit_calendar import calendar as render_calendar
 
 from db import fetch_calendar_events, fetch_demand_summary, get_transaction_date_bounds
 from ui import (
+    THEMES,
+    current_theme,
     page_header,
     render_disclaimer,
     setup_page,
@@ -18,7 +21,6 @@ from ui import (
     local_range_to_utc,
     chart_container,
     graph_header,
-    current_theme,
 )
 
 DARK_CALENDAR_CSS = """
@@ -269,8 +271,64 @@ def render_calendar_view():
     """
 
     if current_theme() == "dark":
-        custom_css += DARK_CALENDAR_CSS
-
+        t = THEMES["dark"]
+        custom_css += f"""
+        html, body {{
+            background: {t['card_bg']} !important;
+            color: {t['text']} !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+        }}
+        
+        .fc {{
+            --fc-page-bg-color: {t['card_bg']};
+            --fc-neutral-bg-color: {t['input_bg']};
+            --fc-neutral-text-color: {t['muted']};
+            --fc-border-color: {t['card_border']};
+            --fc-today-bg-color: rgba(111, 187, 219, 0.15);
+            --fc-highlight-color: rgba(111, 187, 219, 0.25);
+            --fc-non-business-color: rgba(0, 0, 0, 0.2);
+            --fc-list-event-hover-bg-color: {t['input_bg']};
+            --fc-event-border-color: transparent;
+            background-color: {t['card_bg']};
+            color: {t['text']};
+            padding: 0.5rem;
+            border-radius: 0;
+        }}
+        .fc-theme-standard td,
+        .fc-theme-standard th,
+        .fc-theme-standard .fc-scrollgrid {{
+            border-color: {t['card_border']} !important;
+        }}
+        /* weekday header row (Sun, Mon, ...) */
+        .fc .fc-col-header-cell {{
+            background-color: {t['input_bg']} !important;
+        }}
+        .fc .fc-col-header-cell-cushion,
+        .fc .fc-daygrid-day-number,
+        .fc .fc-toolbar-title,
+        .fc .fc-timegrid-slot-label-cushion,
+        .fc .fc-timegrid-axis-cushion {{
+            color: {t['text']} !important;
+        }}
+        /* days from the previous / next month */
+        .fc .fc-day-other .fc-daygrid-day-number {{
+            color: {t['muted']} !important;
+            opacity: 0.6;
+        }}
+        .fc .fc-daygrid-day,
+        .fc .fc-timegrid-col,
+        .fc .fc-timegrid-slot {{
+            background-color: transparent;
+        }}
+        .fc .fc-day-today {{
+            background-color: var(--fc-today-bg-color) !important;
+        }}
+        .fc .fc-button {{
+            box-shadow: none;
+        }}
+        """
+    
     if not calendar_events:
         st.warning(
             "Supabase returned no calendar events for this user. "
@@ -279,12 +337,16 @@ def render_calendar_view():
             "returning an error."
         )
 
+    cal_bg = THEMES["dark"]["card_bg"] if current_theme() == "dark" else "transparent"
     st.markdown(
-        """
+        f"""
         <style>
-        iframe[title*="streamlit_calendar"] {
-            height: 800px !important;
-        }
+        iframe[title*="streamlit_calendar"] {{
+            background: {cal_bg} !important;
+            border-radius: 0;
+            display: block;
+            vertical-align: top;
+        }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -295,6 +357,26 @@ def render_calendar_view():
         options=calendar_options,
         custom_css=custom_css,
         key="calendar",
+    )
+
+    components.html(
+        """
+        <script>
+        const doc = window.parent.document;
+        if (window.parent.__ppcCalFit) clearInterval(window.parent.__ppcCalFit);
+        window.parent.__ppcCalFit = setInterval(() => {
+            const frame = doc.querySelector('iframe[title*="streamlit_calendar"]');
+            if (!frame || !frame.contentDocument) return;
+            const fc = frame.contentDocument.querySelector('.fc');
+            if (!fc) return;
+            const h = Math.floor(fc.getBoundingClientRect().height);
+            if (h > 0 && Math.abs(frame.offsetHeight - h) > 1) {
+                frame.style.setProperty('height', h + 'px', 'important');
+            }
+        }, 250);
+        </script>
+        """,
+        height=0,
     )
 
 with calendar_col:
