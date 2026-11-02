@@ -457,10 +457,18 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
 
 
 def _render_superuser_add_account() -> None:
-    st.subheader("Add a manager or user")
-    st.caption(
-        "Create an account and assign it to a pharmacy. A temporary password "
-        "must be shared with the new account holder through a secure channel."
+    st.html(
+        """
+        <div style="margin-bottom: 1rem;">
+            <h3 style="font-size: 1.75rem; font-weight: 600; line-height: 1.3; margin: 0 0 0.25rem;">
+                Add a manager or user
+            </h3>
+            <p style="font-size: 0.875rem; line-height: 1.5; margin: 0; opacity: 0.75;">
+                Create an account and assign it to a pharmacy. A temporary password
+                must be shared with the new account holder through a secure channel.
+            </p>
+        </div>
+        """
     )
     try:
         vendor_response = (
@@ -486,40 +494,54 @@ def _render_superuser_add_account() -> None:
         vendor["id"]: vendor["name"] for vendor in vendors
     }
 
-    form_columns = st.columns([1, 2, 1])
+    form_columns = st.columns([1, 3, 1])
     with form_columns[1]:
-        with st.form("superuser_add_account", clear_on_submit=True):
-            account_type_column, vendor_column = st.columns(2)
-            with account_type_column:
-                account_type = st.selectbox("Account type", ["Manager", "User"])
-            role = "manager" if account_type == "Manager" else "employee"
-            with vendor_column:
-                vendor_id = st.selectbox(
-                    "Pharmacy",
-                    options=list(vendor_labels),
-                    format_func=lambda selected_id: vendor_labels[selected_id],
-                )
-            first_name, last_name = st.columns(2)
-            with first_name:
-                first_name_value = st.text_input("First name")
-            with last_name:
-                last_name_value = st.text_input("Last name")
-            username_column, phone_column = st.columns(2)
-            with username_column:
-                username = st.text_input("Username")
-            with phone_column:
-                phone = st.text_input("Phone number")
-            email = st.text_input("Email")
-            password_column, password_repeat_column = st.columns(2)
-            with password_column:
-                initial_password = st.text_input(
-                    "Initial password", type="password"
-                )
-            with password_repeat_column:
-                password_repeat = st.text_input(
-                    "Confirm initial password", type="password"
-                )
-            submitted = st.form_submit_button("Create account", type="primary")
+        with st.container(key="superuser_add_account_form"):
+            st.html(
+                """
+                <style>
+                html body .st-key-superuser_add_account_form [data-testid="stForm"] [data-testid="stVerticalBlock"] {
+                    gap: 0.5rem !important;
+                }
+                html body .st-key-superuser_add_account_form [data-testid="stWidgetLabel"] {
+                    margin-bottom: 0;
+                }
+                </style>
+                """
+            )
+            with st.form("superuser_add_account", clear_on_submit=True):
+                account_type_column, vendor_column = st.columns(2)
+                with account_type_column:
+                    account_type = st.selectbox("Account type", ["Manager", "User"])
+                role = "manager" if account_type == "Manager" else "employee"
+                with vendor_column:
+                    vendor_id = st.selectbox(
+                        "Pharmacy",
+                        options=list(vendor_labels),
+                        format_func=lambda selected_id: vendor_labels[selected_id],
+                    )
+                first_name, last_name, username_column = st.columns(3)
+                with first_name:
+                    first_name_value = st.text_input("First name")
+                with last_name:
+                    last_name_value = st.text_input("Last name")
+                with username_column:
+                    username = st.text_input("Username")
+                phone_column, email_column = st.columns(2)
+                with phone_column:
+                    phone = st.text_input("Phone number")
+                with email_column:
+                    email = st.text_input("Email")
+                password_column, password_repeat_column = st.columns(2)
+                with password_column:
+                    initial_password = st.text_input(
+                        "Initial password", type="password"
+                    )
+                with password_repeat_column:
+                    password_repeat = st.text_input(
+                        "Confirm initial password", type="password"
+                    )
+                submitted = st.form_submit_button("Create account", type="primary")
 
     if not submitted:
         return
