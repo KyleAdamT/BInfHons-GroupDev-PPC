@@ -820,6 +820,10 @@ def apply_theme() -> None:
         [data-testid="stHeader"] a span {font-size: 1.25rem !important; font-weight: 600 !important;}
         [data-testid="stHeader"] a:hover, [data-testid="stHeader"] button:hover {
             background-color: color-mix(in srgb, var(--header-hover) 50%, transparent) !important;}
+        [data-testid="stHeader"] a[aria-current="page"] {
+            background-color: rgba(195, 232, 250, 0.4) !important;
+            border-radius: 0.4rem;
+        }
         [data-testid="stElementToolbarButton"]:has(button[aria-label^="Show data"]),
         [data-testid="stElementToolbarButton"]:has(button[aria-label^="Copy Vega-Lite spec"]) {
             display: none !important;
