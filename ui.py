@@ -504,20 +504,21 @@ def apply_theme() -> None:
 }
 .metric-card .metric-tooltip {
     position: absolute; top: calc(100% + 0.4rem); left: 0.25rem;
-    display: flex; gap: 0.75rem; align-items: baseline;
+    display: none; gap: 0.75rem; align-items: baseline;
     padding: 0.5rem 0.75rem;
     background: var(--input-bg); color: var(--text);
     border: 1px solid var(--chart-card-border); border-radius: 8px;
     box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 15%, transparent);
     font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity .15s ease, visibility 0s linear .15s;
+    pointer-events: none;
     z-index: 1000;
 }
 .metric-card:hover .metric-tooltip {
-    opacity: 1; visibility: visible;
-    transition: opacity .15s ease, visibility 0s;
+    display: flex;
+    animation: metric-tip-in .15s ease;
 }
+@keyframes metric-tip-in { from {opacity: 0;} to {opacity: 1;} }
+
 .metric-card .tt-key {color: var(--muted);}
 .metric-card .tt-val {color: var(--text); font-weight: 600;}
 
