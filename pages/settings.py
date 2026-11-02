@@ -595,11 +595,6 @@ def _render_admin_directory() -> None:
     if notice:
         st.success(notice)
     directory_version = st.session_state.get("admin_directory_version", 0)
-    st.info(
-        "Users and managers are associated here by pharmacy (vendor_id). "
-        "If a pharmacy has multiple managers, all of them are shown for its users; "
-        "the current data model does not identify a single manager per user."
-    )
 
     try:
         managers, employees, vendors = _get_admin_directory()
