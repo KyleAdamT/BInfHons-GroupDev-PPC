@@ -522,6 +522,18 @@ html body :is(#vg-tooltip-element, .vg-tooltip) td.value {
     color: var(--text) !important;
 }
 
+/* table search box */
+html body [data-testid="stDataFrame"] :is([class*="gdg-search"], [class*="search-bar"]) :is(input, div, span, p, label) {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    opacity: 1 !important;
+}
+html body [data-testid="stDataFrame"] :is([class*="gdg-search"], [class*="search-bar"]) input::placeholder {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    opacity: 1 !important;
+}
+
 </style>
 """
 def enable_header_shrink() -> None:
