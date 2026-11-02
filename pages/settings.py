@@ -157,38 +157,33 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
         return
 
     st.markdown(f"**Edit credentials for {_person_name(user)}**")
-    if is_superuser:
-        st.caption(
-            "Update this account's username, sign-in email, phone number, and/or password."
-        )
-    else:
-        st.caption(
-            "Update this user's username, sign-in email, phone number, and/or password."
-        )
+    st.caption("Update the fields you need, then save your changes.")
 
     form_columns = st.columns([1, 2, 1])
     with form_columns[1]:
         with st.form(form_key):
-            username_tab, email_tab, phone_tab, password_tab = st.tabs(
-                ["Username", "Email", "Phone", "Password"]
-            )
-            with username_tab:
+            with st.expander("Profile", expanded=False):
                 username = st.text_input(
                     "Username", value=user.get("username") or ""
                 ).strip()
-            with email_tab:
-                email = st.text_input(
-                    "Email", value=user.get("email") or ""
-                ).strip().lower()
-            with phone_tab:
-                phone = st.text_input(
-                    "Phone number", value=user.get("phone") or ""
-                ).strip()
-            with password_tab:
+
+            with st.expander("Contact information", expanded=False):
+                email_column, phone_column = st.columns(2)
+                with email_column:
+                    email = st.text_input(
+                        "Email", value=user.get("email") or ""
+                    ).strip().lower()
+                with phone_column:
+                    phone = st.text_input(
+                        "Phone number", value=user.get("phone") or ""
+                    ).strip()
+
+            with st.expander("Security", expanded=False):
                 new_password = st.text_input("New password", type="password")
                 confirm_password = st.text_input(
                     "Confirm new password", type="password"
                 )
+
             submitted = st.form_submit_button(
                 "Save credentials", type="primary", width="stretch"
             )
