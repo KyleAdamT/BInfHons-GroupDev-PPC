@@ -616,6 +616,9 @@ def apply_theme() -> None:
             [data-testid="stToolbar"] .rc-overflow {
             margin-left: min(18.75rem, 85vw) !important;
         }
+        [data-testid="stToolbar"] .rc-overflow {
+            transition: margin-left .3s ease;
+        }
         [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
         [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
             width: max-content; min-width: min(20rem, calc(100vw - 2rem));
@@ -796,6 +799,19 @@ def apply_theme() -> None:
         [data-testid="stMainBlockContainer"] {
             padding-left: 1.5rem;
             padding-right: 1.5rem;
+        }
+        [data-testid="stMain"] {
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin-left: 0 !important;
+            transform: none !important;
+            transition: width .3s ease, margin-left .3s ease !important;
+        }
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"])
+            [data-testid="stMain"] {
+            width: calc(100% - min(18.75rem, 85vw)) !important;
+            margin-left: min(18.75rem, 85vw) !important;
         }
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
