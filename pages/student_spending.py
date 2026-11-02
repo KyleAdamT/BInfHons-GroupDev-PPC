@@ -312,7 +312,6 @@ with chart_col:
         age_visit_count = female_visits + male_visits
 
         girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
-        girls_graph, _spacer, boys_graph = st.columns([10, 1, 10])
         with _spacer:
             st.markdown('<span class="age-spacer"></span>', unsafe_allow_html=True)
 

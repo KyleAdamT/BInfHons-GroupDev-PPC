@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import base64
+import streamlit.components.v1 as components
 
 from db import get_user_client
 from insights import INSIGHTS, NO_INSIGHT
@@ -333,6 +334,63 @@ html body [data-testid="stMain"] a :is(p, span, div) {
 
 </style>
 """
+def enable_header_shrink() -> None:
+    """Shrinks the header while scrolling down, restores it when scrolling up."""
+    st.markdown(
+        """
+        <style>
+        [data-testid="stHeader"],
+        [data-testid="stHeaderLogo"],
+        [data-testid="stSidebarHeader"],
+        [data-testid="stSidebarLogo"],
+        [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
+        [data-testid="stHeader"] a span {
+            transition: height .25s ease, min-height .25s ease, font-size .25s ease;
+        }
+
+        .st-key-account_menu {
+            transition: translate .25s ease;
+        }
+        body.ppc-compact [data-testid="stHeader"] {height: 3.75rem;}
+        body.ppc-compact [data-testid="stHeaderLogo"] {height: 3rem;}
+        body.ppc-compact [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
+        body.ppc-compact [data-testid="stSidebarLogo"] {height: 2.75rem;}
+        body.ppc-compact .st-key-account_menu {translate: 0 -0.875rem;}
+        body.ppc-compact [data-testid="stHeader"] a,
+        body.ppc-compact [data-testid="stHeader"] a p,
+        body.ppc-compact [data-testid="stHeader"] a span {font-size: 1.05rem !important;}
+
+        /* hide the empty iframe that carries the script */
+        [data-testid="stElementContainer"]:has(iframe[height="0"]) {
+            position: absolute; width: 0; height: 0; overflow: hidden;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    components.html(
+        """
+        <script>
+        const win = window.parent;
+        const doc = win.document;
+        if (win.__ppcShrink) doc.removeEventListener("scroll", win.__ppcShrink, true);
+
+        let last = 0;
+        win.__ppcShrink = (e) => {
+            const el = e.target === doc ? doc.documentElement : e.target;
+            if (!el || !el.matches ||
+                !el.matches('[data-testid="stMain"], [data-testid="stAppViewContainer"], section.main, html')) return;
+            const y = el.scrollTop;
+            const dy = y - last;
+            if (y < 10) doc.body.classList.remove("ppc-compact");
+            else if (dy > 2) doc.body.classList.add("ppc-compact");
+            last = y;
+        };
+        doc.addEventListener("scroll", win.__ppcShrink, true);
+        </script>
+        """,
+        height=0,
+    )
 
 def apply_theme() -> None:
     """Shared look (header bar colors, nav size). Colours come from the THEME block at the top of this file."""
@@ -504,29 +562,36 @@ def apply_theme() -> None:
 }
 .metric-card .metric-tooltip {
     position: absolute; top: calc(100% + 0.4rem); left: 0.25rem;
-    display: flex; gap: 0.75rem; align-items: baseline;
+    display: none; gap: 0.75rem; align-items: baseline;
     padding: 0.5rem 0.75rem;
     background: var(--input-bg); color: var(--text);
     border: 1px solid var(--chart-card-border); border-radius: 8px;
     box-shadow: 0 2px 8px color-mix(in srgb, var(--shadow) 15%, transparent);
     font-size: 0.75rem; line-height: 1.4; white-space: nowrap;
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity .15s ease, visibility 0s linear .15s;
+    pointer-events: none;
     z-index: 1000;
 }
 .metric-card:hover .metric-tooltip {
-    opacity: 1; visibility: visible;
-    transition: opacity .15s ease, visibility 0s;
+    display: flex;
+    animation: metric-tip-in .15s ease;
 }
+@keyframes metric-tip-in { from {opacity: 0;} to {opacity: 1;} }
+
 .metric-card .tt-key {color: var(--muted);}
 .metric-card .tt-val {color: var(--text); font-weight: 600;}
 
-        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        [data-testid="stMainBlockContainer"] {padding-top: 5.5rem;}
+
+        /* collapse the empty elements that only carry CSS, so they don't add gaps above the title.
+           The disclaimer is excluded because it is a visible fixed icon. */
+        [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]:has(style):not(:has(.disclaimer)) {
+            display: none;
+        }
         div[class*="st-key-chart-card-"] [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: var(--chart-card-bg);
             border-color: var(--chart-card-border);
         }
-        [data-testid="stMainBlockContainer"] {padding-top: 7rem;}
+        
         .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stMainBlockContainer"] {
             padding-left: 1.5rem;
             padding-right: 1.5rem;
@@ -556,6 +621,8 @@ def apply_theme() -> None:
 
     if current_theme() == "dark":
         st.markdown(DARK_CSS, unsafe_allow_html=True)
+
+    enable_header_shrink()
 
 
 #visualisation border
@@ -638,19 +705,26 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
             .data
         )
         vendor_names = {row["id"]: row["name"] for row in vendor_rows}
+        ALL_PHARMACIES = "__all__"
 
         with st.sidebar:
-            st.selectbox(
+            choice = st.selectbox(
                 "Pharmacy",
-                options=[None, *vendor_names],
+                options=[ALL_PHARMACIES, *vendor_names],
+                index=None,
+                placeholder="All pharmacies (type to search)",
                 format_func=lambda vendor_id: (
                     "All pharmacies"
-                    if vendor_id is None
+                    if vendor_id == ALL_PHARMACIES
                     else vendor_names[vendor_id]
                 ),
-                key="selected_vendor_id",
+                key="pharmacy_choice",
             )
 
+        # db.py reads this key: None means "all pharmacies"
+        st.session_state["selected_vendor_id"] = (
+            None if choice in (None, ALL_PHARMACIES) else choice
+        )
 
 def page_header(title: str) -> None:
     """Page title on the left."""
