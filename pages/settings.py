@@ -533,7 +533,6 @@ def _render_superuser_add_account() -> None:
         ):
             st.session_state[f"superuser_add_account_{field}"] = ""
         st.session_state["superuser_add_account_type"] = "Manager"
-        st.session_state["superuser_add_account_vendor"] = vendors[0]["id"]
         st.success(st.session_state.pop("superuser_add_account_success"))
 
     form_columns = st.columns([1, 3, 1])
@@ -554,9 +553,10 @@ def _render_superuser_add_account() -> None:
             with st.form("superuser_add_account"):
                 account_type_column, vendor_column = st.columns(2)
                 with account_type_column:
-                    account_type = st.selectbox(
+                    account_type = st.radio(
                         "Account type",
                         ["Manager", "User"],
+                        horizontal=True,
                         key="superuser_add_account_type",
                     )
                 role = "manager" if account_type == "Manager" else "employee"
@@ -565,6 +565,7 @@ def _render_superuser_add_account() -> None:
                         "Pharmacy",
                         options=list(vendor_labels),
                         format_func=lambda selected_id: vendor_labels[selected_id],
+                        filter_mode="contains",
                         key="superuser_add_account_vendor",
                     )
                 first_name, last_name, username_column = st.columns(3)
