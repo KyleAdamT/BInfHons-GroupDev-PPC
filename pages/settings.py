@@ -113,39 +113,41 @@ def _render_own_credential_editor(profile: dict) -> None:
 
 
 def _render_credential_editor(user: dict, form_key: str) -> None:
+    is_superuser = get_user_profile().get("role") == "superuser"
     st.markdown(f"**Edit credentials for {_person_name(user)}**")
-    st.caption(
-        "Email and phone updates are attempted on the profile. Changing another "
-        "account's Supabase Auth email or password requires a privileged "
-        "Supabase function."
-    )
+    if is_superuser:
+        st.caption(
+            "Update this account's sign-in email, phone number, and/or password."
+        )
+    else:
+        st.caption("Managers can update the profile email and phone number.")
 
     with st.form(form_key):
         email = st.text_input("Email", value=user.get("email") or "").strip().lower()
         phone = st.text_input(
             "Phone number", value=user.get("phone") or ""
         ).strip()
-        new_password = st.text_input(
-            "New password (not currently supported)", type="password"
-        )
-        confirm_password = st.text_input(
-            "Confirm new password", type="password"
-        )
+        if is_superuser:
+            new_password = st.text_input("New password", type="password")
+            confirm_password = st.text_input(
+                "Confirm new password", type="password"
+            )
         submitted = st.form_submit_button("Save credentials", type="primary")
 
     if not submitted:
         return
 
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    email_changed = email != (user.get("email") or "").strip().lower()
+    phone_changed = phone != (user.get("phone") or "").strip()
+    password_changed = is_superuser and bool(new_password or confirm_password)
+
+    if email_changed and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         st.warning("Enter a valid email address.")
         return
-    if not phone.isdigit() or len(phone) != 10:
+    if phone_changed and (not phone.isdigit() or len(phone) != 10):
         st.warning("Phone number must be exactly 10 digits.")
         return
-    if (new_password or confirm_password) and new_password != confirm_password:
-        st.warning("Passwords must match.")
-        return
-    if new_password:
+    if password_changed:
         password_problems = _validate_password(new_password, confirm_password)
         if password_problems:
             for problem in password_problems:
@@ -153,10 +155,38 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
             return
 
     profile_updates = {}
-    if email != (user.get("email") or "").strip().lower():
+    if email_changed:
         profile_updates["email"] = email
-    if phone != (user.get("phone") or "").strip():
+    if phone_changed:
         profile_updates["phone"] = phone
+
+    if not profile_updates and not password_changed:
+        st.info("No credential changes to save.")
+        return
+
+    if is_superuser:
+        update_details = {"target_user_id": user["user_id"], **profile_updates}
+        if password_changed:
+            update_details["password"] = new_password
+        try:
+            response = get_user_client().functions.invoke(
+                "superuser-edit-manager-user",
+                {"body": update_details, "responseType": "json"},
+            )
+        except Exception as error:
+            status = getattr(error, "status", None)
+            status_text = f" (HTTP {status})" if status is not None else ""
+            st.error(f"Could not update this account{status_text}: {error}")
+            return
+
+        message = response.get("message") if isinstance(response, dict) else None
+        if message != "Credentials updated.":
+            st.error("Supabase did not confirm that the credentials were updated.")
+            return
+
+        user.update(profile_updates)
+        st.success("The account credentials were updated.")
+        return
 
     if profile_updates:
         try:
@@ -173,8 +203,6 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
                 "Could not update this profile through Supabase. Check the "
                 f"connection and users-table permissions. Details: {error}"
             )
-            # TODO: move profile and Auth credential changes to a privileged
-            # Supabase function with explicit role and pharmacy authorization.
             return
 
         if not result.data:
@@ -185,20 +213,6 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
         else:
             user.update(profile_updates)
             st.success("The profile email and phone updates were saved.")
-
-    if "email" in profile_updates:
-        st.warning(
-            "The profile email was changed, but the account's Supabase Auth "
-            "login email was not. Auth email updates require the privileged "
-            "Supabase function (TODO)."
-        )
-    if new_password:
-        st.warning(
-            "The password was not changed. Updating another account's Supabase "
-            "Auth password requires the privileged Supabase function (TODO)."
-        )
-    if not profile_updates and not new_password:
-        st.info("No credential changes to save.")
 
 
 # add a new user. this user exists underneath the current logged-in manager in the hiearchy
