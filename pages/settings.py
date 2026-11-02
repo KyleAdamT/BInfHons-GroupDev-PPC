@@ -163,6 +163,15 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
     with form_columns[1]:
         with st.form(form_key):
             with st.expander("Profile", expanded=False):
+                first_name_column, last_name_column = st.columns(2)
+                with first_name_column:
+                    first_name = st.text_input(
+                        "First name", value=user.get("first_name") or ""
+                    ).strip()
+                with last_name_column:
+                    last_name = st.text_input(
+                        "Last name", value=user.get("last_name") or ""
+                    ).strip()
                 username = st.text_input(
                     "Username", value=user.get("username") or ""
                 ).strip()
@@ -191,11 +200,19 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
     if not submitted:
         return
 
+    first_name_changed = first_name != (user.get("first_name") or "").strip()
+    last_name_changed = last_name != (user.get("last_name") or "").strip()
     username_changed = username != (user.get("username") or "").strip()
     email_changed = email != (user.get("email") or "").strip().lower()
     phone_changed = phone != (user.get("phone") or "").strip()
     password_changed = bool(new_password or confirm_password)
 
+    if first_name_changed and not first_name:
+        st.warning("First name cannot be empty.")
+        return
+    if last_name_changed and not last_name:
+        st.warning("Last name cannot be empty.")
+        return
     if username_changed and not username:
         st.warning("Username cannot be empty.")
         return
@@ -213,6 +230,10 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
             return
 
     profile_updates = {}
+    if first_name_changed:
+        profile_updates["first_name"] = first_name
+    if last_name_changed:
+        profile_updates["last_name"] = last_name
     if username_changed:
         profile_updates["username"] = username
     if email_changed:
@@ -585,11 +606,28 @@ def _confirm_delete_account(user: dict, manager_delete: bool = False) -> None:
         if st.button("Cancel", width="stretch", key=f"cancel_delete_{user['user_id']}"):
             st.rerun()
     with delete_column:
+        confirm_key = f"confirm_delete_{user['user_id']}"
+        st.html(
+            f"""
+            <style>
+            .st-key-{confirm_key} button {{
+                background-color: #d93025;
+                border-color: #d93025;
+                color: #ffffff;
+            }}
+            .st-key-{confirm_key} button:hover {{
+                background-color: #b3261e;
+                border-color: #b3261e;
+                color: #ffffff;
+            }}
+            </style>
+            """
+        )
         confirmed = st.button(
             "Delete account",
-            type="primary",
+            type="secondary",
             width="stretch",
-            key=f"confirm_delete_{user['user_id']}",
+            key=confirm_key,
         )
 
     if not confirmed:
@@ -635,6 +673,22 @@ def _render_delete_account_button(
     key: str,
     manager_delete: bool = False,
 ) -> None:
+    st.html(
+        f"""
+        <style>
+        .st-key-{key} button {{
+            background-color: #d93025;
+            border-color: #d93025;
+            color: #ffffff;
+        }}
+        .st-key-{key} button:hover {{
+            background-color: #b3261e;
+            border-color: #b3261e;
+            color: #ffffff;
+        }}
+        </style>
+        """
+    )
     if st.button("Delete account", key=key, type="secondary"):
         _confirm_delete_account(user, manager_delete=manager_delete)
 
