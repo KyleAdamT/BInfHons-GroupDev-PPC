@@ -532,9 +532,69 @@ def _person_name(user: dict) -> str:
         "Name not provided"
     )
 
+
+@st.dialog("Delete account")
+def _confirm_delete_account(user: dict) -> None:
+    account_type = "manager" if user.get("role") == "manager" else "user"
+    st.warning(
+        f"Delete {_person_name(user)}'s {account_type} account? "
+        "This action cannot be undone."
+    )
+    cancel_column, delete_column = st.columns(2)
+    with cancel_column:
+        if st.button("Cancel", width="stretch", key=f"cancel_delete_{user['user_id']}"):
+            st.rerun()
+    with delete_column:
+        confirmed = st.button(
+            "Delete account",
+            type="primary",
+            width="stretch",
+            key=f"confirm_delete_{user['user_id']}",
+        )
+
+    if not confirmed:
+        return
+
+    try:
+        response = get_user_client().functions.invoke(
+            "superuser-delete-account",
+            {
+                "body": {"target_user_id": user["user_id"]},
+                "responseType": "json",
+            },
+        )
+    except Exception as error:
+        status = getattr(error, "status", None)
+        status_text = f" (HTTP {status})" if status is not None else ""
+        st.error(f"Could not delete this account{status_text}: {error}")
+        return
+
+    message = response.get("message") if isinstance(response, dict) else None
+    if message != "Account deleted.":
+        st.error("Supabase did not confirm that the account was deleted.")
+        return
+
+    st.session_state["admin_directory_notice"] = (
+        f"{_person_name(user)}'s account was deleted."
+    )
+    st.session_state["admin_directory_version"] = (
+        st.session_state.get("admin_directory_version", 0) + 1
+    )
+    st.rerun()
+
+
+def _render_delete_account_button(user: dict, key: str) -> None:
+    if st.button("Delete account", key=key, type="secondary"):
+        _confirm_delete_account(user)
+
+
 # display unique admin/superuser version of settings page, more robust than manager variant of the page
 def _render_admin_directory() -> None:
     st.subheader("Managers and users")
+    notice = st.session_state.pop("admin_directory_notice", None)
+    if notice:
+        st.success(notice)
+    directory_version = st.session_state.get("admin_directory_version", 0)
     st.info(
         "Users and managers are associated here by pharmacy (vendor_id). "
         "If a pharmacy has multiple managers, all of them are shown for its users; "
@@ -588,7 +648,7 @@ def _render_admin_directory() -> None:
                 width="stretch",
                 on_select="rerun",
                 selection_mode="single-row",
-                key="admin_managers_table",
+                key=f"admin_managers_table_{directory_version}",
             )
 
             selected_manager_rows = manager_selection.selection.rows
@@ -602,6 +662,10 @@ def _render_admin_directory() -> None:
                 _render_credential_editor(
                     selected_manager,
                     f"admin_edit_manager_credentials_{selected_manager['user_id']}",
+                )
+                _render_delete_account_button(
+                    selected_manager,
+                    f"admin_delete_manager_{selected_manager['user_id']}",
                 )
                 manager_employees = [
                     employee
@@ -625,7 +689,10 @@ def _render_admin_directory() -> None:
                         width="stretch",
                         on_select="rerun",
                         selection_mode="single-row",
-                        key=f"admin_manager_employees_{selected_manager['user_id']}",
+                        key=(
+                            f"admin_manager_employees_{selected_manager['user_id']}"
+                            f"_{directory_version}"
+                        ),
                     )
                     selected_employee_rows = employee_selection.selection.rows
                     if selected_employee_rows:
@@ -637,6 +704,10 @@ def _render_admin_directory() -> None:
                         _render_credential_editor(
                             selected_employee,
                             f"admin_manager_employee_credentials_{selected_employee['user_id']}",
+                        )
+                        _render_delete_account_button(
+                            selected_employee,
+                            f"admin_delete_manager_employee_{selected_employee['user_id']}",
                         )
                     else:
                         st.caption("Select a user row to edit their credentials.")
@@ -696,7 +767,7 @@ def _render_admin_directory() -> None:
                 width="stretch",
                 on_select="rerun",
                 selection_mode="single-row",
-                key="admin_users_table",
+                key=f"admin_users_table_{directory_version}",
             )
             selected_employee_rows = employee_selection.selection.rows
             if selected_employee_rows:
@@ -708,6 +779,10 @@ def _render_admin_directory() -> None:
                 _render_credential_editor(
                     selected_employee,
                     f"admin_edit_employee_credentials_{selected_employee['user_id']}",
+                )
+                _render_delete_account_button(
+                    selected_employee,
+                    f"admin_delete_employee_{selected_employee['user_id']}",
                 )
             else:
                 st.caption("Select a user row to edit their credentials.")
