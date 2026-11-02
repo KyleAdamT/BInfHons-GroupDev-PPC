@@ -116,12 +116,11 @@ def _render_own_credential_field(
             return
 
     if _save_own_credential(profile, field, value, current_password):
-        st.success(f"Your {label.lower()} has been updated.")
-        if field == "email":
-            st.info(
-                "If email confirmation is enabled, verify the new "
-                "address before using it to sign in."
-            )
+        st.session_state["own_credential_success"] = (
+            f"Your {label.lower()} has been updated."
+        )
+        st.session_state["own_credential_email_confirmation"] = field == "email"
+        st.rerun(scope="app")
 
 
 @st.dialog("Edit your credentials", width="medium")
@@ -278,30 +277,61 @@ def _render_add_user() -> None:
                "Set a temporary initial password and share it with the employee through a secure channel. " 
                "They can change it after signing in.")
 
+    if st.session_state.pop("manager_add_user_reset", False):
+        for field in (
+            "first_name",
+            "last_name",
+            "username",
+            "phone",
+            "email",
+            "initial_password",
+            "password_repeat",
+        ):
+            st.session_state[f"manager_add_user_{field}"] = ""
+        st.success(st.session_state.pop("manager_add_user_success"))
+
     form_columns = st.columns([1, 2, 1])
     with form_columns[1]:
-        with st.form("manager_add_user", clear_on_submit=True):
+        with st.form("manager_add_user"):
             first_name, last_name = st.columns(2)
             with first_name:
-                first_name_value = st.text_input("First name")
+                first_name_value = st.text_input(
+                    "First name", key="manager_add_user_first_name"
+                )
             with last_name:
-                last_name_value = st.text_input("Last name")
+                last_name_value = st.text_input(
+                    "Last name", key="manager_add_user_last_name"
+                )
             username_column, phone_column = st.columns(2)
             with username_column:
-                username = st.text_input("Username")
+                username = st.text_input(
+                    "Username", key="manager_add_user_username"
+                )
             with phone_column:
-                phone = st.text_input("Phone number")
-            email = st.text_input("Email")
+                phone = st.text_input(
+                    "Phone number", key="manager_add_user_phone"
+                )
+            email = st.text_input("Email", key="manager_add_user_email")
             password_column, password_repeat_column = st.columns(2)
             with password_column:
                 initial_password = st.text_input(
-                    "Initial password", type="password"
+                    "Initial password",
+                    type="password",
+                    key="manager_add_user_initial_password",
                 )
             with password_repeat_column:
                 password_repeat = st.text_input(
-                    "Confirm initial password", type="password"
+                    "Confirm initial password",
+                    type="password",
+                    key="manager_add_user_password_repeat",
                 )
-            submitted = st.form_submit_button("Create user", type="primary")
+            submit_column, validation_column = st.columns(
+                [1, 5], vertical_alignment="bottom"
+            )
+            with submit_column:
+                submitted = st.form_submit_button("Create user", type="primary")
+            with validation_column:
+                validation_message = st.empty()
 
     if not submitted:
         return
@@ -315,16 +345,19 @@ def _render_add_user() -> None:
     }
     required_fields = ("first_name", "last_name", "username", "email")
     if any(not user_details[field] for field in required_fields):
-        st.warning("Please complete first name, last name, username, and email.")
+        validation_message.markdown(
+            "**:red[Please complete first name, last name, username, and email.]**"
+        )
         return
     if "@" not in user_details["email"]:
-        st.warning("Enter a valid email address.")
+        validation_message.markdown("**:red[Enter a valid email address.]**")
         return
 
     password_problems = _validate_password(initial_password, password_repeat)
     if password_problems:
-        for problem in password_problems:
-            st.warning(problem)
+        validation_message.markdown(
+            f"**:red[{' '.join(password_problems)}]**"
+        )
         return
 
     user_details["password"] = initial_password
@@ -344,7 +377,9 @@ def _render_add_user() -> None:
 
     message = response.get("message") if isinstance(response, dict) else None
     if message == "User created.":
-        st.success("User added successfully.")
+        st.session_state["manager_add_user_success"] = "User added successfully."
+        st.session_state["manager_add_user_reset"] = True
+        st.rerun()
     else:
         st.error("The function did not confirm that the user was created.")
 
@@ -494,6 +529,20 @@ def _render_superuser_add_account() -> None:
         vendor["id"]: vendor["name"] for vendor in vendors
     }
 
+    if st.session_state.pop("superuser_add_account_reset", False):
+        for field in (
+            "first_name",
+            "last_name",
+            "username",
+            "phone",
+            "email",
+            "initial_password",
+            "password_repeat",
+        ):
+            st.session_state[f"superuser_add_account_{field}"] = ""
+        st.session_state["superuser_add_account_type"] = "Manager"
+        st.success(st.session_state.pop("superuser_add_account_success"))
+
     form_columns = st.columns([1, 3, 1])
     with form_columns[1]:
         with st.container(key="superuser_add_account_form"):
@@ -509,39 +558,68 @@ def _render_superuser_add_account() -> None:
                 </style>
                 """
             )
-            with st.form("superuser_add_account", clear_on_submit=True):
-                account_type_column, vendor_column = st.columns(2)
+            with st.form("superuser_add_account"):
+                account_type_column, vendor_column = st.columns([1, 2])
                 with account_type_column:
-                    account_type = st.selectbox("Account type", ["Manager", "User"])
+                    account_type = st.radio(
+                        "Account type",
+                        ["Manager", "User"],
+                        horizontal=True,
+                        key="superuser_add_account_type",
+                    )
                 role = "manager" if account_type == "Manager" else "employee"
                 with vendor_column:
                     vendor_id = st.selectbox(
                         "Pharmacy",
                         options=list(vendor_labels),
                         format_func=lambda selected_id: vendor_labels[selected_id],
+                        filter_mode="contains",
+                        key="superuser_add_account_vendor",
                     )
                 first_name, last_name, username_column = st.columns(3)
                 with first_name:
-                    first_name_value = st.text_input("First name")
+                    first_name_value = st.text_input(
+                        "First name", key="superuser_add_account_first_name"
+                    )
                 with last_name:
-                    last_name_value = st.text_input("Last name")
+                    last_name_value = st.text_input(
+                        "Last name", key="superuser_add_account_last_name"
+                    )
                 with username_column:
-                    username = st.text_input("Username")
+                    username = st.text_input(
+                        "Username", key="superuser_add_account_username"
+                    )
                 phone_column, email_column = st.columns(2)
                 with phone_column:
-                    phone = st.text_input("Phone number")
+                    phone = st.text_input(
+                        "Phone number", key="superuser_add_account_phone"
+                    )
                 with email_column:
-                    email = st.text_input("Email")
+                    email = st.text_input(
+                        "Email", key="superuser_add_account_email"
+                    )
                 password_column, password_repeat_column = st.columns(2)
                 with password_column:
                     initial_password = st.text_input(
-                        "Initial password", type="password"
+                        "Initial password",
+                        type="password",
+                        key="superuser_add_account_initial_password",
                     )
                 with password_repeat_column:
                     password_repeat = st.text_input(
-                        "Confirm initial password", type="password"
+                        "Confirm initial password",
+                        type="password",
+                        key="superuser_add_account_password_repeat",
                     )
-                submitted = st.form_submit_button("Create account", type="primary")
+                submit_column, validation_column = st.columns(
+                    [1, 5], vertical_alignment="bottom"
+                )
+                with submit_column:
+                    submitted = st.form_submit_button(
+                        "Create account", type="primary"
+                    )
+                with validation_column:
+                    validation_message = st.empty()
 
     if not submitted:
         return
@@ -559,19 +637,22 @@ def _render_superuser_add_account() -> None:
         not account_details[field]
         for field in ("first_name", "last_name", "username", "phone", "email")
     ):
-        st.warning("Complete all account fields.")
+        validation_message.markdown("**:red[Complete all account fields.]**")
         return
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account_details["email"]):
-        st.warning("Enter a valid email address.")
+        validation_message.markdown("**:red[Enter a valid email address.]**")
         return
     if not account_details["phone"].isdigit() or len(account_details["phone"]) != 10:
-        st.warning("Phone number must be exactly 10 digits.")
+        validation_message.markdown(
+            "**:red[Phone number must be exactly 10 digits.]**"
+        )
         return
 
     password_problems = _validate_password(initial_password, password_repeat)
     if password_problems:
-        for problem in password_problems:
-            st.warning(problem)
+        validation_message.markdown(
+            f"**:red[{' '.join(password_problems)}]**"
+        )
         return
 
     account_details["password"] = initial_password
@@ -604,7 +685,11 @@ def _render_superuser_add_account() -> None:
 
     message = response.get("message") if isinstance(response, dict) else None
     if message == "User created.":
-        st.success(f"{account_type} account created successfully.")
+        st.session_state["superuser_add_account_success"] = (
+            f"{account_type} account created successfully."
+        )
+        st.session_state["superuser_add_account_reset"] = True
+        st.rerun()
     else:
         st.error("Supabase did not confirm that the account was created.")
 
@@ -907,6 +992,15 @@ def _render_admin_directory(
                 st.caption("Select a user row to edit their credentials.")
 
 profile = get_user_profile()
+credential_notice = st.session_state.pop("own_credential_success", None)
+if credential_notice:
+    st.success(credential_notice)
+    if st.session_state.pop("own_credential_email_confirmation", False):
+        st.info(
+            "If email confirmation is enabled, verify the new "
+            "address before using it to sign in."
+        )
+
 is_manager = profile.get("role") == "manager"
 is_superuser = profile.get("role") == "superuser"
 
