@@ -316,9 +316,6 @@ def _get_managed_users(vendor_id: int | str) -> list[dict]:
 # render dataframe of all users underneath manager
 def _render_managed_users(vendor_id: int | str) -> None:
     st.subheader("Users at your pharmacy")
-    st.info(
-        "View and edit current users assigned to you."
-    )
 
     try:
         users = _get_managed_users(vendor_id)
