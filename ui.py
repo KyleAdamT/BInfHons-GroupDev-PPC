@@ -504,6 +504,24 @@ html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"])) labe
     background-color: #2f4566 !important;
 }
 
+/* chart hover tooltip: drawn on <body>, outside the flipped chart, so it needs its own dark colours */
+html body :is(#vg-tooltip-element, .vg-tooltip) {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    color: var(--text) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+}
+html body :is(#vg-tooltip-element, .vg-tooltip) :is(table, tr, td, th, div, span, h2) {
+    background-color: transparent !important;
+    color: var(--text) !important;
+}
+html body :is(#vg-tooltip-element, .vg-tooltip) td.key {
+    color: var(--muted) !important;
+}
+html body :is(#vg-tooltip-element, .vg-tooltip) td.value {
+    color: var(--text) !important;
+}
+
 </style>
 """
 def enable_header_shrink() -> None:
