@@ -97,7 +97,9 @@ else:
         b for b in st.session_state[PILL_KEY] if b in brackets
     ]
 
-graph_header("Total sales by discount bracket", "discount_comp")
+header_graph_col, _header_controls_col = st.columns([4, 1])
+with header_graph_col:
+    graph_header("Total sales by discount bracket", "discount_comp")
 
 chart_data = totals
 y_title = "Total sales"
