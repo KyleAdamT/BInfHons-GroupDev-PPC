@@ -169,6 +169,9 @@ if not st.session_state.logged_in:
     render_login_disclaimer()  # always visible, bottom of the panel
     render_logo()            # logo at the top of the panel
 
+    #reserved spot above form for error/warning messages
+    message_area = st.container()
+
     #log in form
     if st.session_state.auth_mode == "login":
         with st.form("login_form", enter_to_submit=True):
@@ -180,7 +183,8 @@ if not st.session_state.logged_in:
             )
 
         if login_clicked:
-            do_login(email, password)
+            with message_area:
+                do_login(email, password)
 
     else:  # sign up form
         col1, col2 = st.columns(2)
@@ -203,4 +207,5 @@ if not st.session_state.logged_in:
                 st.rerun()
 
         if create_clicked:
-            do_signup(first_name, last_name, username, phone, email, password, password_repeat)
+            with  message_area:
+                do_signup(first_name, last_name, username, phone, email, password, password_repeat)
