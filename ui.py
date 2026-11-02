@@ -332,6 +332,178 @@ html body [data-testid="stMain"] a :is(p, span, div) {
     color: #6fbbdb !important;
 }
 
+/* dialogs (st.dialog): drawn outside stMain, so they need their own rules */
+html body [data-testid="stDialog"] [role="dialog"] {
+    background-color: var(--chart-card-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    color: var(--text) !important;
+}
+
+/* title, labels, captions, messages (but not text inside buttons) */
+html body [data-testid="stDialog"] [role="dialog"]
+    :is(h1, h2, h3, h4, h5, h6, p, li, label, span, div):not(button *) {
+    color: var(--text) !important;
+}
+html body [data-testid="stDialog"] [data-testid="stCaptionContainer"] * {
+    color: var(--muted) !important;
+}
+
+/* close (X) button */
+html body [data-testid="stDialog"] button[aria-label="Close"] :is(svg, span) {
+    color: var(--text) !important;
+    fill: var(--text) !important;
+}
+
+/* tabs */
+html body [data-testid="stDialog"] [data-baseweb="tab-list"] {
+    background-color: transparent !important;
+}
+html body [data-testid="stDialog"] [data-baseweb="tab"],
+html body [data-testid="stDialog"] [data-baseweb="tab"] :is(p, span, div) {
+    background-color: transparent !important;
+    color: var(--muted) !important;
+}
+html body [data-testid="stDialog"] [data-baseweb="tab"][aria-selected="true"],
+html body [data-testid="stDialog"] [data-baseweb="tab"][aria-selected="true"] :is(p, span, div) {
+    color: #6fbbdb !important;
+}
+html body [data-testid="stDialog"] [data-baseweb="tab-highlight"] {
+    background-color: #6fbbdb !important;
+}
+html body [data-testid="stDialog"] [data-baseweb="tab-border"] {
+    background-color: var(--chart-card-border) !important;
+}
+
+/* the form box around the inputs */
+html body [data-testid="stDialog"] [data-testid="stForm"] {
+    background-color: transparent !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* inputs, including the password eye button area */
+html body [data-testid="stDialog"] :is([data-baseweb="input"], [data-baseweb="base-input"]),
+html body [data-testid="stDialog"] [data-baseweb="input"] :is(div, input, button) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+html body [data-testid="stDialog"] [data-baseweb="input"] svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
+/* secondary buttons (e.g. Cancel in the delete dialog) */
+html body [data-testid="stDialog"] [data-testid="stBaseButton-secondary"] {
+    background-color: var(--input-bg) !important;
+    border-color: var(--chart-card-border) !important;
+}
+html body [data-testid="stDialog"] [data-testid="stBaseButton-secondary"] :is(p, span) {
+    color: var(--text) !important;
+}
+
+/* dialog inputs: whole input row incl. the password eye, plus a darker border */
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"],
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"] * {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+}
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"] {
+    border: 1px solid var(--chart-card-border) !important;
+    box-shadow: none !important;
+}
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"]:focus-within {
+    border-color: #316ba1 !important;
+}
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"] :is([data-baseweb="base-input"], input) {
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* the eye (show/hide password) button and its icon */
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"] button {
+    border: none !important;
+}
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"] button svg {
+    fill: var(--muted) !important;
+    color: var(--muted) !important;
+}
+html body [data-testid="stDialog"] [data-testid="stTextInputRootElement"] button:hover svg {
+    fill: var(--text) !important;
+    color: var(--text) !important;
+}
+
+/* dataframe column visibility menu (eye icon): portalled outside the app */
+html body [data-testid="stDataFrameColumnVisibilityMenu"],
+html body [data-testid="stDataFrameColumnVisibilityMenu"] :is(div, label, span, p) {
+    background-color: var(--input-bg) !important;
+    color: var(--text) !important;
+    border-color: var(--chart-card-border) !important;
+}
+html body [data-testid="stDataFrameColumnVisibilityMenu"] {
+    border: 1px solid var(--chart-card-border) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+    border-radius: 8px;
+}
+
+/* divider under "Select all" */
+html body [data-testid="stDataFrameColumnVisibilityMenu"] :is(hr, [role="separator"]) {
+    background-color: var(--chart-card-border) !important;
+    border-color: var(--chart-card-border) !important;
+}
+
+/* row hover */
+html body [data-testid="stDataFrameColumnVisibilityMenu"] label:hover,
+html body [data-testid="stDataFrameColumnVisibilityMenu"] label:hover :is(div, span) {
+    background-color: #2f4566 !important;
+}
+
+/* unchecked boxes: dark fill, visible border */
+html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:not(:checked)) > span:first-child,
+html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:not(:checked)) > div:first-child {
+    background-color: var(--chart-card-bg) !important;
+    border-color: var(--muted) !important;
+}
+
+/* checked and "select all" (mixed) boxes stay blue */
+html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:checked, input[aria-checked="mixed"]) > span:first-child,
+html body [data-testid="stDataFrameColumnVisibilityMenu"] label:has(input:checked, input[aria-checked="mixed"]) > div:first-child {
+    background-color: #316ba1 !important;
+    border-color: #316ba1 !important;
+}
+
+/* row hover */
+html body :is([data-baseweb="popover"], [data-testid="stPopoverBody"]):not(:has([class*="st-key-insight_popup_"])) label:hover,
+html body :is([data-baseweb="popover"], [data-testid="stPopoverBody"]):not(:has([class*="st-key-insight_popup_"])) label:hover :is(div, span) {
+    background-color: #2f4566 !important;
+}
+
+/* the white card itself: soft border and shadow */
+html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"])) > div {
+    border: 1px solid var(--chart-card-border) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* unchecked checkbox boxes: dark fill with a visible border */
+html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"]))
+    label:has(input[aria-checked="false"]) > span:first-child {
+    background-color: var(--chart-card-bg) !important;
+    border-color: var(--muted) !important;
+}
+
+/* checked boxes keep the blue fill (the generic rule above would otherwise flatten it) */
+html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"]))
+    label:has(input[aria-checked="true"], input[aria-checked="mixed"]) > span:first-child {
+    background-color: #316ba1 !important;
+    border-color: #316ba1 !important;
+}
+
+/* hover on a row */
+html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"])) label:hover,
+html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"])) label:hover :is(div, span) {
+    background-color: #2f4566 !important;
+}
+
 </style>
 """
 def enable_header_shrink() -> None:
