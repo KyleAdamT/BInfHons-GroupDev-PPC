@@ -693,19 +693,18 @@ def _render_delete_account_button(
         _confirm_delete_account(user, manager_delete=manager_delete)
 
 
-# display unique admin/superuser version of settings page, more robust than manager variant of the page
-def _render_admin_directory() -> None:
-    st.subheader("Managers and users")
+# display the selected section of the superuser account directory
+def _render_admin_directory(
+    section: str,
+    managers: list[dict],
+    employees: list[dict],
+    vendors: dict,
+) -> None:
+    st.subheader(section)
     notice = st.session_state.pop("admin_directory_notice", None)
     if notice:
         st.success(notice)
     directory_version = st.session_state.get("admin_directory_version", 0)
-
-    try:
-        managers, employees, vendors = _get_admin_directory()
-    except Exception as error:
-        st.error(f"Could not load the manager and user directory: {error}")
-        return
 
     managers_by_vendor: dict[int | str, list[dict]] = {}
     for manager in managers:
@@ -722,9 +721,7 @@ def _render_admin_directory() -> None:
             return "No manager at this pharmacy"
         return ", ".join(_person_name(manager) for manager in matching)
 
-    manager_tab, user_tab = st.tabs(["Managers", "Users"])
-    # display managers table
-    with manager_tab:
+    if section == "Manage Managers":
         if not managers:
             st.caption("No manager accounts were found.")
         else:
@@ -816,7 +813,7 @@ def _render_admin_directory() -> None:
             else:
                 st.caption("Select a manager row to edit their credentials and view users at their pharmacy.")
 
-    with user_tab:
+    else:
         if not employees:
             st.caption("No user accounts were found.")
         else:
@@ -891,68 +888,79 @@ profile = get_user_profile()
 is_manager = profile.get("role") == "manager"
 is_superuser = profile.get("role") == "superuser"
 
-# current account info display
-st.subheader("Your account")
-full_name = " ".join(
-    filter(None, [profile.get("first_name"), profile.get("last_name")])
-)
-
-vendor_id = profile.get("vendor_id")
-
-account_details = [
-    ("Name", full_name or "Not provided"),
-    ("Email", profile.get("email") or "Not provided"),
-    ("Username", profile.get("username") or "Not provided"),
-    ("Phone Number", profile.get("phone") or "Not provided"),
-]
-# only look up and show the pharmacy when this user is assigned to one
-if vendor_id is not None:
-    vendor_rows = (
-        get_user_client()
-        .table("vendors")
-        .select("id, name")
-        .eq("id", vendor_id)
-        .execute()
-        .data
-    ) or []
-    vendors = {row["id"]: row["name"] for row in vendor_rows}
-
-    account_details.append(("Organisation", _pharmacy_name(vendor_id, vendors)))
-
-with st.container(border=True):
-    detail_columns = st.columns(2)
-    for index, (label, value) in enumerate(account_details):
-        with detail_columns[index % 2]:
-            st.markdown(f"**{label}**  \n{value}")
-    if st.button("Edit credentials", type="primary", key="edit_own_credentials"):
-        _render_own_credential_editor(profile)
-
-st.divider()
-
-tab_titles = []
-if is_manager:
-    tab_titles.extend(["Add user", "Manage users"])
+admin_directory = None
+admin_directory_error = None
 if is_superuser:
-    tab_titles.extend(["Add account", "Manage accounts"])
+    try:
+        admin_directory = _get_admin_directory()
+    except Exception as error:
+        admin_directory_error = error
 
-if tab_titles:
-    tabs = st.tabs(tab_titles)
-    next_tab = 0
+tab_titles = ["My Information"]
+if is_manager:
+    tab_titles.extend(["Add User", "Manage Users"])
+elif is_superuser:
+    tab_titles.extend(["Add Account", "Manage Managers", "Manage Users"])
 
-    # handle case for missing vendor_id for a manager, if this occurs, somehow.
-    if is_manager:
-        with tabs[next_tab]:
+tabs = st.tabs(tab_titles)
+for tab_title, tab in zip(tab_titles, tabs):
+    with tab:
+        if tab_title == "My Information":
+            st.subheader("Your account")
+            full_name = " ".join(
+                filter(None, [profile.get("first_name"), profile.get("last_name")])
+            )
+
+            vendor_id = profile.get("vendor_id")
+
+            account_details = [
+                ("Name", full_name or "Not provided"),
+                ("Email", profile.get("email") or "Not provided"),
+                ("Username", profile.get("username") or "Not provided"),
+                ("Phone Number", profile.get("phone") or "Not provided"),
+            ]
+            # only look up and show the pharmacy when this user is assigned to one
+            if vendor_id is not None:
+                vendor_rows = (
+                    get_user_client()
+                    .table("vendors")
+                    .select("id, name")
+                    .eq("id", vendor_id)
+                    .execute()
+                    .data
+                ) or []
+                vendors = {row["id"]: row["name"] for row in vendor_rows}
+
+                account_details.append(
+                    ("Organisation", _pharmacy_name(vendor_id, vendors))
+                )
+
+            with st.container(border=True):
+                detail_columns = st.columns(2)
+                for index, (label, value) in enumerate(account_details):
+                    with detail_columns[index % 2]:
+                        st.markdown(f"**{label}**  \n{value}")
+                if st.button(
+                    "Edit credentials",
+                    type="primary",
+                    key="edit_own_credentials",
+                ):
+                    _render_own_credential_editor(profile)
+        elif tab_title == "Add User":
             _render_add_user()
-        with tabs[next_tab + 1]:
+        elif tab_title == "Manage Users" and is_manager:
             vendor_id = profile.get("vendor_id")
             if vendor_id is None:
                 st.error("Your manager account is not assigned to a pharmacy.")
             else:
                 _render_managed_users(vendor_id)
-        next_tab += 2
-
-    if is_superuser:
-        with tabs[next_tab]:
+        elif tab_title == "Add Account":
             _render_superuser_add_account()
-        with tabs[next_tab + 1]:
-            _render_admin_directory()
+        elif tab_title in {"Manage Managers", "Manage Users"} and is_superuser:
+            if admin_directory_error is not None:
+                st.error(
+                    "Could not load the manager and user directory: "
+                    f"{admin_directory_error}"
+                )
+            elif admin_directory is not None:
+                _render_admin_directory(tab_title, *admin_directory)
