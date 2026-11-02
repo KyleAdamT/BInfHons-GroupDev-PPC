@@ -124,9 +124,43 @@ with controls_col:
         wrap=True,
     ) or []
 
-    all_col, none_col = st.columns(2)
-    all_col.button("Select all", on_click=_selected_all, width="content", wrap=False)
-    none_col.button("Deselect all", on_click=_clear_all, width="content", wrap=False)
+    st.html(
+        """
+        <style>
+        .st-key-promo_select_all button,
+        .st-key-promo_deselect_all button {
+            min-height: 1.8rem !important;
+            height: 1.8rem !important;
+            padding: 0 0.45rem !important;
+            font-size: 0.8rem !important;
+        }
+        .st-key-promo_select_all [data-testid="stIconMaterial"],
+        .st-key-promo_deselect_all [data-testid="stIconMaterial"] {
+            font-size: 1rem !important;
+        }
+        </style>
+        """
+    )
+
+    with st.container(horizontal=True, gap="small"):
+        st.button(
+            "All",
+            on_click=_selected_all,
+            help="Select all discount brackets",
+            icon=":material/done_all:",
+            key="promo_select_all",
+            width="content",
+            wrap=False,
+        )
+        st.button(
+            "None",
+            on_click=_clear_all,
+            help="Deselect all discount brackets",
+            icon=":material/remove_done:",
+            key="promo_deselect_all",
+            width="content",
+            wrap=False,
+        )
 
     st.caption(f"Highlighting {len(selected)} of {len(brackets)} brackets.")
 
