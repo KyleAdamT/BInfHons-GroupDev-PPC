@@ -116,12 +116,11 @@ def _render_own_credential_field(
             return
 
     if _save_own_credential(profile, field, value, current_password):
-        st.success(f"Your {label.lower()} has been updated.")
-        if field == "email":
-            st.info(
-                "If email confirmation is enabled, verify the new "
-                "address before using it to sign in."
-            )
+        st.session_state["own_credential_success"] = (
+            f"Your {label.lower()} has been updated."
+        )
+        st.session_state["own_credential_email_confirmation"] = field == "email"
+        st.rerun(scope="app")
 
 
 @st.dialog("Edit your credentials", width="medium")
@@ -993,6 +992,15 @@ def _render_admin_directory(
                 st.caption("Select a user row to edit their credentials.")
 
 profile = get_user_profile()
+credential_notice = st.session_state.pop("own_credential_success", None)
+if credential_notice:
+    st.success(credential_notice)
+    if st.session_state.pop("own_credential_email_confirmation", False):
+        st.info(
+            "If email confirmation is enabled, verify the new "
+            "address before using it to sign in."
+        )
+
 is_manager = profile.get("role") == "manager"
 is_superuser = profile.get("role") == "superuser"
 
