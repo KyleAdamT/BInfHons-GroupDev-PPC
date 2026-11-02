@@ -314,6 +314,10 @@ def _get_managed_users(vendor_id: int | str) -> list[dict]:
 # render dataframe of all users underneath manager
 def _render_managed_users(vendor_id: int | str) -> None:
     st.subheader("Users at your pharmacy")
+    notice = st.session_state.pop("manager_users_notice", None)
+    if notice:
+        st.success(notice)
+    directory_version = st.session_state.get("manager_users_directory_version", 0)
 
     try:
         users = _get_managed_users(vendor_id)
@@ -340,7 +344,7 @@ def _render_managed_users(vendor_id: int | str) -> None:
         width="stretch",
         on_select="rerun",
         selection_mode="single-row",
-        key="manager_users_table",
+        key=f"manager_users_table_{directory_version}",
     )
 
     selected_rows = selection.selection.rows
@@ -358,6 +362,11 @@ def _render_managed_users(vendor_id: int | str) -> None:
         _render_credential_editor(
             selected_user,
             f"manager_edit_credentials_{selected_user['user_id']}",
+        )
+        _render_delete_account_button(
+            selected_user,
+            f"manager_delete_user_{selected_user['user_id']}",
+            manager_delete=True,
         )
 
 # prepare admin settings page, retrieving all data relevant to them
@@ -534,7 +543,7 @@ def _person_name(user: dict) -> str:
 
 
 @st.dialog("Delete account")
-def _confirm_delete_account(user: dict) -> None:
+def _confirm_delete_account(user: dict, manager_delete: bool = False) -> None:
     account_type = "manager" if user.get("role") == "manager" else "user"
     st.warning(
         f"Delete {_person_name(user)}'s {account_type} account? "
@@ -555,9 +564,12 @@ def _confirm_delete_account(user: dict) -> None:
     if not confirmed:
         return
 
+    function_name = (
+        "manager-delete-user" if manager_delete else "superuser-delete-account"
+    )
     try:
         response = get_user_client().functions.invoke(
-            "superuser-delete-account",
+            function_name,
             {
                 "body": {"target_user_id": user["user_id"]},
                 "responseType": "json",
@@ -574,18 +586,26 @@ def _confirm_delete_account(user: dict) -> None:
         st.error("Supabase did not confirm that the account was deleted.")
         return
 
-    st.session_state["admin_directory_notice"] = (
-        f"{_person_name(user)}'s account was deleted."
+    notice_key = (
+        "manager_users_notice" if manager_delete else "admin_directory_notice"
     )
-    st.session_state["admin_directory_version"] = (
-        st.session_state.get("admin_directory_version", 0) + 1
+    version_key = (
+        "manager_users_directory_version"
+        if manager_delete
+        else "admin_directory_version"
     )
+    st.session_state[notice_key] = f"{_person_name(user)}'s account was deleted."
+    st.session_state[version_key] = st.session_state.get(version_key, 0) + 1
     st.rerun()
 
 
-def _render_delete_account_button(user: dict, key: str) -> None:
+def _render_delete_account_button(
+    user: dict,
+    key: str,
+    manager_delete: bool = False,
+) -> None:
     if st.button("Delete account", key=key, type="secondary"):
-        _confirm_delete_account(user)
+        _confirm_delete_account(user, manager_delete=manager_delete)
 
 
 # display unique admin/superuser version of settings page, more robust than manager variant of the page
