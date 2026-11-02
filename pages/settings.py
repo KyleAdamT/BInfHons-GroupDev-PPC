@@ -113,34 +113,61 @@ def _render_own_credential_editor(profile: dict) -> None:
 
 
 def _render_credential_editor(user: dict, form_key: str) -> None:
-    is_superuser = get_user_profile().get("role") == "superuser"
+    role = get_user_profile().get("role")
+    is_superuser = role == "superuser"
+    is_manager = role == "manager"
+    if not is_superuser and not is_manager:
+        st.error("You are not allowed to edit this account.")
+        return
+
     st.markdown(f"**Edit credentials for {_person_name(user)}**")
     if is_superuser:
         st.caption(
-            "Update this account's sign-in email, phone number, and/or password."
+            "Update this account's username, sign-in email, phone number, and/or password."
         )
     else:
-        st.caption("Managers can update the profile email and phone number.")
+        st.caption(
+            "Update this user's username, sign-in email, phone number, and/or password."
+        )
 
-    with st.form(form_key):
-        email = st.text_input("Email", value=user.get("email") or "").strip().lower()
-        phone = st.text_input(
-            "Phone number", value=user.get("phone") or ""
-        ).strip()
-        if is_superuser:
-            new_password = st.text_input("New password", type="password")
-            confirm_password = st.text_input(
-                "Confirm new password", type="password"
+    form_columns = st.columns([1, 2, 1])
+    with form_columns[1]:
+        with st.form(form_key):
+            username_tab, email_tab, phone_tab, password_tab = st.tabs(
+                ["Username", "Email", "Phone", "Password"]
             )
-        submitted = st.form_submit_button("Save credentials", type="primary")
+            with username_tab:
+                username = st.text_input(
+                    "Username", value=user.get("username") or ""
+                ).strip()
+            with email_tab:
+                email = st.text_input(
+                    "Email", value=user.get("email") or ""
+                ).strip().lower()
+            with phone_tab:
+                phone = st.text_input(
+                    "Phone number", value=user.get("phone") or ""
+                ).strip()
+            with password_tab:
+                new_password = st.text_input("New password", type="password")
+                confirm_password = st.text_input(
+                    "Confirm new password", type="password"
+                )
+            submitted = st.form_submit_button(
+                "Save credentials", type="primary", width="stretch"
+            )
 
     if not submitted:
         return
 
+    username_changed = username != (user.get("username") or "").strip()
     email_changed = email != (user.get("email") or "").strip().lower()
     phone_changed = phone != (user.get("phone") or "").strip()
-    password_changed = is_superuser and bool(new_password or confirm_password)
+    password_changed = bool(new_password or confirm_password)
 
+    if username_changed and not username:
+        st.warning("Username cannot be empty.")
+        return
     if email_changed and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         st.warning("Enter a valid email address.")
         return
@@ -155,6 +182,8 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
             return
 
     profile_updates = {}
+    if username_changed:
+        profile_updates["username"] = username
     if email_changed:
         profile_updates["email"] = email
     if phone_changed:
@@ -164,65 +193,38 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
         st.info("No credential changes to save.")
         return
 
-    if is_superuser:
-        update_details = {"target_user_id": user["user_id"], **profile_updates}
-        if password_changed:
-            update_details["password"] = new_password
-        try:
-            response = get_user_client().functions.invoke(
-                "superuser-edit-manager-user",
-                {"body": update_details, "responseType": "json"},
-            )
-        except Exception as error:
-            status = getattr(error, "status", None)
-            status_text = f" (HTTP {status})" if status is not None else ""
-            st.error(f"Could not update this account{status_text}: {error}")
-            return
-
-        message = response.get("message") if isinstance(response, dict) else None
-        if message != "Credentials updated.":
-            st.error("Supabase did not confirm that the credentials were updated.")
-            return
-
-        user.update(profile_updates)
-        st.success("The account credentials were updated.")
+    update_details = {"target_user_id": user["user_id"], **profile_updates}
+    if password_changed:
+        update_details["password"] = new_password
+    function_name = (
+        "superuser-edit-manager-user" if is_superuser else "manager-edit-user"
+    )
+    try:
+        response = get_user_client().functions.invoke(
+            function_name,
+            {"body": update_details, "responseType": "json"},
+        )
+    except Exception as error:
+        status = getattr(error, "status", None)
+        status_text = f" (HTTP {status})" if status is not None else ""
+        st.error(f"Could not update this account{status_text}: {error}")
         return
 
-    if profile_updates:
-        try:
-            result = (
-                get_user_client()
-                .table("users")
-                .update(profile_updates)
-                .eq("user_id", user["user_id"])
-                .select("user_id")
-                .execute()
-            )
-        except Exception as error:
-            st.error(
-                "Could not update this profile through Supabase. Check the "
-                f"connection and users-table permissions. Details: {error}"
-            )
-            return
+    message = response.get("message") if isinstance(response, dict) else None
+    if message != "Credentials updated.":
+        st.error("Supabase did not confirm that the credentials were updated.")
+        return
 
-        if not result.data:
-            st.error(
-                "Supabase did not return an updated profile. Check the "
-                "connection and users-table permissions."
-            )
-        else:
-            user.update(profile_updates)
-            st.success("The profile email and phone updates were saved.")
+    user.update(profile_updates)
+    st.success("The account credentials were updated.")
 
 
 # add a new user. this user exists underneath the current logged-in manager in the hiearchy
 def _render_add_user() -> None:
     st.subheader("Add a user")
-    st.caption("Create an employee account for your pharmacy.")
-    st.info(
-        "Set a temporary initial password and share it with the employee "
-        "through a secure channel. They can change it after signing in."
-    )
+    st.caption("Create an employee account for your pharmacy. " \
+               "Set a temporary initial password and share it with the employee through a secure channel. " 
+               "They can change it after signing in.")
 
     form_columns = st.columns([1, 2, 1])
     with form_columns[1]:
@@ -312,9 +314,6 @@ def _get_managed_users(vendor_id: int | str) -> list[dict]:
 # render dataframe of all users underneath manager
 def _render_managed_users(vendor_id: int | str) -> None:
     st.subheader("Users at your pharmacy")
-    st.info(
-        "View and edit current users assigned to you."
-    )
 
     try:
         users = _get_managed_users(vendor_id)
