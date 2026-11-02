@@ -583,10 +583,39 @@ def apply_theme() -> None:
         [data-testid="stHeaderLogo"] {height: 4.5rem; max-width: none;}
         [data-testid="stSidebar"],
         [data-testid="stSidebarContent"] {background-color: var(--sidebar-bg);}
-        [data-testid="stSidebar"][aria-expanded="true"] {min-width: 17rem !important;}
+        [data-testid="stSidebar"] {
+            position: fixed !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            height: 100vh !important;
+            width: min(18.75rem, 85vw) !important;
+            min-width: min(17rem, 85vw) !important;
+            max-width: min(37.5rem, 85vw) !important;
+            box-sizing: border-box;
+            transform: translateX(0) !important;
+            transition: transform .3s ease !important;
+            overflow: hidden;
+            z-index: 1000001 !important;
+        }
+        [data-testid="stSidebar"][aria-expanded="false"] {
+            transform: translateX(-100%) !important;
+        }
+        [data-testid="stSidebar"][aria-expanded="true"] {min-width: min(17rem, 85vw) !important;}
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarCollapseButton"] button {opacity: 1 !important; visibility: visible !important;}     
-        [data-testid="stSidebarHeader"] {height: auto; min-height: 5.5rem; align-items: center;}
+        [data-testid="stSidebarHeader"] {
+            position: relative;
+            z-index: 1000000;
+            height: auto;
+            min-height: 5.5rem;
+            align-items: center;
+            background-color: var(--sidebar-bg);
+        }
+        .stApp:has([data-testid="stSidebar"][aria-expanded="true"])
+            [data-testid="stToolbar"] .rc-overflow {
+            margin-left: min(18.75rem, 85vw) !important;
+        }
         [data-testid="stSidebarLogo"] {height: 4rem; max-width: none; width: auto; flex-shrink: 0;}
         [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) {
             width: max-content; min-width: min(20rem, calc(100vw - 2rem));
@@ -764,16 +793,9 @@ def apply_theme() -> None:
             border-color: var(--chart-card-border);
         }
         
-        .stApp:has([data-testid="stSidebar"][aria-expanded="true"]) [data-testid="stMainBlockContainer"] {
+        [data-testid="stMainBlockContainer"] {
             padding-left: 1.5rem;
             padding-right: 1.5rem;
-        }
-        .stApp:has([data-testid="stSidebar"][aria-expanded="true"])
-            [data-testid="stColumn"]:has(.age-spacer) {
-            flex: 0 0 0 !important;
-            width: 0 !important;
-            min-width: 0 !important;
-            overflow: hidden;
         }
         [data-testid="stHeader"] a, [data-testid="stHeader"] button,
         [data-testid="stHeader"] span, [data-testid="stHeader"] p,
