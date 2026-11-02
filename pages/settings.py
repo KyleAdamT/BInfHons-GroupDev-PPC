@@ -27,167 +27,125 @@ def _validate_password(password: str, password_repeat: str) -> list[str]:
         problems.append("Passwords must match.")
     return problems
 
-@st.dialog("Edit your credentials")
-def _render_own_credential_editor(profile: dict) -> None:
-    username_tab, email_tab, phone_tab, password_tab = st.tabs(
-        ["Username", "Email address", "Phone number", "Password"]
-    )
+def _save_own_credential(
+    profile: dict,
+    field: str,
+    value: str,
+    current_password: str,
+) -> bool:
+    if not current_password:
+        st.warning("Enter your current password to save this change.")
+        return False
 
-    def verify_current_password(current_password: str):
-        if not current_password:
-            st.warning("Enter your current password to save this change.")
-            return None
-        client = get_user_client()
-        try:
-            client.auth.sign_in_with_password(
-                {
-                    "email": profile.get("email"),
-                    "password": current_password,
-                }
-            )
-        except Exception as error:
-            st.error(f"Could not verify your current password: {error}")
-            return None
-        return client
+    try:
+        response = get_user_client().functions.invoke(
+            "user-edit-own-credentials",
+            {
+                "body": {
+                    "field": field,
+                    "value": value,
+                    "current_password": current_password,
+                },
+                "responseType": "json",
+            },
+        )
+    except Exception as error:
+        status = getattr(error, "status", None)
+        status_text = f" (HTTP {status})" if status is not None else ""
+        st.error(f"Could not update your credentials{status_text}: {error}")
+        return False
 
-    def save_account_detail(
-        client, auth_updates: dict, profile_updates: dict
-    ) -> bool:
-        try:
-            client.auth.update_user(auth_updates)
-        except Exception as error:
-            st.error(f"Could not update your authentication details: {error}")
-            return False
+    message = response.get("message") if isinstance(response, dict) else None
+    if message != "Credentials updated.":
+        st.error("Supabase did not confirm that your credentials were updated.")
+        return False
 
-        try:
-            (
-                client.table("users")
-                .update(profile_updates)
-                .eq("user_id", profile["user_id"])
-                .execute()
-            )
-        except Exception as error:
-            st.error(
-                "Your authentication details were updated, but saving your "
-                f"profile details failed: {error}"
-            )
-            return False
+    if field != "password":
+        profile[field] = value
+    return True
 
-        profile.update(profile_updates)
-        return True
 
-    with username_tab:
-        with st.form("update_own_username"):
-            username = st.text_input(
-                "Username", value=profile.get("username") or ""
-            ).strip()
-            username_current_password = st.text_input(
-                "Current password", type="password"
-            )
-            username_submitted = st.form_submit_button(
-                "Save username", type="primary"
-            )
-
-        if username_submitted:
-            if not username:
-                st.warning("Username cannot be empty.")
-            elif username == (profile.get("username") or "").strip():
-                st.info("Your username is already up to date.")
-            else:
-                client = verify_current_password(username_current_password)
-                if client and save_account_detail(
-                    client,
-                    {"data": {"username": username}},
-                    {"username": username},
-                ):
-                    st.success("Your username has been updated.")
-
-    with email_tab:
-        st.caption("Your email address is also used to sign in.")
-        with st.form("update_own_email"):
-            email = st.text_input(
-                "Email address", value=profile.get("email") or ""
-            ).strip().lower()
-            email_current_password = st.text_input(
-                "Current password", type="password"
-            )
-            email_submitted = st.form_submit_button(
-                "Save email address", type="primary"
-            )
-
-        if email_submitted:
-            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-                st.warning("Enter a valid email address.")
-            elif email == (profile.get("email") or "").strip().lower():
-                st.info("Your email address is already up to date.")
-            else:
-                client = verify_current_password(email_current_password)
-                if client and save_account_detail(
-                    client,
-                    {"email": email},
-                    {"email": email},
-                ):
-                    st.success("Your email address has been updated.")
-                    st.info(
-                        "If email confirmation is enabled, verify the new "
-                        "address before using it to sign in."
-                    )
-
-    with phone_tab:
-        with st.form("update_own_phone"):
-            phone = st.text_input(
-                "Phone number", value=profile.get("phone") or ""
-            ).strip()
-            phone_current_password = st.text_input(
-                "Current password", type="password"
-            )
-            phone_submitted = st.form_submit_button(
-                "Save phone number", type="primary"
-            )
-
-        if phone_submitted:
-            if not phone.isdigit() or len(phone) != 10:
-                st.warning("Phone number must be exactly 10 digits.")
-            elif phone == (profile.get("phone") or "").strip():
-                st.info("Your phone number is already up to date.")
-            else:
-                client = verify_current_password(phone_current_password)
-                if client and save_account_detail(
-                    client,
-                    {"data": {"phone": phone}},
-                    {"phone": phone},
-                ):
-                    st.success("Your phone number has been updated.")
-
-    with password_tab:
-        with st.form("update_own_password"):
-            password = st.text_input("New password", type="password")
+def _render_own_credential_field(
+    profile: dict,
+    field: str,
+    label: str,
+) -> None:
+    with st.form(f"update_own_{field}"):
+        if field == "password":
+            value = st.text_input("New password", type="password")
             password_repeat = st.text_input(
                 "Confirm new password", type="password"
             )
-            password_current_password = st.text_input(
-                "Current password", type="password"
-            )
-            password_submitted = st.form_submit_button(
-                "Save password", type="primary"
+        else:
+            value = st.text_input(label, value=profile.get(field) or "").strip()
+            if field == "email":
+                value = value.lower()
+        current_password = st.text_input("Current password", type="password")
+        submitted = st.form_submit_button(f"Save {label.lower()}", type="primary")
+
+    if not submitted:
+        return
+
+    if field == "password":
+        problems = _validate_password(value, password_repeat)
+        if problems:
+            for problem in problems:
+                st.warning(problem)
+            return
+    elif field in {"first_name", "last_name", "username"} and not value:
+        st.warning(f"{label} cannot be empty.")
+        return
+    elif field == "email" and not re.fullmatch(
+        r"[^@\s]+@[^@\s]+\.[^@\s]+", value
+    ):
+        st.warning("Enter a valid email address.")
+        return
+    elif field == "phone" and (not value.isdigit() or len(value) != 10):
+        st.warning("Phone number must be exactly 10 digits.")
+        return
+
+    if field != "password":
+        current_value = profile.get(field) or ""
+        current_value = (
+            current_value.strip().lower()
+            if field == "email"
+            else current_value.strip()
+        )
+        if value == current_value:
+            st.info(f"Your {label.lower()} is already up to date.")
+            return
+
+    if _save_own_credential(profile, field, value, current_password):
+        st.success(f"Your {label.lower()} has been updated.")
+        if field == "email":
+            st.info(
+                "If email confirmation is enabled, verify the new "
+                "address before using it to sign in."
             )
 
-        if password_submitted:
-            problems = _validate_password(password, password_repeat)
-            if problems:
-                for problem in problems:
-                    st.warning(problem)
-            else:
-                client = verify_current_password(password_current_password)
-                if client:
-                    try:
-                        client.auth.update_user({"password": password})
-                    except Exception as error:
-                        st.error(
-                            f"Could not update your authentication details: {error}"
-                        )
-                    else:
-                        st.success("Your password has been updated.")
+
+@st.dialog("Edit your credentials", width="medium")
+def _render_own_credential_editor(profile: dict) -> None:
+    st.caption("Update one item at a time. Your current password is required.")
+
+    with st.expander("Profile", expanded=False):
+        first_name_column, last_name_column = st.columns(2)
+        with first_name_column:
+            _render_own_credential_field(profile, "first_name", "First name")
+        with last_name_column:
+            _render_own_credential_field(profile, "last_name", "Last name")
+        _render_own_credential_field(profile, "username", "Username")
+
+    with st.expander("Contact information", expanded=False):
+        st.caption("Your email address is also used to sign in.")
+        email_column, phone_column = st.columns(2)
+        with email_column:
+            _render_own_credential_field(profile, "email", "Email address")
+        with phone_column:
+            _render_own_credential_field(profile, "phone", "Phone number")
+
+    with st.expander("Security", expanded=False):
+        _render_own_credential_field(profile, "password", "Password")
 
 
 def _render_credential_editor(user: dict, form_key: str) -> None:
