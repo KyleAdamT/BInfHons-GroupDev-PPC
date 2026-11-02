@@ -551,7 +551,7 @@ def _render_superuser_add_account() -> None:
                 """
             )
             with st.form("superuser_add_account"):
-                account_type_column, vendor_column = st.columns(2)
+                account_type_column, vendor_column = st.columns([1, 2])
                 with account_type_column:
                     account_type = st.radio(
                         "Account type",
