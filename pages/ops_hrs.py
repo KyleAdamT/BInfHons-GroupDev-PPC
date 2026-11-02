@@ -208,7 +208,7 @@ with right_col:
 @st.fragment
 def render_calendar_view():
     calendar_options = {
-        "editable": True,
+        "editable": False,
         "selectable": True,
         "headerToolbar": {
             "left": "today prev,next",
