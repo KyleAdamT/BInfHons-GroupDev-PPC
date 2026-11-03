@@ -466,7 +466,8 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     user_response = (
         client.table("users")
         .select(
-            "user_id, first_name, last_name, username, email, phone, role, vendor_id"
+            "user_id, first_name, last_name, username, email, phone, "
+            "role, vendor_id, group_id"
         )
         .order("last_name")
         .execute()
