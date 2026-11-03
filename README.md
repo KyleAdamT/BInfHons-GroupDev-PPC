@@ -14,7 +14,7 @@ This is a Streamlit analytics dashboard for Pharmacy and Personal Care (PPC), wh
 
 ## Requirements
 
-- Python
+- Python 3.11 or newer
 - Access to the project's Supabase instance and required tables, views, and database functions
 
 Python dependencies are pinned in [`requirements.txt`](requirements.txt).
@@ -29,7 +29,9 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-This submission uses a Supabase project containing provided synthetic data only. There is no personal information. The configuration contains the project's public Supabase URL and Supabase publishable key, facilitating the connection with the Supabase project.
+This submission uses a Supabase project containing provided synthetic data only. There is no personal information. The submission includes `.streamlit/secrets.toml`, which contains the project's public Supabase URL and Supabase publishable key and facilitates the connection with the Supabase project.
+
+After extracting the submission, confirm that `.streamlit/secrets.toml` is present before starting the app. No additional Supabase configuration is required.
 
 Start the app:
 
@@ -38,6 +40,26 @@ streamlit run app.py
 ```
 
 Streamlit will print a local URL to open in your browser.
+
+## Assessment access
+
+The application requires authentication before the dashboard can be viewed. Four seeded assessor accounts are supplied with the submission. These accounts cover the general user experience of four different roles:
+
+- **Superusers:** admin-level access, can view all data per organisation and add/edit manager or user accounts.
+- **Managers:** (w/ franchise): managers tied to a franchise, which can view relevant franchise data, as well as add/manage users for their branch of the franchise
+- **Managers:** managers tied to an individual organisation, which can view relevant branch data, as well as add/manage users for their organisation
+- **Users:** user assigned to an organisation with limited capabilities, only capable of viewing data of their organisation.
+
+These are synthetic assessment credentials and are included in this repository for assessors:
+
+| Account | Email | Password |
+| --- | --- | --- |
+| Superuser | `admin@example.com` | `Password1!` |
+| Manager with franchise | `franchisemanager@gmail.com` | `Password1!` |
+| Manager without a franchise | `manager@gmail.com` | `Password1!` |
+| Regular user | `exampleuser@gmail.com` | `Password1!` |
+
+These credentials are for synthetic data only. Do not use real or reused passwords.
 
 ## Project layout
 
@@ -53,8 +75,8 @@ Streamlit will print a local URL to open in your browser.
 
 ## Developers
 
-Kyle Titus (2507492) Lead Developer
+**Kyle Titus (2507492)** - Lead Developer
 
-Rachel Parons (23732059) ITBA + QA
+**Rachel Parsons (23732059)** - ITBA + QA
 
-Jade van Reenen (27415465) Project Manager
+**Jade van Reenen (27415465)** - Project Manager
