@@ -939,7 +939,7 @@ def _render_admin_directory(
 
     if section == "Manage Managers":
         if not managers:
-            st.caption("No manager accounts were found.")
+            st.caption("No Manager accounts were found.")
         else:
             manager_table_rows = [
                 {
@@ -1011,7 +1011,7 @@ def _render_admin_directory(
                     if selected_employee_rows:
                         selected_employee_row = selected_employee_rows[0]
                         if selected_employee_row >= len(manager_employees):
-                            st.error("The selected user is no longer in the list. Refresh the page.")
+                            st.error("The selected Employee is no longer in the list. Refresh the page.")
                             return
                         selected_employee = manager_employees[selected_employee_row]
                         _render_credential_editor(
@@ -1088,7 +1088,7 @@ def _render_admin_directory(
             if selected_employee_rows:
                 selected_employee_row = selected_employee_rows[0]
                 if selected_employee_row >= len(visible_employees):
-                    st.error("The selected user is no longer in the list. Refresh the page.")
+                    st.error("The selected Employee is no longer in the list. Refresh the page.")
                     return
                 selected_employee = visible_employees[selected_employee_row]
                 _render_credential_editor(
