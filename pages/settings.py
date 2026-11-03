@@ -10,6 +10,22 @@ apply_theme()
 
 st.title("Settings")
 
+
+def _is_duplicate_username_error(value: object) -> bool:
+    error_text = str(value).lower()
+    return (
+        "username already exists" in error_text
+        or (
+            ("23505" in error_text or "duplicate key" in error_text)
+            and "username" in error_text
+        )
+    )
+
+
+def _show_duplicate_username_error() -> None:
+    st.error("That username already exists. Please choose another username.")
+
+
 # password strength handling, based on initial implementation on old sign-up page
 def _validate_password(password: str, password_repeat: str) -> list[str]:
     problems = []
@@ -52,12 +68,18 @@ def _save_own_credential(
     except Exception as error:
         status = getattr(error, "status", None)
         status_text = f" (HTTP {status})" if status is not None else ""
-        st.error(f"Could not update your credentials{status_text}: {error}")
+        if _is_duplicate_username_error(error):
+            _show_duplicate_username_error()
+        else:
+            st.error(f"Could not update your credentials{status_text}: {error}")
         return False
 
     message = response.get("message") if isinstance(response, dict) else None
     if message != "Credentials updated.":
-        st.error("Supabase did not confirm that your credentials were updated.")
+        if _is_duplicate_username_error(response):
+            _show_duplicate_username_error()
+        else:
+            st.error("Supabase did not confirm that your credentials were updated.")
         return False
 
     if field != "password":
@@ -258,12 +280,18 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
     except Exception as error:
         status = getattr(error, "status", None)
         status_text = f" (HTTP {status})" if status is not None else ""
-        st.error(f"Could not update this account{status_text}: {error}")
+        if _is_duplicate_username_error(error):
+            _show_duplicate_username_error()
+        else:
+            st.error(f"Could not update this account{status_text}: {error}")
         return
 
     message = response.get("message") if isinstance(response, dict) else None
     if message != "Credentials updated.":
-        st.error("Supabase did not confirm that the credentials were updated.")
+        if _is_duplicate_username_error(response):
+            _show_duplicate_username_error()
+        else:
+            st.error("Supabase did not confirm that the credentials were updated.")
         return
 
     user.update(profile_updates)
@@ -369,13 +397,18 @@ def _render_add_user() -> None:
         )
     except Exception as error:
         status = getattr(error, "status", None)
-        if status is not None:
+        if _is_duplicate_username_error(error):
+            _show_duplicate_username_error()
+        elif status is not None:
             st.error(f"Could not create the user (HTTP {status}): {error}")
         else:
             st.error(f"Could not create the user: {error}")
         return
 
     message = response.get("message") if isinstance(response, dict) else None
+    if _is_duplicate_username_error(response):
+        _show_duplicate_username_error()
+        return
     if message == "User created.":
         st.session_state["manager_add_user_success"] = "User added successfully."
         st.session_state["manager_add_user_reset"] = True
@@ -677,14 +710,20 @@ def _render_superuser_add_account() -> None:
     except Exception as error:
         status = getattr(error, "status", None)
         status_text = f" (HTTP {status})" if status is not None else ""
-        st.error(
-            "Could not create the account through Supabase"
-            f"{status_text}: {error}. Check the function's authentication "
-            "configuration and logs."
-        )
+        if _is_duplicate_username_error(error):
+            _show_duplicate_username_error()
+        else:
+            st.error(
+                "Could not create the account through Supabase"
+                f"{status_text}: {error}. Check the function's authentication "
+                "configuration and logs."
+            )
         return
 
     message = response.get("message") if isinstance(response, dict) else None
+    if _is_duplicate_username_error(response):
+        _show_duplicate_username_error()
+        return
     if message == "User created.":
         st.session_state["superuser_add_account_success"] = (
             f"{account_type} account created successfully."

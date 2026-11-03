@@ -27,12 +27,27 @@ if "auth_mode" not in st.session_state:
     st.session_state.auth_mode = "login"
 
 
-def do_login(email: str, password: str) -> None:
+def do_login(login_identifier: str, password: str) -> None:
     """Verify credentials, fetch + validate the profile, then go to home."""
-    if not (email and password):
-        st.warning("Please enter both email and password to log in.")
+    login_identifier = login_identifier.strip()
+    if not (login_identifier and password):
+        st.warning("Please enter both your email or username and password to log in.")
         return
     try:
+        email = login_identifier
+        if "@" not in login_identifier:
+            username_result = (
+                conn.session_client()
+                .rpc(
+                    "get_login_email_by_username",
+                    {"p_username": login_identifier},
+                )
+                .execute()
+            )
+            if not username_result.data:
+                raise ValueError("No account was found for that username.")
+            email = username_result.data[0]["email"]
+
         auth_session = supabase_auth.sign_in_with_password(
             {"email": email, "password": password}
         )
@@ -157,7 +172,10 @@ def do_signup(first_name, last_name, username, phone, email, password, password_
         )
         st.switch_page("home.py")
     except Exception as e:
-        st.error(f"Sign up failed: {e}")
+        if "23505" in str(e) and "username" in str(e).lower():
+            st.error("That username already exists. Please choose another username.")
+        else:
+            st.error(f"Sign up failed: {e}")
 
 
 # ---------------------------------------------------------------- PAGE
@@ -175,7 +193,9 @@ if not st.session_state.logged_in:
     #log in form
     if st.session_state.auth_mode == "login":
         with st.form("login_form", enter_to_submit=True):
-            email = st.text_input("Email", key="login_email")
+            login_identifier = st.text_input(
+                "Email or username", key="login_identifier"
+            )
             password = st.text_input("Password", type="password", key="login_password")
 
             login_clicked = st.form_submit_button(
@@ -184,7 +204,7 @@ if not st.session_state.logged_in:
 
         if login_clicked:
             with message_area:
-                do_login(email, password)
+                do_login(login_identifier, password)
 
     else:  # sign up form
         col1, col2 = st.columns(2)
