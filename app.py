@@ -2,7 +2,7 @@ from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
 from db import _pharmacy_name, get_user_client
-from ui import apply_logo, current_theme, LOGO_BADGE
+from ui import apply_logo, apply_navigation_theme, current_theme, LOGO_BADGE
 
 st.set_page_config(page_title="PPC Ltd.", page_icon=str(LOGO_BADGE), layout="wide")
 
@@ -64,6 +64,7 @@ st.html(
 
 # check if user is logged in, display logo, store user info in current_user variable
 if st.session_state.get("logged_in", False):
+    apply_navigation_theme()
     apply_logo()
     current_user = st.session_state.get("user_info")
 

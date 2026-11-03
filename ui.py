@@ -47,12 +47,14 @@ SHADOW = BLACK_01            #disclaimer box shadow
 THEMES = {
     "light": dict(
         header_bg=BLUE_04, header_text=NAVY_01, header_hover=WHITE_01,
+        heading_text=BLUE_02,
         sidebar_bg=BLUE_05, card_bg="#f4f8fb", card_border="#cbd9e5",
         divider="#e5e9ed", dot="#c7c7c7",
         app_bg="#ffffff", text="#31333F", muted="#6b7280", input_bg="#ffffff",
     ),
     "dark": dict(
         header_bg="#14243a", header_text="#e6edf3", header_hover=WHITE_01,
+        heading_text="#e6edf3",
         sidebar_bg="#162033", card_bg="#1a2535", card_border="#2f3f55",
         divider="#2f3f55", dot="#5b6678",
         app_bg="#0e1621", text="#e6edf3", muted="#9aa8ba", input_bg="#223148",
@@ -103,10 +105,11 @@ def apply_logo() -> None:
     colour = THEMES[current_theme()]["header_text"]
     st.logo(wide_logo(colour), icon_image=str(LOGO_BADGE), size="large")    
 
+
 DARK_CSS = """
 <style>
 /* page + text */
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background-color: var(--app-bg) !important; color: var(--text);
 }
 [data-testid="stMainBlockContainer"] :is(h1,h2,h3,h4,h5,h6,p,li,label,span,summary),
@@ -547,8 +550,10 @@ html body [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover :i
 
 </style>
 """
+
+
 def enable_header_shrink() -> None:
-    """Shrinks the header while scrolling down, restores it when scrolling up."""
+    """Resize the shell while scrolling without animating during page reruns."""
     st.markdown(
         """
         <style>
@@ -561,19 +566,28 @@ def enable_header_shrink() -> None:
             transition: height .25s ease, min-height .25s ease, font-size .25s ease;
         }
 
-        .st-key-account_menu {
-            transition: translate .25s ease;
+        .st-key-account_menu {transition: translate .25s ease;}
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] {height: 3.75rem !important;}
+        body.ppc-compact.ppc-ready [data-testid="stHeaderLogo"] {height: 3rem;}
+        body.ppc-compact.ppc-ready [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
+        body.ppc-compact.ppc-ready [data-testid="stSidebarLogo"] {height: 2.75rem;}
+        body.ppc-compact.ppc-ready .st-key-account_menu {translate: 0 -0.875rem;}
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] a,
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] a p,
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] a span {
+            font-size: 1.05rem !important;
         }
-        body.ppc-compact [data-testid="stHeader"] {height: 3.75rem;}
-        body.ppc-compact [data-testid="stHeaderLogo"] {height: 3rem;}
-        body.ppc-compact [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
-        body.ppc-compact [data-testid="stSidebarLogo"] {height: 2.75rem;}
-        body.ppc-compact .st-key-account_menu {translate: 0 -0.875rem;}
-        body.ppc-compact [data-testid="stHeader"] a,
-        body.ppc-compact [data-testid="stHeader"] a p,
-        body.ppc-compact [data-testid="stHeader"] a span {font-size: 1.05rem !important;}
+        body.ppc-no-header-transition [data-testid="stHeader"],
+        body.ppc-no-header-transition [data-testid="stHeaderLogo"],
+        body.ppc-no-header-transition [data-testid="stSidebarHeader"],
+        body.ppc-no-header-transition [data-testid="stSidebarLogo"],
+        body.ppc-no-header-transition [data-testid="stHeader"] a,
+        body.ppc-no-header-transition [data-testid="stHeader"] a p,
+        body.ppc-no-header-transition [data-testid="stHeader"] a span,
+        body.ppc-no-header-transition .st-key-account_menu {
+            transition: none !important;
+        }
 
-        /* hide the empty iframe that carries the script */
         [data-testid="stElementContainer"]:has(iframe[height="0"]) {
             position: absolute; width: 0; height: 0; overflow: hidden;
         }
@@ -586,23 +600,62 @@ def enable_header_shrink() -> None:
         <script>
         const win = window.parent;
         const doc = win.document;
-        if (win.__ppcShrink) doc.removeEventListener("scroll", win.__ppcShrink, true); 
-
-        let last = 0;
-        win.__ppcShrink = (e) => {
-            const el = e.target === doc ? doc.documentElement : e.target;
-            if (!el || !el.matches ||
-                !el.matches('[data-testid="stMain"], [data-testid="stAppViewContainer"], section.main, html')) return;
-            const y = el.scrollTop;
-            const dy = y - last;
-            if (y < 10) doc.body.classList.remove("ppc-compact");
-            else if (dy > 2) doc.body.classList.add("ppc-compact");
-            last = y;
+        const sync = (element) => {
+            const y = element ? element.scrollTop : 0;
+            doc.body.classList.toggle('ppc-compact', y > 0);
+            doc.body.classList.add('ppc-ready');
         };
-        doc.addEventListener("scroll", win.__ppcShrink, true);
+        if (win.__ppcHeaderShrinkHandler) {
+            doc.removeEventListener('scroll', win.__ppcHeaderShrinkHandler, true);
+        }
+        win.__ppcHeaderShrinkHandler = (event) => {
+            const target = event.target === doc ? doc.documentElement : event.target;
+            if (target && typeof target.scrollTop === 'number') sync(target);
+        };
+        doc.addEventListener('scroll', win.__ppcHeaderShrinkHandler, true);
+
+        win.__ppcHeaderShrinkSync = () => {
+            doc.body.classList.add('ppc-no-header-transition');
+            const elements = [
+                doc.querySelector('[data-testid="stMain"]'),
+                doc.querySelector('[data-testid="stAppViewContainer"]'),
+                doc.documentElement
+            ];
+            const element = elements.find((candidate) => candidate && candidate.scrollTop > 0) ||
+                elements.find((candidate) => candidate);
+            sync(element);
+            requestAnimationFrame(() => {
+                doc.body.classList.remove('ppc-no-header-transition');
+            });
+        };
+        win.__ppcHeaderShrinkSync();
         </script>
         """,
         height=0,
+    )
+
+def apply_navigation_theme() -> None:
+    """Apply shell colors before the selected navigation page is rendered."""
+    t = THEMES[current_theme()]
+    st.markdown(
+        f"""
+        <style>
+        html, body, .stApp, [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] {{
+            background-color: {t['app_bg']} !important;
+            color: {t['text']};
+        }}
+        [data-testid="stHeader"] {{
+            background-color: {t['header_bg']} !important;
+        }}
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarHeader"] {{
+            background-color: {t['sidebar_bg']} !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
 def apply_theme() -> None:
@@ -613,7 +666,9 @@ def apply_theme() -> None:
         f"--header-hover: {t['header_hover']}; --shadow: {SHADOW}; --sidebar-bg: {t['sidebar_bg']};"
         f"--chart-card-bg: {t['card_bg']}; --chart-card-border: {t['card_border']};"
         f"--divider: {t['divider']}; --dot: {t['dot']}; --app-bg: {t['app_bg']};"
-        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']}}}</style>",
+        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']}}}"
+        f'[data-testid="stMainBlockContainer"] :is(h1, h2, h3, h4, h5, h6) '
+        f'{{ color: {t["heading_text"]} !important; }}</style>',
         unsafe_allow_html=True
     )
 
@@ -892,7 +947,6 @@ html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) {
         st.markdown(DARK_CSS, unsafe_allow_html=True)
 
     enable_header_shrink()
-
 
 #visualisation border
 def chart_container(chart_id: str):
