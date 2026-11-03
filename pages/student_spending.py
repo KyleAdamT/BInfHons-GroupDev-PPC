@@ -271,6 +271,7 @@ st.markdown(
 )
 
 with chart_col:
+    st.subheader("Total sales by Age and Gender")
     try:
         # Prepare total sales by age group, separated by gender.
         def age_lines(gender: str) -> pd.DataFrame:
