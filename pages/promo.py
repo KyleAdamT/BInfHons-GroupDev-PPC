@@ -148,7 +148,6 @@ with controls_col:
         st.button(
             "All",
             on_click=_selected_all,
-            help="Select all discount brackets",
             icon=":material/done_all:",
             key="promo_select_all",
             width="content",
@@ -157,7 +156,6 @@ with controls_col:
         st.button(
             "None",
             on_click=_clear_all,
-            help="Deselect all discount brackets",
             icon=":material/remove_done:",
             key="promo_deselect_all",
             width="content",

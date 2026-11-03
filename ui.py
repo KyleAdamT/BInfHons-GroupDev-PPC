@@ -504,6 +504,47 @@ html body [data-baseweb="popover"]:not(:has([data-testid="stPopoverBody"])) labe
     background-color: #2f4566 !important;
 }
 
+/* chart hover tooltip: drawn on <body>, outside the flipped chart, so it needs its own dark colours */
+html body :is(#vg-tooltip-element, .vg-tooltip) {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--chart-card-border) !important;
+    color: var(--text) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+}
+html body :is(#vg-tooltip-element, .vg-tooltip) :is(table, tr, td, th, div, span, h2) {
+    background-color: transparent !important;
+    color: var(--text) !important;
+}
+html body :is(#vg-tooltip-element, .vg-tooltip) td.key {
+    color: var(--muted) !important;
+}
+html body :is(#vg-tooltip-element, .vg-tooltip) td.value {
+    color: var(--text) !important;
+}
+
+/* table search box */
+html body [data-testid="stDataFrame"] :is([class*="gdg-search"], [class*="search-bar"]) :is(input, div, span, p, label) {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    opacity: 1 !important;
+}
+html body [data-testid="stDataFrame"] :is([class*="gdg-search"], [class*="search-bar"]) input::placeholder {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    opacity: 1 !important;
+}
+
+/* secondary buttons in the main area (All / None etc.): clear hover state */
+html body [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover {
+    background-color: #3a6ea5 !important;
+    border-color: #6fbbdb !important;
+    color: #ffffff !important;
+}
+html body [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover :is(p, span, svg, [data-testid="stIconMaterial"]) {
+    color: #ffffff !important;
+    fill: #ffffff !important;
+}
+
 </style>
 """
 def enable_header_shrink() -> None:
@@ -784,6 +825,20 @@ def apply_theme() -> None:
 .metric-card .tt-key {color: var(--muted);}
 .metric-card .tt-val {color: var(--text); font-weight: 600;}
 
+/* help tooltips: appear instantly, hold briefly, then fade out slowly */
+@keyframes ppc-tooltip-fade {
+    0%, 35% {opacity: 1; visibility: visible;}
+    99%     {opacity: 0; visibility: visible;}
+    100%    {opacity: 0; visibility: hidden;}
+}
+html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]),
+html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) > div {
+    transition: none !important;
+}
+html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) {
+    animation: ppc-tooltip-fade 2s linear forwards;
+    pointer-events: none;
+}
         [data-testid="stMainBlockContainer"] {padding-top: 5.5rem;}
 
         /* collapse the empty elements that only carry CSS, so they don't add gaps above the title.
