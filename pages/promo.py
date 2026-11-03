@@ -13,6 +13,7 @@ from ui import (
     page_header,
     render_disclaimer,
     setup_page,
+    current_theme,
     sidebar_date_filter,
     chart_container,
     sorted_labels,
@@ -21,6 +22,22 @@ from ui import (
 
 setup_page("PPC Ltd.")
 page_header("Promotions & Pricing")
+promo_text = "#4A7BB0" if current_theme() == "light" else "#e6edf3"
+st.markdown(
+    f"""
+    <style>
+    [data-testid="stMainBlockContainer"] :is(h1, h2, h3, h4, h5, h6, p, li, strong, label) {{
+        color: {promo_text} !important;
+        -webkit-text-fill-color: {promo_text} !important;
+    }}
+    [data-testid="stMainBlockContainer"] [data-testid="stBaseButton-pills"] {{
+        color: {promo_text} !important;
+        -webkit-text-fill-color: {promo_text} !important;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 # matches how discounts are formatted in the db, e.g. 10% is stored as 0.1, not 10.
 STEP = 10

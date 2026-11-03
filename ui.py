@@ -47,12 +47,16 @@ SHADOW = BLACK_01            #disclaimer box shadow
 THEMES = {
     "light": dict(
         header_bg=BLUE_04, header_text=NAVY_01, header_hover=WHITE_01,
+        heading_text=BLUE_02,
+        account_text="#4A7BB0", account_button="#6194C7",
         sidebar_bg=BLUE_05, card_bg="#f4f8fb", card_border="#cbd9e5",
         divider="#e5e9ed", dot="#c7c7c7",
         app_bg="#ffffff", text="#31333F", muted="#6b7280", input_bg="#ffffff",
     ),
     "dark": dict(
         header_bg="#14243a", header_text="#e6edf3", header_hover=WHITE_01,
+        heading_text="#e6edf3",
+        account_text="#e6edf3", account_button="#223148",
         sidebar_bg="#162033", card_bg="#1a2535", card_border="#2f3f55",
         divider="#2f3f55", dot="#5b6678",
         app_bg="#0e1621", text="#e6edf3", muted="#9aa8ba", input_bg="#223148",
@@ -103,10 +107,11 @@ def apply_logo() -> None:
     colour = THEMES[current_theme()]["header_text"]
     st.logo(wide_logo(colour), icon_image=str(LOGO_BADGE), size="large")    
 
+
 DARK_CSS = """
 <style>
 /* page + text */
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background-color: var(--app-bg) !important; color: var(--text);
 }
 [data-testid="stMainBlockContainer"] :is(h1,h2,h3,h4,h5,h6,p,li,label,span,summary),
@@ -547,33 +552,40 @@ html body [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover :i
 
 </style>
 """
+
+
 def enable_header_shrink() -> None:
-    """Shrinks the header while scrolling down, restores it when scrolling up."""
+    """Resize the shell while scrolling without animating during page reruns."""
     st.markdown(
         """
         <style>
-        [data-testid="stHeader"],
-        [data-testid="stHeaderLogo"],
-        [data-testid="stSidebarHeader"],
-        [data-testid="stSidebarLogo"],
-        [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
-        [data-testid="stHeader"] a span {
+        body.ppc-scroll-transition [data-testid="stHeader"],
+        body.ppc-scroll-transition [data-testid="stHeaderLogo"],
+        body.ppc-scroll-transition [data-testid="stSidebarHeader"],
+        body.ppc-scroll-transition [data-testid="stSidebarLogo"],
+        body.ppc-scroll-transition [data-testid="stHeader"] a,
+        body.ppc-scroll-transition [data-testid="stHeader"] a p,
+        body.ppc-scroll-transition [data-testid="stHeader"] a span {
             transition: height .25s ease, min-height .25s ease, font-size .25s ease;
         }
 
-        .st-key-account_menu {
-            transition: translate .25s ease;
+        body.ppc-scroll-transition .st-key-account_menu {transition: translate .25s ease;}
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] {height: 3.75rem !important;}
+        body.ppc-compact.ppc-ready [data-testid="stHeaderLogo"] {
+            height: 3rem !important;
+            width: auto !important;
         }
-        body.ppc-compact [data-testid="stHeader"] {height: 3.75rem;}
-        body.ppc-compact [data-testid="stHeaderLogo"] {height: 3rem;}
-        body.ppc-compact [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
-        body.ppc-compact [data-testid="stSidebarLogo"] {height: 2.75rem;}
-        body.ppc-compact .st-key-account_menu {translate: 0 -0.875rem;}
-        body.ppc-compact [data-testid="stHeader"] a,
-        body.ppc-compact [data-testid="stHeader"] a p,
-        body.ppc-compact [data-testid="stHeader"] a span {font-size: 1.05rem !important;}
-
-        /* hide the empty iframe that carries the script */
+        body.ppc-compact.ppc-ready [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
+        [data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarLogo"] {
+            height: 4rem !important;
+            width: auto !important;
+        }
+        body.ppc-compact.ppc-ready .st-key-account_menu {translate: 0 -0.875rem;}
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] a,
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] a p,
+        body.ppc-compact.ppc-ready [data-testid="stHeader"] a span {
+            font-size: 1.05rem !important;
+        }
         [data-testid="stElementContainer"]:has(iframe[height="0"]) {
             position: absolute; width: 0; height: 0; overflow: hidden;
         }
@@ -586,23 +598,104 @@ def enable_header_shrink() -> None:
         <script>
         const win = window.parent;
         const doc = win.document;
-        if (win.__ppcShrink) doc.removeEventListener("scroll", win.__ppcShrink, true); 
-
-        let last = 0;
-        win.__ppcShrink = (e) => {
-            const el = e.target === doc ? doc.documentElement : e.target;
-            if (!el || !el.matches ||
-                !el.matches('[data-testid="stMain"], [data-testid="stAppViewContainer"], section.main, html')) return;
-            const y = el.scrollTop;
-            const dy = y - last;
-            if (y < 10) doc.body.classList.remove("ppc-compact");
-            else if (dy > 2) doc.body.classList.add("ppc-compact");
-            last = y;
+        let transitionTimer;
+        const sync = (element, animate) => {
+            const y = element ? element.scrollTop : 0;
+            if (animate) doc.body.classList.add('ppc-scroll-transition');
+            doc.body.classList.toggle('ppc-compact', y > 0);
+            doc.body.classList.add('ppc-ready');
+            if (animate) {
+                clearTimeout(transitionTimer);
+                transitionTimer = setTimeout(() => {
+                    doc.body.classList.remove('ppc-scroll-transition');
+                }, 300);
+            }
         };
-        doc.addEventListener("scroll", win.__ppcShrink, true);
+        if (win.__ppcHeaderShrinkHandler) {
+            doc.removeEventListener('scroll', win.__ppcHeaderShrinkHandler, true);
+        }
+        win.__ppcHeaderShrinkHandler = (event) => {
+            const target = event.target === doc ? doc.documentElement : event.target;
+            if (target && typeof target.scrollTop === 'number') sync(target, true);
+        };
+        doc.addEventListener('scroll', win.__ppcHeaderShrinkHandler, true);
+
+        win.__ppcHeaderShrinkSync = () => {
+            const elements = [
+                doc.querySelector('[data-testid="stMain"]'),
+                doc.querySelector('[data-testid="stAppViewContainer"]'),
+                doc.documentElement
+            ];
+            const element = elements.find((candidate) => candidate && candidate.scrollTop > 0) ||
+                elements.find((candidate) => candidate);
+            sync(element, false);
+        };
+        win.__ppcHeaderShrinkSync();
         </script>
         """,
         height=0,
+    )
+
+def apply_navigation_theme() -> None:
+    """Apply shell colors before the selected navigation page is rendered."""
+    t = THEMES[current_theme()]
+    st.markdown(
+        f"""
+        <style>
+        html, body, .stApp, [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] {{
+            background-color: {t['app_bg']} !important;
+            color: {t['text']};
+        }}
+        [data-testid="stHeader"] {{
+            height: 5.5rem !important;
+            background-color: {t['header_bg']} !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            z-index: 999999 !important;
+        }}
+        [data-testid="stHeaderLogo"] {{
+            height: 4.5rem !important;
+            max-width: none;
+        }}
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarContent"],
+        [data-testid="stSidebarHeader"] {{
+            background-color: {t['sidebar_bg']} !important;
+        }}
+        [data-testid="stSidebar"] {{
+            position: fixed !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            height: 100vh !important;
+            z-index: 1000001 !important;
+        }}
+        [data-testid="stSidebarHeader"] {{
+            min-height: 5.5rem !important;
+        }}
+        [data-testid="stSidebarLogo"] {{
+            height: 4rem !important;
+            max-width: none;
+        }}
+        [data-testid="stHeader"] a,
+        [data-testid="stHeader"] button,
+        [data-testid="stHeader"] span,
+        [data-testid="stHeader"] p,
+        [data-testid="stHeader"] svg {{
+            color: {t['header_text']} !important;
+            fill: {t['header_text']} !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }}
+        [data-testid="stHeader"] a,
+        [data-testid="stHeader"] a p,
+        [data-testid="stHeader"] a span {{
+            font-size: 1.25rem !important;
+            font-weight: 600 !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
 def apply_theme() -> None:
@@ -613,7 +706,11 @@ def apply_theme() -> None:
         f"--header-hover: {t['header_hover']}; --shadow: {SHADOW}; --sidebar-bg: {t['sidebar_bg']};"
         f"--chart-card-bg: {t['card_bg']}; --chart-card-border: {t['card_border']};"
         f"--divider: {t['divider']}; --dot: {t['dot']}; --app-bg: {t['app_bg']};"
-        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']}}}</style>",
+        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']};"
+        f"--heading-text: {t['heading_text']}; --interactive-text: {t['heading_text']};"
+        f"--account-text: {t['account_text']}; --account-button: {t['account_button']}}}"
+        f'[data-testid="stMainBlockContainer"] :is(h1, h2, h3, h4, h5, h6) '
+        f'{{ color: {t["heading_text"]} !important; }}</style>',
         unsafe_allow_html=True
     )
 
@@ -687,11 +784,33 @@ def apply_theme() -> None:
         [data-testid="stPopoverBody"]:has([class*="st-key-insight_popup_"]) > div {
             padding-bottom: 0 !important;
         }
+        .st-key-settings-account-card {
+            border-color: var(--chart-card-border) !important;
+        }
+        .st-key-settings-account-card :is(p, strong, label, span) {
+            color: var(--account-text) !important;
+            -webkit-text-fill-color: var(--account-text) !important;
+        }
+        .st-key-settings-account-card [data-testid="stBaseButton-primary"] {
+            background-color: var(--account-button) !important;
+            border-color: var(--account-button) !important;
+            border-radius: 0.5rem !important;
+        }
+        .st-key-settings-account-card [data-testid="stBaseButton-primary"],
+        .st-key-settings-account-card [data-testid="stBaseButton-primary"] * {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+        }
         div[class*="st-key-insight_"] [data-testid="stPopoverButton"] {
             width: 7rem !important;
             min-width: 7rem !important;
             height: 2.5rem;
             padding: 0 0.75rem !important;
+        }
+        html body div[class*="st-key-insight_"] [data-testid="stPopoverButton"],
+        html body div[class*="st-key-insight_"] [data-testid="stPopoverButton"] * {
+            color: var(--interactive-text) !important;
+            -webkit-text-fill-color: var(--interactive-text) !important;
         }
         div[class*="st-key-insight_popup_"] {
             padding: 0.5rem 0.4rem 0;
@@ -892,7 +1011,6 @@ html body div[data-baseweb="popover"]:has([data-testid="stTooltipContent"]) {
         st.markdown(DARK_CSS, unsafe_allow_html=True)
 
     enable_header_shrink()
-
 
 #visualisation border
 def chart_container(chart_id: str):

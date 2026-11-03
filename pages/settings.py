@@ -1191,7 +1191,7 @@ for tab_title, tab in zip(tab_titles, tabs):
                     else:
                         account_details.append(("Franchise", group_rows[0]["group"]))
 
-            with st.container(border=True):
+            with st.container(border=True, key="settings-account-card"):
                 detail_columns = st.columns(2)
                 for index, (label, value) in enumerate(account_details):
                     with detail_columns[index % 2]:
