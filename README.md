@@ -53,8 +53,8 @@ Streamlit will print a local URL to open in your browser.
 
 ## Developers
 
-Kyle Titus (2507492)
+Kyle Titus (2507492) Lead Developer
 
-Rachel Parons (23732059)
+Rachel Parons (23732059) ITBA + QA
 
-Jade van Reenen (27415465)
+Jade van Reenen (27415465) Project Manager
