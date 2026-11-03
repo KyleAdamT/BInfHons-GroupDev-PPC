@@ -79,7 +79,7 @@ def _save_own_credential(
         if _is_duplicate_username_error(response):
             _show_duplicate_username_error()
         else:
-            st.error("Supabase did not confirm that your credentials were updated.")
+            st.error("Your credentials were not updated.")
         return False
 
     if field != "password":
@@ -171,8 +171,8 @@ def _render_own_credential_editor(profile: dict) -> None:
 
 def _render_credential_editor(user: dict, form_key: str) -> None:
     role = get_user_profile().get("role")
-    is_superuser = role == "Superuser"
-    is_manager = role == "Manager"
+    is_superuser = role == "superuser"
+    is_manager = role == "manager"
     if not is_superuser and not is_manager:
         st.error("You are not allowed to edit this account.")
         return
@@ -291,7 +291,7 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
         if _is_duplicate_username_error(response):
             _show_duplicate_username_error()
         else:
-            st.error("Supabase did not confirm that the credentials were updated.")
+            st.error("Credentials were not updated.")
         return
 
     user.update(profile_updates)
@@ -714,7 +714,7 @@ def _render_superuser_add_account() -> None:
             _show_duplicate_username_error()
         else:
             st.error(
-                "Could not create the account through Supabase"
+                "Could not create the account"
                 f"{status_text}: {error}. Check the function's authentication "
                 "configuration and logs."
             )
