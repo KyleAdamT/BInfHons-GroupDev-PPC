@@ -557,16 +557,17 @@ def enable_header_shrink() -> None:
     st.markdown(
         """
         <style>
-        [data-testid="stHeader"],
-        [data-testid="stHeaderLogo"],
-        [data-testid="stSidebarHeader"],
-        [data-testid="stSidebarLogo"],
-        [data-testid="stHeader"] a, [data-testid="stHeader"] a p,
-        [data-testid="stHeader"] a span {
+        body.ppc-scroll-transition [data-testid="stHeader"],
+        body.ppc-scroll-transition [data-testid="stHeaderLogo"],
+        body.ppc-scroll-transition [data-testid="stSidebarHeader"],
+        body.ppc-scroll-transition [data-testid="stSidebarLogo"],
+        body.ppc-scroll-transition [data-testid="stHeader"] a,
+        body.ppc-scroll-transition [data-testid="stHeader"] a p,
+        body.ppc-scroll-transition [data-testid="stHeader"] a span {
             transition: height .25s ease, min-height .25s ease, font-size .25s ease;
         }
 
-        .st-key-account_menu {transition: translate .25s ease;}
+        body.ppc-scroll-transition .st-key-account_menu {transition: translate .25s ease;}
         body.ppc-compact.ppc-ready [data-testid="stHeader"] {height: 3.75rem !important;}
         body.ppc-compact.ppc-ready [data-testid="stHeaderLogo"] {height: 3rem;}
         body.ppc-compact.ppc-ready [data-testid="stSidebarHeader"] {min-height: 3.75rem;}
@@ -577,17 +578,6 @@ def enable_header_shrink() -> None:
         body.ppc-compact.ppc-ready [data-testid="stHeader"] a span {
             font-size: 1.05rem !important;
         }
-        body.ppc-no-header-transition [data-testid="stHeader"],
-        body.ppc-no-header-transition [data-testid="stHeaderLogo"],
-        body.ppc-no-header-transition [data-testid="stSidebarHeader"],
-        body.ppc-no-header-transition [data-testid="stSidebarLogo"],
-        body.ppc-no-header-transition [data-testid="stHeader"] a,
-        body.ppc-no-header-transition [data-testid="stHeader"] a p,
-        body.ppc-no-header-transition [data-testid="stHeader"] a span,
-        body.ppc-no-header-transition .st-key-account_menu {
-            transition: none !important;
-        }
-
         [data-testid="stElementContainer"]:has(iframe[height="0"]) {
             position: absolute; width: 0; height: 0; overflow: hidden;
         }
@@ -600,22 +590,27 @@ def enable_header_shrink() -> None:
         <script>
         const win = window.parent;
         const doc = win.document;
-        const sync = (element) => {
+        const sync = (element, animate) => {
             const y = element ? element.scrollTop : 0;
+            if (animate) doc.body.classList.add('ppc-scroll-transition');
             doc.body.classList.toggle('ppc-compact', y > 0);
             doc.body.classList.add('ppc-ready');
+            if (animate) {
+                requestAnimationFrame(() => {
+                    doc.body.classList.remove('ppc-scroll-transition');
+                });
+            }
         };
         if (win.__ppcHeaderShrinkHandler) {
             doc.removeEventListener('scroll', win.__ppcHeaderShrinkHandler, true);
         }
         win.__ppcHeaderShrinkHandler = (event) => {
             const target = event.target === doc ? doc.documentElement : event.target;
-            if (target && typeof target.scrollTop === 'number') sync(target);
+            if (target && typeof target.scrollTop === 'number') sync(target, true);
         };
         doc.addEventListener('scroll', win.__ppcHeaderShrinkHandler, true);
 
         win.__ppcHeaderShrinkSync = () => {
-            doc.body.classList.add('ppc-no-header-transition');
             const elements = [
                 doc.querySelector('[data-testid="stMain"]'),
                 doc.querySelector('[data-testid="stAppViewContainer"]'),
@@ -623,10 +618,7 @@ def enable_header_shrink() -> None:
             ];
             const element = elements.find((candidate) => candidate && candidate.scrollTop > 0) ||
                 elements.find((candidate) => candidate);
-            sync(element);
-            requestAnimationFrame(() => {
-                doc.body.classList.remove('ppc-no-header-transition');
-            });
+            sync(element, false);
         };
         win.__ppcHeaderShrinkSync();
         </script>
@@ -646,12 +638,50 @@ def apply_navigation_theme() -> None:
             color: {t['text']};
         }}
         [data-testid="stHeader"] {{
+            height: 5.5rem !important;
             background-color: {t['header_bg']} !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            z-index: 999999 !important;
+        }}
+        [data-testid="stHeaderLogo"] {{
+            height: 4.5rem !important;
+            max-width: none;
         }}
         [data-testid="stSidebar"],
         [data-testid="stSidebarContent"],
         [data-testid="stSidebarHeader"] {{
             background-color: {t['sidebar_bg']} !important;
+        }}
+        [data-testid="stSidebar"] {{
+            position: fixed !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            height: 100vh !important;
+            z-index: 1000001 !important;
+        }}
+        [data-testid="stSidebarHeader"] {{
+            min-height: 5.5rem !important;
+        }}
+        [data-testid="stSidebarLogo"] {{
+            height: 4rem !important;
+            max-width: none;
+        }}
+        [data-testid="stHeader"] a,
+        [data-testid="stHeader"] button,
+        [data-testid="stHeader"] span,
+        [data-testid="stHeader"] p,
+        [data-testid="stHeader"] svg {{
+            color: {t['header_text']} !important;
+            fill: {t['header_text']} !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }}
+        [data-testid="stHeader"] a,
+        [data-testid="stHeader"] a p,
+        [data-testid="stHeader"] a span {{
+            font-size: 1.25rem !important;
+            font-weight: 600 !important;
         }}
         </style>
         """,

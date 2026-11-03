@@ -2,7 +2,7 @@ from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
 from db import _pharmacy_name, get_user_client
-from ui import apply_logo, apply_navigation_theme, current_theme, LOGO_BADGE
+from ui import BLUE_02, THEMES, apply_logo, apply_navigation_theme, current_theme, LOGO_BADGE
 
 st.set_page_config(page_title="PPC Ltd.", page_icon=str(LOGO_BADGE), layout="wide")
 
@@ -70,17 +70,18 @@ if st.session_state.get("logged_in", False):
 
     #style the st.popover to be a circular button with a user icon in its centre
     if current_user is not None:
-        st.html(
-            """
+        account_theme = THEMES[current_theme()]
+        st.markdown(
+            f"""
             <style>
-            .st-key-account_menu {
+            .st-key-account_menu {{
                 position: fixed;
                 top: 22px;
                 right: 50px;
                 z-index: 1000000;
-            }
+            }}
 
-            .st-key-account_menu button {
+            .st-key-account_menu button {{
                 display: flex;
                 width: 42px;
                 min-width: 42px;
@@ -93,32 +94,37 @@ if st.session_state.get("logged_in", False):
                 justify-content: center;
                 position: relative;
                 transition: transform 0.3s ease
-            }
+            }}
 
-            .st-key-account_menu button:hover {
+            .st-key-account_menu button:hover {{
                 transform: scale(1.1);
-            }
+            }}
 
-            .st-key-account_menu button [data-testid="stIconMaterial"]:first-of-type {
+            .st-key-account_menu button [data-testid="stIconMaterial"]:first-of-type {{
                 position: absolute;
                 left: 50%;
                 top: 50%;
                 font-size: 34px !important;
                 transform: translate(-50%, -50%);
-            }
+            }}
 
-            .st-key-account_menu [data-testid="stPopoverButton"] > div > div[aria-hidden="true"] {
+            html body .st-key-account_menu button :is([data-testid="stIconMaterial"], svg, span) {{
+                color: {account_theme["header_text"]} !important;
+                fill: {account_theme["header_text"]} !important;
+            }}
+
+            .st-key-account_menu [data-testid="stPopoverButton"] > div > div[aria-hidden="true"] {{
                 display: none !important;
-            }
+            }}
 
-            .st-key-account_menu button p {
+            .st-key-account_menu button p {{
                 width: 0;
                 margin: 0;
                 overflow: hidden;
                 font-size: 0;
-            }
+            }}
 
-            [data-testid="stPopoverBody"] {
+            [data-testid="stPopoverBody"] {{
                 box-sizing: border-box;
                 width: 17rem !important;
                 min-width: 0 !important;
@@ -126,32 +132,54 @@ if st.session_state.get("logged_in", False):
                 max-height: calc(100vh - 2rem) !important;
                 padding: 0.75rem !important;
                 overflow-y: auto;
-            }
+            }}
 
-            [data-testid="stPopoverBody"] p {
+            [data-testid="stPopoverBody"] p {{
                 margin: 0 !important;
                 line-height: 1.35;
-            }
+            }}
 
-            .st-key-account_profile {
+            [data-testid="stPopoverBody"] h1,
+            [data-testid="stPopoverBody"] h2,
+            [data-testid="stPopoverBody"] h3 {{
+                color: {account_theme["heading_text"]} !important;
+            }}
+
+            html body [data-testid="stPopoverBody"] :is(p, label, span, div, button) {{
+                color: {account_theme["text"]} !important;
+                -webkit-text-fill-color: {account_theme["text"]} !important;
+            }}
+
+            html body [data-testid="stPopoverBody"] strong {{
+                color: {account_theme["heading_text"]} !important;
+                -webkit-text-fill-color: {account_theme["heading_text"]} !important;
+            }}
+
+            html body [data-testid="stPopoverBody"] :is(a, a *) {{
+                color: {BLUE_02} !important;
+                -webkit-text-fill-color: {BLUE_02} !important;
+            }}
+
+            .st-key-account_profile {{
                 padding-bottom: 0.75rem;
-            }
+            }}
 
-            .st-key-account_footer [data-testid="stVerticalBlock"] {
+            .st-key-account_footer [data-testid="stVerticalBlock"] {{
                 gap: 0.4rem;
-            }
+            }}
 
-            .st-key-account_footer hr {
+            .st-key-account_footer hr {{
                 margin: 0.25rem 0;
-            }
+            }}
 
             </style>
-            """
+            """,
+            unsafe_allow_html=True,
         )
 
          # dark mode: make the round profile button dark too
         if current_theme() == "dark":
-            st.html(
+            st.markdown(
                 """
                 <style>
                 .st-key-account_menu button {
@@ -164,7 +192,8 @@ if st.session_state.get("logged_in", False):
                     fill: #223148 !important;
                 }
                 </style>
-                """
+                """,
+                unsafe_allow_html=True,
             )
 
         #popover menu for account information, only visible when user is logged in
