@@ -55,6 +55,6 @@ Streamlit will print a local URL to open in your browser.
 
 Kyle Titus (2507492)
 
-Rachel
+Rachel Parons (23732059)
 
-Jade
+Jade van Reenen (27415465)
