@@ -35,7 +35,7 @@ def bracket_scheme(step: int) -> tuple[list[float], list[str]]:
 
 DATA_MIN, DATA_MAX = get_transaction_date_bounds()
 if DATA_MIN is None or DATA_MAX is None:
-    st.warning("No transactions found for this pharmacy selection.")
+    st.warning("No transactions found for this Organisation selection.")
     st.stop()
 
 range_start, range_end, view_by = sidebar_date_filter(
