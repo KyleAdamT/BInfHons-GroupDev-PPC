@@ -45,7 +45,7 @@ def do_login(email: str, password: str) -> None:
             .table("users")
             .select(
                 "user_id, first_name, last_name, username, "
-                "email, phone, role, vendor_id"
+                "email, phone, role, vendor_id, group_id"
             )
             .eq("user_id", auth_user_id)
             .single()

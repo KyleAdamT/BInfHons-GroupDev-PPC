@@ -466,7 +466,8 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     user_response = (
         client.table("users")
         .select(
-            "user_id, first_name, last_name, username, email, phone, role, vendor_id"
+            "user_id, first_name, last_name, username, email, phone, "
+            "role, vendor_id, group_id"
         )
         .order("last_name")
         .execute()
@@ -1050,6 +1051,28 @@ for tab_title, tab in zip(tab_titles, tabs):
                 account_details.append(
                     ("Organisation", _pharmacy_name(vendor_id, vendors))
                 )
+
+            group_id = profile.get("group_id")
+            if is_manager and group_id is not None:
+                try:
+                    group_rows = (
+                        get_user_client()
+                        .table("vendor_group")
+                        .select("id, group")
+                        .eq("id", group_id)
+                        .limit(1)
+                        .execute()
+                        .data
+                    )
+                except Exception as error:
+                    st.error(f"Could not load your franchise name: {error}")
+                else:
+                    if not group_rows:
+                        st.error(
+                            "Your account is linked to a franchise group that could not be found."
+                        )
+                    else:
+                        account_details.append(("Franchise", group_rows[0]["group"]))
 
             with st.container(border=True):
                 detail_columns = st.columns(2)

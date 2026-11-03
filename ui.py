@@ -994,6 +994,70 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
         st.session_state["selected_vendor_id"] = (
             None if choice in (None, ALL_PHARMACIES) else choice
         )
+        st.session_state["selected_group_id"] = None
+    elif current_user.get("role") == "manager" and current_user.get("group_id"):
+        vendor_rows = (
+            get_user_client()
+            .table("vendor_group_members")
+            .select("vendor_id")
+            .eq("group_id", current_user["group_id"])
+            .execute()
+            .data
+        )
+        if vendor_rows is None:
+            raise RuntimeError("Supabase returned no franchise branch data.")
+
+        vendor_ids = [row["vendor_id"] for row in vendor_rows]
+        vendor_response = (
+            get_user_client()
+            .table("vendors")
+            .select("id, name")
+            .in_("id", vendor_ids)
+            .order("name")
+            .execute()
+        )
+        if vendor_response.data is None:
+            raise RuntimeError("Supabase returned no franchise pharmacy data.")
+
+        vendor_names = {row["id"]: row["name"] for row in vendor_response.data}
+        ALL_FRANCHISE = "__all_franchise__"
+        own_vendor_id = current_user.get("vendor_id")
+        if own_vendor_id not in vendor_names:
+            raise RuntimeError(
+                "Your assigned pharmacy is not included in your franchise group."
+            )
+        options = [
+            own_vendor_id,
+            *[
+                vendor_id
+                for vendor_id in vendor_names
+                if vendor_id != own_vendor_id
+            ],
+            ALL_FRANCHISE,
+        ]
+
+        with st.sidebar:
+            choice = st.selectbox(
+                "Pharmacy view",
+                options=options,
+                index=options.index(own_vendor_id) if own_vendor_id in options else 0,
+                format_func=lambda vendor_id: (
+                    "All franchise branches"
+                    if vendor_id == ALL_FRANCHISE
+                    else vendor_names[vendor_id]
+                ),
+                key="franchise_pharmacy_choice",
+            )
+
+        if choice == ALL_FRANCHISE:
+            st.session_state["selected_vendor_id"] = None
+            st.session_state["selected_group_id"] = current_user["group_id"]
+        else:
+            st.session_state["selected_vendor_id"] = choice
+            st.session_state["selected_group_id"] = None
+    else:
+        st.session_state["selected_vendor_id"] = current_user.get("vendor_id")
+        st.session_state["selected_group_id"] = None
 
 def page_header(title: str) -> None:
     """Page title on the left."""
