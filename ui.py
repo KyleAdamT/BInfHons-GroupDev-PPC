@@ -989,11 +989,6 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
                 ),
                 key="pharmacy_choice",
             )
-            displayed_pharmacy = (
-                "All pharmacies"
-                if choice in (None, ALL_PHARMACIES)
-                else vendor_names[choice]
-            )
 
         # db.py reads this key: None means "all pharmacies"
         st.session_state["selected_vendor_id"] = (
@@ -1061,8 +1056,22 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
             st.session_state["selected_vendor_id"] = choice
             st.session_state["selected_group_id"] = None
     else:
-        st.session_state["selected_vendor_id"] = current_user.get("vendor_id")
+        vendor_id = current_user.get("vendor_id")
+        st.session_state["selected_vendor_id"] = vendor_id
         st.session_state["selected_group_id"] = None
+        vendor_rows = (
+            get_user_client()
+            .table("vendors")
+            .select("name")
+            .eq("id", vendor_id)
+            .execute()
+            .data
+        )
+        if not vendor_rows:
+            st.error("Unable to determine the organisation assigned to your account.")
+            st.stop()
+        with st.sidebar:
+            st.info(f"Showing data for: **{vendor_rows[0]['name']}**")
 
 def page_header(title: str) -> None:
     """Page title on the left."""
