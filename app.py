@@ -2,7 +2,7 @@ from pathlib import Path
 import streamlit as st
 from st_supabase_connection import SupabaseConnection
 from db import _pharmacy_name, get_user_client
-from ui import BLUE_02, THEMES, apply_logo, apply_navigation_theme, current_theme, LOGO_BADGE
+from ui import BLUE_02, THEMES, WHITE_01, apply_logo, apply_navigation_theme, current_theme, LOGO_BADGE
 
 st.set_page_config(page_title="PPC Ltd.", page_icon=str(LOGO_BADGE), layout="wide")
 
@@ -71,6 +71,11 @@ if st.session_state.get("logged_in", False):
     #style the st.popover to be a circular button with a user icon in its centre
     if current_user is not None:
         account_theme = THEMES[current_theme()]
+        account_text = BLUE_02 if current_theme() == "light" else account_theme["text"]
+        account_heading = BLUE_02 if current_theme() == "light" else account_theme["heading_text"]
+        account_icon = BLUE_02 if current_theme() == "light" else "#223148"
+        account_surface = WHITE_01 if current_theme() == "light" else account_theme["card_bg"]
+        account_border = "#cbd9e5" if current_theme() == "light" else account_theme["card_border"]
         st.markdown(
             f"""
             <style>
@@ -87,9 +92,9 @@ if st.session_state.get("logged_in", False):
                 min-width: 42px;
                 height: 42px;
                 padding: 0 !important;
-                border: 1px solid #d3d3d3 !important;
+                border: 1px solid {account_border} !important;
                 border-radius: 50% !important;
-                background-color: #f0f2f6 !important;
+                background-color: {account_surface} !important;
                 align-items: center;
                 justify-content: center;
                 position: relative;
@@ -109,8 +114,8 @@ if st.session_state.get("logged_in", False):
             }}
 
             html body .st-key-account_menu button :is([data-testid="stIconMaterial"], svg, span) {{
-                color: {account_theme["header_text"]} !important;
-                fill: {account_theme["header_text"]} !important;
+                color: {account_icon} !important;
+                fill: {account_icon} !important;
             }}
 
             .st-key-account_menu [data-testid="stPopoverButton"] > div > div[aria-hidden="true"] {{
@@ -126,6 +131,8 @@ if st.session_state.get("logged_in", False):
 
             [data-testid="stPopoverBody"] {{
                 box-sizing: border-box;
+                background-color: {account_surface} !important;
+                border: 1px solid {account_border} !important;
                 width: 17rem !important;
                 min-width: 0 !important;
                 max-width: calc(100vw - 2rem) !important;
@@ -142,22 +149,30 @@ if st.session_state.get("logged_in", False):
             [data-testid="stPopoverBody"] h1,
             [data-testid="stPopoverBody"] h2,
             [data-testid="stPopoverBody"] h3 {{
-                color: {account_theme["heading_text"]} !important;
+                color: {account_heading} !important;
             }}
 
             html body [data-testid="stPopoverBody"] :is(p, label, span, div, button) {{
-                color: {account_theme["text"]} !important;
-                -webkit-text-fill-color: {account_theme["text"]} !important;
+                color: {account_text} !important;
+                -webkit-text-fill-color: {account_text} !important;
             }}
 
             html body [data-testid="stPopoverBody"] strong {{
-                color: {account_theme["heading_text"]} !important;
-                -webkit-text-fill-color: {account_theme["heading_text"]} !important;
+                color: {account_heading} !important;
+                -webkit-text-fill-color: {account_heading} !important;
             }}
 
             html body [data-testid="stPopoverBody"] :is(a, a *) {{
                 color: {BLUE_02} !important;
                 -webkit-text-fill-color: {BLUE_02} !important;
+            }}
+
+            html body [data-testid="stPopoverBody"] .st-key-btn_settings button,
+            html body [data-testid="stPopoverBody"] .st-key-btn_logout button {{
+                background-color: {account_surface} !important;
+                border-color: {account_border} !important;
+                color: {account_text} !important;
+                -webkit-text-fill-color: {account_text} !important;
             }}
 
             .st-key-account_profile {{

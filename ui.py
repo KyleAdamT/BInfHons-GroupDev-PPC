@@ -696,7 +696,8 @@ def apply_theme() -> None:
         f"--header-hover: {t['header_hover']}; --shadow: {SHADOW}; --sidebar-bg: {t['sidebar_bg']};"
         f"--chart-card-bg: {t['card_bg']}; --chart-card-border: {t['card_border']};"
         f"--divider: {t['divider']}; --dot: {t['dot']}; --app-bg: {t['app_bg']};"
-        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']}}}"
+        f"--text: {t['text']}; --muted: {t['muted']}; --input-bg: {t['input_bg']};"
+        f"--heading-text: {t['heading_text']}; --interactive-text: {t['heading_text']}}}"
         f'[data-testid="stMainBlockContainer"] :is(h1, h2, h3, h4, h5, h6) '
         f'{{ color: {t["heading_text"]} !important; }}</style>',
         unsafe_allow_html=True
@@ -777,6 +778,11 @@ def apply_theme() -> None:
             min-width: 7rem !important;
             height: 2.5rem;
             padding: 0 0.75rem !important;
+        }
+        html body div[class*="st-key-insight_"] [data-testid="stPopoverButton"],
+        html body div[class*="st-key-insight_"] [data-testid="stPopoverButton"] * {
+            color: var(--interactive-text) !important;
+            -webkit-text-fill-color: var(--interactive-text) !important;
         }
         div[class*="st-key-insight_popup_"] {
             padding: 0.5rem 0.4rem 0;
