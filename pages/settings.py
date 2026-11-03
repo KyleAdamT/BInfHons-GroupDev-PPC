@@ -74,7 +74,10 @@ def _save_own_credential(
         if _is_duplicate_username_error(error):
             _show_duplicate_username_error()
         else:
-            st.error(f"Could not update your credentials{status_text}: {error}")
+            st.error(
+                f"Could not update your credentials{status_text}. "
+                "Please contact backend administrators."
+            )
         return False
 
     message = response.get("message") if isinstance(response, dict) else None
@@ -82,7 +85,10 @@ def _save_own_credential(
         if _is_duplicate_username_error(response):
             _show_duplicate_username_error()
         else:
-            st.error("Supabase did not confirm that your credentials were updated.")
+            st.error(
+                "Your credentials could not be updated. "
+                "Please contact backend administrators."
+            )
         return False
 
     if field != "password":
@@ -172,7 +178,7 @@ def _render_own_credential_editor(profile: dict) -> None:
     with st.expander("Security", expanded=False):
         _render_own_credential_field(profile, "password", "Password")
 
-# managers may edit employees at their pharmacy, while superusers use the broader
+# managers may edit employees at their organisation, while superusers use the broader
 # account-editing function with server-side auth checks.
 def _render_credential_editor(user: dict, form_key: str) -> None:
     role = get_user_profile().get("role")
@@ -293,7 +299,10 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
         if _is_duplicate_username_error(error):
             _show_duplicate_username_error()
         else:
-            st.error(f"Could not update this account{status_text}: {error}")
+            st.error(
+                f"Could not update this account{status_text}. "
+                "Please contact backend administrators."
+            )
         return
 
     message = response.get("message") if isinstance(response, dict) else None
@@ -301,22 +310,25 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
         if _is_duplicate_username_error(response):
             _show_duplicate_username_error()
         else:
-            st.error("Supabase did not confirm that the credentials were updated.")
+            st.error(
+                "The account credentials could not be updated. "
+                "Please contact backend administrators."
+            )
         return
 
     user.update(profile_updates)
     st.success("The account credentials were updated.")
 
 
-# add a new user. this user exists underneath the current logged-in manager in the hiearchy
+# add an employee. this employee exists underneath the current logged-in manager in the hierarchy
 # the form is reset after a successful submission, and a success message is displayed.
-def _render_add_user() -> None:
-    st.subheader("Add a user")
-    st.caption("Create an employee account for your pharmacy. " \
+def _render_add_employee() -> None:
+    st.subheader("Add an employee")
+    st.caption("Create an employee account for your organisation. " \
                "Set a temporary initial password and share it with the employee through a secure channel. " 
                "They can change it after signing in.")
 
-    if st.session_state.pop("manager_add_user_reset", False):
+    if st.session_state.pop("manager_add_employee_reset", False):
         for field in (
             "first_name",
             "last_name",
@@ -326,49 +338,49 @@ def _render_add_user() -> None:
             "initial_password",
             "password_repeat",
         ):
-            st.session_state[f"manager_add_user_{field}"] = ""
-        st.success(st.session_state.pop("manager_add_user_success"))
+            st.session_state[f"manager_add_employee_{field}"] = ""
+        st.success(st.session_state.pop("manager_add_employee_success"))
 
     form_columns = st.columns([1, 2, 1])
     with form_columns[1]:
-        with st.form("manager_add_user"):
+        with st.form("manager_add_employee"):
             first_name, last_name = st.columns(2)
             with first_name:
                 first_name_value = st.text_input(
-                    "First name", key="manager_add_user_first_name"
+                    "First name", key="manager_add_employee_first_name"
                 )
             with last_name:
                 last_name_value = st.text_input(
-                    "Last name", key="manager_add_user_last_name"
+                    "Last name", key="manager_add_employee_last_name"
                 )
             username_column, phone_column = st.columns(2)
             with username_column:
                 username = st.text_input(
-                    "Username", key="manager_add_user_username"
+                    "Username", key="manager_add_employee_username"
                 )
             with phone_column:
                 phone = st.text_input(
-                    "Phone number", key="manager_add_user_phone"
+                    "Phone number", key="manager_add_employee_phone"
                 )
-            email = st.text_input("Email", key="manager_add_user_email")
+            email = st.text_input("Email", key="manager_add_employee_email")
             password_column, password_repeat_column = st.columns(2)
             with password_column:
                 initial_password = st.text_input(
                     "Initial password",
                     type="password",
-                    key="manager_add_user_initial_password",
+                    key="manager_add_employee_initial_password",
                 )
             with password_repeat_column:
                 password_repeat = st.text_input(
                     "Confirm initial password",
                     type="password",
-                    key="manager_add_user_password_repeat",
+                    key="manager_add_employee_password_repeat",
                 )
             submit_column, validation_column = st.columns(
                 [1, 5], vertical_alignment="bottom"
             )
             with submit_column:
-                submitted = st.form_submit_button("Create user", type="primary")
+                submitted = st.form_submit_button("Create employee", type="primary")
             with validation_column:
                 validation_message = st.empty()
 
@@ -378,7 +390,7 @@ def _render_add_user() -> None:
     # normalises inputted user detail ahead of being sent to
     # supabase edge function for validation and creation
     # failure upon validation will display a warning and return early
-    user_details = {
+    employee_details = {
         "first_name": first_name_value.strip(),
         "last_name": last_name_value.strip(),
         "username": username.strip(),
@@ -386,12 +398,12 @@ def _render_add_user() -> None:
         "email": email.strip().lower(),
     }
     required_fields = ("first_name", "last_name", "username", "email")
-    if any(not user_details[field] for field in required_fields):
+    if any(not employee_details[field] for field in required_fields):
         validation_message.markdown(
             "**:red[Please complete first name, last name, username, and email.]**"
         )
         return
-    if "@" not in user_details["email"]:
+    if "@" not in employee_details["email"]:
         validation_message.markdown("**:red[Enter a valid email address.]**")
         return
 
@@ -402,21 +414,27 @@ def _render_add_user() -> None:
         )
         return
 
-    user_details["password"] = initial_password
+    employee_details["password"] = initial_password
 
     try:
         response = get_user_client().functions.invoke(
             "manager-create-user",
-            {"body": user_details, "responseType": "json"},
+            {"body": employee_details, "responseType": "json"},
         )
     except Exception as error:
         status = getattr(error, "status", None)
         if _is_duplicate_username_error(error):
             _show_duplicate_username_error()
         elif status is not None:
-            st.error(f"Could not create the user (HTTP {status}): {error}")
+            st.error(
+                f"Could not create the employee (HTTP {status}). "
+                "Please contact backend administrators."
+            )
         else:
-            st.error(f"Could not create the user: {error}")
+            st.error(
+                "Could not create the employee. "
+                "Please contact backend administrators."
+            )
         return
 
     message = response.get("message") if isinstance(response, dict) else None
@@ -424,16 +442,19 @@ def _render_add_user() -> None:
         _show_duplicate_username_error()
         return
     if message == "User created.":
-        st.session_state["manager_add_user_success"] = "User added successfully."
-        st.session_state["manager_add_user_reset"] = True
+        st.session_state["manager_add_employee_success"] = "Employee added successfully."
+        st.session_state["manager_add_employee_reset"] = True
         st.rerun()
     else:
-        st.error("The function did not confirm that the user was created.")
+        st.error(
+            "The employee account could not be created. "
+            "Please contact backend administrators."
+        )
 
-# grabs data of all users underneath logged-in manager
+# retrieves employees assigned to the logged-in manager's organisation
 # the edge function on supabase's end enforces this scope during edits, this query mirrors it
-# so managers only see employees belonging to their pharmacy.
-def _get_managed_users(vendor_id: int | str) -> list[dict]:
+# so managers only see employees belonging to their organisation.
+def _get_managed_employees(vendor_id: int | str) -> list[dict]:
     response = (
         get_user_client()
         .table("users")
@@ -444,35 +465,38 @@ def _get_managed_users(vendor_id: int | str) -> list[dict]:
         .execute()
     )
     if response.data is None:
-        raise RuntimeError("no user data.")
+        raise RuntimeError("No employee data was returned.")
     return response.data
 
-# render dataframe of all users underneath manager
-def _render_managed_users(vendor_id: int | str) -> None:
-    st.subheader("Users at your pharmacy")
-    notice = st.session_state.pop("manager_users_notice", None)
+# render dataframe of all employees underneath manager
+def _render_managed_employees(vendor_id: int | str) -> None:
+    st.subheader("Employees at your organisation")
+    notice = st.session_state.pop("manager_employees_notice", None)
     if notice:
         st.success(notice)
-    directory_version = st.session_state.get("manager_users_directory_version", 0)
+    directory_version = st.session_state.get("manager_employees_directory_version", 0)
 
     try:
-        users = _get_managed_users(vendor_id)
+        employees = _get_managed_employees(vendor_id)
     except Exception as error:
-        st.error(f"Could not load users for your pharmacy: {error}")
+        st.error(
+            "Could not load employees for your organisation. "
+            "Please contact backend administrators."
+        )
         return
 
-    if not users:
-        st.caption("No employee accounts were found for your pharmacy.")
+    if not employees:
+        st.caption("No employee accounts were found for your organisation.")
         return
 
     table_rows = [
         {
-            "Name": _person_name(user),
-            "Username": user.get("username"),
-            "Email": user.get("email"),
-            "Phone": user.get("phone"),
+            "Name": _person_name(employee),
+            "Username": employee.get("username"),
+            "Email": employee.get("email"),
+            "Phone": employee.get("phone"),
         }
-        for user in users
+        for employee in employees
     ]
     selection = st.dataframe(
         table_rows,
@@ -480,28 +504,28 @@ def _render_managed_users(vendor_id: int | str) -> None:
         width="stretch",
         on_select="rerun",
         selection_mode="single-row",
-        key=f"manager_users_table_{directory_version}",
+        key=f"manager_employees_table_{directory_version}",
     )
 
     selected_rows = selection.selection.rows
     if not selected_rows:
-        st.caption("Select a user row to edit their credentials.")
+        st.caption("Select an employee row to edit their credentials.")
         return
 
     selected_row = selected_rows[0]
-    if selected_row >= len(users):
-        st.error("The selected user is no longer in the list. Refresh the page.")
+    if selected_row >= len(employees):
+        st.error("The selected employee is no longer in the list. Refresh the page.")
         return
 
-    selected_user = users[selected_row]
+    selected_employee = employees[selected_row]
     with st.container(border=True):
         _render_credential_editor(
-            selected_user,
-            f"manager_edit_credentials_{selected_user['user_id']}",
+            selected_employee,
+            f"manager_edit_credentials_{selected_employee['user_id']}",
         )
         _render_delete_account_button(
-            selected_user,
-            f"manager_delete_user_{selected_user['user_id']}",
+            selected_employee,
+            f"manager_delete_employee_{selected_employee['user_id']}",
             manager_delete=True,
         )
 
@@ -510,7 +534,7 @@ def _render_managed_users(vendor_id: int | str) -> None:
 def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     profile = get_user_profile()
     if profile.get("role") != "superuser":
-        raise PermissionError("Only superusers can view the user directory.")
+        raise PermissionError("Only superusers can view the account directory.")
 
     client = get_user_client()
     user_response = (
@@ -523,7 +547,7 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
         .execute()
     )
     if user_response.data is None:
-        raise RuntimeError("Supabase returned no data for the user directory.")
+        raise RuntimeError("No account directory data was returned.")
 
     vendor_response = (
         client.table("vendors")
@@ -532,7 +556,7 @@ def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
         .execute()
     )
     if vendor_response.data is None:
-        raise RuntimeError("Supabase returned no data for the pharmacy directory.")
+        raise RuntimeError("No organisation directory data was returned.")
 
     
     users = user_response.data
@@ -547,10 +571,10 @@ def _render_superuser_add_account() -> None:
         """
         <div style="margin-bottom: 1rem;">
             <h3 style="font-size: 1.75rem; font-weight: 600; line-height: 1.3; margin: 0 0 0.25rem;">
-                Add a manager or user
+                Add a manager or employee
             </h3>
             <p style="font-size: 0.875rem; line-height: 1.5; margin: 0; opacity: 0.75;">
-                Create an account and assign it to a pharmacy. A temporary password
+                Create an account and assign it to an organisation. A temporary password
                 must be shared with the new account holder through a secure channel.
             </p>
         </div>
@@ -565,14 +589,20 @@ def _render_superuser_add_account() -> None:
             .execute()
         )
     except Exception as error:
-        st.error(f"Could not load pharmacies from Supabase: {error}")
+        st.error(
+            "Could not load organisations. "
+            "Please contact backend administrators."
+        )
         return
 
     if vendor_response.data is None:
-        st.error("Supabase returned no pharmacy data.")
+        st.error(
+            "No organisation data was returned. "
+            "Please contact backend administrators."
+        )
         return
     if not vendor_response.data:
-        st.warning("Add a pharmacy before creating a manager or user.")
+        st.warning("Add an organisation before creating a manager or employee.")
         return
 
     vendors = vendor_response.data
@@ -610,21 +640,21 @@ def _render_superuser_add_account() -> None:
                 </style>
                 """
             )
-            # account creation form, with fields for account type, pharmacy, name, username, phone, email, and password
+            # account creation form, with fields for account type, organisation, name, username, phone, email, and password
             # the form is submitted to a supabase edge function for validation and creation
             with st.form("superuser_add_account"):
                 account_type_column, vendor_column = st.columns([1, 2])
                 with account_type_column:
                     account_type = st.radio(
                         "Account type",
-                        ["Manager", "User"],
+                        ["Manager", "Employee"],
                         horizontal=True,
                         key="superuser_add_account_type",
                     )
                 role = "manager" if account_type == "Manager" else "employee"
                 with vendor_column:
                     vendor_id = st.selectbox(
-                        "Pharmacy",
+                        "Organisation",
                         options=list(vendor_labels),
                         format_func=lambda selected_id: vendor_labels[selected_id],
                         filter_mode="contains",
@@ -715,7 +745,10 @@ def _render_superuser_add_account() -> None:
         client = get_user_client()
         session = client.auth.get_session()
         if session is None:
-            st.error("Your Supabase session has expired. Please log in again.")
+            st.error(
+                "Your session has expired. Please log in again. "
+                "If the problem continues, contact backend administrators."
+            )
             return
 
         response = client.functions.invoke(
@@ -735,9 +768,8 @@ def _render_superuser_add_account() -> None:
             _show_duplicate_username_error()
         else:
             st.error(
-                "Could not create the account through Supabase"
-                f"{status_text}: {error}. Check the function's authentication "
-                "configuration and logs."
+                f"Could not create the account{status_text}. "
+                "Please contact backend administrators."
             )
         return
 
@@ -752,7 +784,10 @@ def _render_superuser_add_account() -> None:
         st.session_state["superuser_add_account_reset"] = True
         st.rerun()
     else:
-        st.error("Supabase did not confirm that the account was created.")
+        st.error(
+            "The account could not be created. "
+            "Please contact backend administrators."
+        )
 
 
 # construct full name of a user record
@@ -761,14 +796,14 @@ def _person_name(user: dict) -> str:
         "Name not provided"
     )
 
-# manages deletion of a user account, either by a superuser or a manager. 
+# manages deletion of an account, either by a superuser or a manager.
 # the confirmation dialog is displayed first, and if confirmed, 
 # the appropriate Supabase function is invoked to delete the account. 
 # after deletion, the session state is updated to reflect the change.
 # red button style applied for emphasis. red is a good warning colour, after all.
 @st.dialog("Delete account")
 def _confirm_delete_account(user: dict, manager_delete: bool = False) -> None:
-    account_type = "manager" if user.get("role") == "manager" else "user"
+    account_type = "manager" if user.get("role") == "manager" else "employee"
     st.warning(
         f"Delete {_person_name(user)}'s {account_type} account? "
         "This action cannot be undone."
@@ -819,19 +854,25 @@ def _confirm_delete_account(user: dict, manager_delete: bool = False) -> None:
     except Exception as error:
         status = getattr(error, "status", None)
         status_text = f" (HTTP {status})" if status is not None else ""
-        st.error(f"Could not delete this account{status_text}: {error}")
+        st.error(
+            f"Could not delete this account{status_text}. "
+            "Please contact backend administrators."
+        )
         return
 
     message = response.get("message") if isinstance(response, dict) else None
     if message != "Account deleted.":
-        st.error("Supabase did not confirm that the account was deleted.")
+        st.error(
+            "The account could not be deleted. "
+            "Please contact backend administrators."
+        )
         return
 
     notice_key = (
-        "manager_users_notice" if manager_delete else "admin_directory_notice"
+        "manager_employees_notice" if manager_delete else "admin_directory_notice"
     )
     version_key = (
-        "manager_users_directory_version"
+        "manager_employees_directory_version"
         if manager_delete
         else "admin_directory_version"
     )
@@ -890,10 +931,10 @@ def _render_admin_directory(
     # prepare manager per vendor ID, handle missing vendor_id and/or a lack of managers 
     def manager_labels_for(vendor_id: int | str | None) -> str:
         if vendor_id is None:
-            return "Not assigned to a pharmacy"
+            return "Not assigned to an organisation"
         matching = managers_by_vendor.get(vendor_id, [])
         if not matching:
-            return "No manager at this pharmacy"
+            return "No manager at this organisation"
         return ", ".join(_person_name(manager) for manager in matching)
 
     if section == "Manage Managers":
@@ -906,8 +947,8 @@ def _render_admin_directory(
                     "Email": manager.get("email"),
                     "Username": manager.get("username"),
                     "Phone": manager.get("phone"),
-                    "Pharmacy": _pharmacy_name(manager.get("vendor_id"), vendors),
-                    "Employees at pharmacy": sum(
+                    "Organisation": _pharmacy_name(manager.get("vendor_id"), vendors),
+                    "Employees at organisation": sum(
                         employee.get("vendor_id") == manager.get("vendor_id")
                         for employee in employees
                     ) if manager.get("vendor_id") is not None else 0,
@@ -982,17 +1023,17 @@ def _render_admin_directory(
                             f"admin_delete_manager_employee_{selected_employee['user_id']}",
                         )
                     else:
-                        st.caption("Select a user row to edit their credentials.")
+                        st.caption("Select an employee row to edit their credentials.")
                 else:
-                    st.caption("No users were found at this manager's pharmacy.")
+                    st.caption("No employees were found at this manager's organisation.")
             else:
-                st.caption("Select a manager row to edit their credentials and view users at their pharmacy.")
+                st.caption("Select a manager row to edit their credentials and view employees at their organisation.")
 
     else:
         if not employees:
-            st.caption("No user accounts were found.")
+            st.caption("No employee accounts were found.")
         else:
-            pharmacy_options = sorted(
+            organisation_options = sorted(
                 {
                     employee.get("vendor_id")
                     for employee in employees
@@ -1001,24 +1042,24 @@ def _render_admin_directory(
                 key=lambda vendor_id: str(vendor_id),
             )
             selected_vendor_id = st.selectbox(
-                "Filter users by pharmacy",
-                options=[None, *pharmacy_options],
+                "Filter employees by organisation",
+                options=[None, *organisation_options],
                 format_func=lambda vendor_id: (
-                    "All pharmacies"
+                    "All organisations"
                     if vendor_id is None
-                    else vendors.get(vendor_id, f"Pharmacy {vendor_id}")
+                    else vendors.get(vendor_id, f"Organisation {vendor_id}")
                 ),
-                key="settings_admin_selected_pharmacy",
+                key="settings_admin_selected_organisation",
             )
-            # filter the list of employees to only those that match the selected pharmacy
-            # or show all if no pharmacy is selected
+            # filter the list of employees to those in the selected organisation,
+            # or show all employees when no organisation is selected
             visible_employees = [
                 employee
                 for employee in employees
                 if selected_vendor_id is None
                 or employee.get("vendor_id") == selected_vendor_id
             ]
-            # show entire list of users, unbound by pharmacy (option to filter by pharmacy)
+            # show employees across all organisations, with an organisation filter
             # offers a per-row checkbox to select a single user to edit
             employee_table_rows = [
                 {
@@ -1026,10 +1067,10 @@ def _render_admin_directory(
                     "Username": employee.get("username"),
                     "Email": employee.get("email"),
                     "Phone": employee.get("phone"),
-                    "Pharmacy": _pharmacy_name(
+                    "Organisation": _pharmacy_name(
                         employee.get("vendor_id"), vendors
                     ),
-                    "Manager(s) at pharmacy": manager_labels_for(
+                    "Manager(s) at organisation": manager_labels_for(
                         employee.get("vendor_id")
                     ),
                 }
@@ -1059,7 +1100,7 @@ def _render_admin_directory(
                     f"admin_delete_employee_{selected_employee['user_id']}",
                 )
             else:
-                st.caption("Select a user row to edit their credentials.")
+                st.caption("Select an employee row to edit their credentials.")
 
 profile = get_user_profile()
 credential_notice = st.session_state.pop("own_credential_success", None)
@@ -1086,9 +1127,9 @@ if is_superuser:
 
 tab_titles = ["My Information"]
 if is_manager:
-    tab_titles.extend(["Add User", "Manage Users"])
+    tab_titles.extend(["Add Employee", "Manage Employees"])
 elif is_superuser:
-    tab_titles.extend(["Add Account", "Manage Managers", "Manage Users"])
+    tab_titles.extend(["Add Account", "Manage Managers", "Manage Employees"])
 
 tabs = st.tabs(tab_titles)
 for tab_title, tab in zip(tab_titles, tabs):
@@ -1107,7 +1148,7 @@ for tab_title, tab in zip(tab_titles, tabs):
                 ("Username", profile.get("username") or "Not provided"),
                 ("Phone Number", profile.get("phone") or "Not provided"),
             ]
-            # only look up and show the pharmacy when this user is assigned to one
+            # only look up and show the organisation when this account is assigned to one
             if vendor_id is not None:
                 vendor_rows = (
                     get_user_client()
@@ -1136,11 +1177,16 @@ for tab_title, tab in zip(tab_titles, tabs):
                         .data
                     )
                 except Exception as error:
-                    st.error(f"Could not load your franchise name: {error}")
+                    st.error(
+                        "Could not load your organisation group. "
+                        "Please contact backend administrators."
+                    )
                 else:
                     if not group_rows:
                         st.error(
-                            "Your account is linked to a franchise group that could not be found."
+                            "Your account is linked to an organisation group "
+                            "that could not be found. Please contact backend "
+                            "administrators."
                         )
                     else:
                         account_details.append(("Franchise", group_rows[0]["group"]))
@@ -1156,21 +1202,21 @@ for tab_title, tab in zip(tab_titles, tabs):
                     key="edit_own_credentials",
                 ):
                     _render_own_credential_editor(profile)
-        elif tab_title == "Add User":
-            _render_add_user()
-        elif tab_title == "Manage Users" and is_manager:
+        elif tab_title == "Add Employee":
+            _render_add_employee()
+        elif tab_title == "Manage Employees" and is_manager:
             vendor_id = profile.get("vendor_id")
             if vendor_id is None:
-                st.error("Your manager account is not assigned to a pharmacy.")
+                st.error("Your manager account is not assigned to an organisation.")
             else:
-                _render_managed_users(vendor_id)
+                _render_managed_employees(vendor_id)
         elif tab_title == "Add Account":
             _render_superuser_add_account()
-        elif tab_title in {"Manage Managers", "Manage Users"} and is_superuser:
+        elif tab_title in {"Manage Managers", "Manage Employees"} and is_superuser:
             if admin_directory_error is not None:
                 st.error(
-                    "Could not load the manager and user directory: "
-                    f"{admin_directory_error}"
+                    "Could not load the manager and employee directory. "
+                    "Please contact backend administrators."
                 )
             elif admin_directory is not None:
                 _render_admin_directory(tab_title, *admin_directory)
