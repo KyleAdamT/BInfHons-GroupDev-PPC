@@ -331,10 +331,7 @@ def render_calendar_view():
     
     if not calendar_events:
         st.warning(
-            "Supabase returned no calendar events for this user. "
-            "Check that the CALENDAR_EVENT table has a SELECT policy for "
-            "authenticated users; row-level security can hide rows without "
-            "returning an error."
+            "No calendar events to display. "
         )
 
     cal_bg = THEMES["dark"]["card_bg"] if current_theme() == "dark" else "transparent"

@@ -69,7 +69,7 @@ OTHER_COLOR = "#6fbbdb"     # bar / line colour for Other
 
 DATA_MIN, DATA_MAX = get_transaction_date_bounds()
 if DATA_MIN is None or DATA_MAX is None:
-    st.warning("No transactions found for this pharmacy selection.")
+    st.warning("No transactions found for this Organisation selection.")
     st.stop()
 
 # Metrics and charts go in the main area (chart_col)

@@ -978,12 +978,12 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
 
         with st.sidebar:
             choice = st.selectbox(
-                "Pharmacy",
+                "Organisation",
                 options=[ALL_PHARMACIES, *vendor_names],
                 index=None,
-                placeholder="All pharmacies (type to search)",
+                placeholder="All Organisations (type to search)",
                 format_func=lambda vendor_id: (
-                    "All pharmacies"
+                    "All Organisations"
                     if vendor_id == ALL_PHARMACIES
                     else vendor_names[vendor_id]
                 ),
@@ -1017,14 +1017,14 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
             .execute()
         )
         if vendor_response.data is None:
-            raise RuntimeError("Supabase returned no franchise pharmacy data.")
+            raise RuntimeError("No franchise organisation data.")
 
         vendor_names = {row["id"]: row["name"] for row in vendor_response.data}
         ALL_FRANCHISE = "__all_franchise__"
         own_vendor_id = current_user.get("vendor_id")
         if own_vendor_id not in vendor_names:
             raise RuntimeError(
-                "Your assigned pharmacy is not included in your franchise group."
+                "Your assigned organisation is not included in your franchise group."
             )
         options = [
             own_vendor_id,
@@ -1038,7 +1038,7 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
 
         with st.sidebar:
             choice = st.selectbox(
-                "Pharmacy view",
+                "Organisation view",
                 options=options,
                 index=options.index(own_vendor_id) if own_vendor_id in options else 0,
                 format_func=lambda vendor_id: (
