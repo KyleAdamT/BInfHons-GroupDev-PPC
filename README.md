@@ -9,7 +9,7 @@ This is a Streamlit analytics dashboard for Pharmacy and Personal Care (PPC), wh
 - **Student Spending:** Explore student visits and spending over time, including age and gender breakdowns.
 - **Promotions & Pricing:** Compare sales across discount brackets and date ranges.
 - **Capacity Trends:** Explore demand by time period alongside calendar events.
-- **Accounts and settings:** Sign in to access the dashboard and manage account settings. Managers can also create and edit user profiles.
+- **Accounts and settings:** Sign in with an email address or username to access the dashboard and manage account settings. Managers can also create and edit user profiles.
 - **Pharmacy-scoped data:** Dashboard data is scoped according to the signed-in user's role and pharmacy assignment.
 
 ## Requirements
