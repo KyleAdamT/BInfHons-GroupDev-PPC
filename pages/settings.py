@@ -11,6 +11,8 @@ apply_theme()
 st.title("Settings")
 
 
+
+# Helper function to check if the error is due to a duplicate username
 def _is_duplicate_username_error(value: object) -> bool:
     error_text = str(value).lower()
     return (
@@ -43,6 +45,7 @@ def _validate_password(password: str, password_repeat: str) -> list[str]:
         problems.append("Passwords must match.")
     return problems
 
+# Save local session data data unchanged until the server-side update succeeds.
 def _save_own_credential(
     profile: dict,
     field: str,
@@ -86,7 +89,7 @@ def _save_own_credential(
         profile[field] = value
     return True
 
-
+# normalise email locally to match the case-insensitive credential rules.
 def _render_own_credential_field(
     profile: dict,
     field: str,
@@ -137,6 +140,7 @@ def _render_own_credential_field(
             st.info(f"Your {label.lower()} is already up to date.")
             return
 
+    # stores a success message in the current session, reruns, then displays the message
     if _save_own_credential(profile, field, value, current_password):
         st.session_state["own_credential_success"] = (
             f"Your {label.lower()} has been updated."
@@ -168,7 +172,8 @@ def _render_own_credential_editor(profile: dict) -> None:
     with st.expander("Security", expanded=False):
         _render_own_credential_field(profile, "password", "Password")
 
-
+# managers may edit employees at their pharmacy, while superusers use the broader
+# account-editing function with server-side auth checks.
 def _render_credential_editor(user: dict, form_key: str) -> None:
     role = get_user_profile().get("role")
     is_superuser = role == "superuser"
@@ -221,6 +226,7 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
     if not submitted:
         return
 
+    # determine which fields have changed, and validate them. if any validation fails, display a warning and return early.
     first_name_changed = first_name != (user.get("first_name") or "").strip()
     last_name_changed = last_name != (user.get("last_name") or "").strip()
     username_changed = username != (user.get("username") or "").strip()
@@ -250,6 +256,9 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
                 st.warning(problem)
             return
 
+    # prepare a dictionary of the changed fields to send to the server. 
+    # if no fields have changed, send nothing to supabase and 
+    # display an info message and return early
     profile_updates = {}
     if first_name_changed:
         profile_updates["first_name"] = first_name
@@ -269,6 +278,7 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
     update_details = {"target_user_id": user["user_id"], **profile_updates}
     if password_changed:
         update_details["password"] = new_password
+        # this function name is used to call the appropriate edge function on Supabase's end
     function_name = (
         "superuser-edit-manager-user" if is_superuser else "manager-edit-user"
     )
@@ -299,6 +309,7 @@ def _render_credential_editor(user: dict, form_key: str) -> None:
 
 
 # add a new user. this user exists underneath the current logged-in manager in the hiearchy
+# the form is reset after a successful submission, and a success message is displayed.
 def _render_add_user() -> None:
     st.subheader("Add a user")
     st.caption("Create an employee account for your pharmacy. " \
@@ -364,6 +375,9 @@ def _render_add_user() -> None:
     if not submitted:
         return
 
+    # normalises inputted user detail ahead of being sent to
+    # supabase edge function for validation and creation
+    # failure upon validation will display a warning and return early
     user_details = {
         "first_name": first_name_value.strip(),
         "last_name": last_name_value.strip(),
@@ -417,6 +431,8 @@ def _render_add_user() -> None:
         st.error("The function did not confirm that the user was created.")
 
 # grabs data of all users underneath logged-in manager
+# the edge function on supabase's end enforces this scope during edits, this query mirrors it
+# so managers only see employees belonging to their pharmacy.
 def _get_managed_users(vendor_id: int | str) -> list[dict]:
     response = (
         get_user_client()
@@ -489,7 +505,8 @@ def _render_managed_users(vendor_id: int | str) -> None:
             manager_delete=True,
         )
 
-# prepare admin settings page, retrieving all data relevant to them
+# prepare superuser settings page, retrieving all data relevant to them
+# superusers can view and edit all managers and users
 def _get_admin_directory() -> tuple[list[dict], list[dict], dict]:
     profile = get_user_profile()
     if profile.get("role") != "superuser":
@@ -563,6 +580,7 @@ def _render_superuser_add_account() -> None:
         vendor["id"]: vendor["name"] for vendor in vendors
     }
 
+    # the form is reset after a successful submission, and a success message is displayed
     if st.session_state.pop("superuser_add_account_reset", False):
         for field in (
             "first_name",
@@ -592,6 +610,8 @@ def _render_superuser_add_account() -> None:
                 </style>
                 """
             )
+            # account creation form, with fields for account type, pharmacy, name, username, phone, email, and password
+            # the form is submitted to a supabase edge function for validation and creation
             with st.form("superuser_add_account"):
                 account_type_column, vendor_column = st.columns([1, 2])
                 with account_type_column:
@@ -673,6 +693,7 @@ def _render_superuser_add_account() -> None:
     ):
         validation_message.markdown("**:red[Complete all account fields.]**")
         return
+    # regex for validating email addresses, ensuring they contain an '@' symbol and a domain
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", account_details["email"]):
         validation_message.markdown("**:red[Enter a valid email address.]**")
         return
@@ -740,7 +761,11 @@ def _person_name(user: dict) -> str:
         "Name not provided"
     )
 
-
+# manages deletion of a user account, either by a superuser or a manager. 
+# the confirmation dialog is displayed first, and if confirmed, 
+# the appropriate Supabase function is invoked to delete the account. 
+# after deletion, the session state is updated to reflect the change.
+# red button style applied for emphasis. red is a good warning colour, after all.
 @st.dialog("Delete account")
 def _confirm_delete_account(user: dict, manager_delete: bool = False) -> None:
     account_type = "manager" if user.get("role") == "manager" else "user"
@@ -851,15 +876,18 @@ def _render_admin_directory(
     notice = st.session_state.pop("admin_directory_notice", None)
     if notice:
         st.success(notice)
+    # the directory version is used to force a rerun of the dataframe when the underlying data changes
+    # ensuring that the displayed data is always up to date.
     directory_version = st.session_state.get("admin_directory_version", 0)
 
+    # prepare a mapping of vendor_id to list of managers for quick lookup
     managers_by_vendor: dict[int | str, list[dict]] = {}
     for manager in managers:
         vendor_id = manager.get("vendor_id")
         if vendor_id is not None:
             managers_by_vendor.setdefault(vendor_id, []).append(manager)
 
-    # prepare manager per vendor ID, handle missing vendor_id and lack of managers 
+    # prepare manager per vendor ID, handle missing vendor_id and/or a lack of managers 
     def manager_labels_for(vendor_id: int | str | None) -> str:
         if vendor_id is None:
             return "Not assigned to a pharmacy"
@@ -982,6 +1010,8 @@ def _render_admin_directory(
                 ),
                 key="settings_admin_selected_pharmacy",
             )
+            # filter the list of employees to only those that match the selected pharmacy
+            # or show all if no pharmacy is selected
             visible_employees = [
                 employee
                 for employee in employees
@@ -989,7 +1019,7 @@ def _render_admin_directory(
                 or employee.get("vendor_id") == selected_vendor_id
             ]
             # show entire list of users, unbound by pharmacy (option to filter by pharmacy)
-            # offers checklist to select user to edit
+            # offers a per-row checkbox to select a single user to edit
             employee_table_rows = [
                 {
                     "Name": _person_name(employee),
@@ -1041,6 +1071,8 @@ if credential_notice:
             "address before using it to sign in."
         )
 
+# The UI exposes management tabs according to the user's currently validated role
+# edge functions still enforce authorization independently.
 is_manager = profile.get("role") == "manager"
 is_superuser = profile.get("role") == "superuser"
 
