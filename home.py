@@ -2,7 +2,7 @@ import base64
 from pathlib import Path
 import streamlit as st
 
-from ui import apply_theme
+from ui import apply_theme, current_theme
 
 current_user = st.session_state.get("user_info")
 if not st.session_state.get("logged_in") or current_user is None:
@@ -74,13 +74,28 @@ def home():
         "f4": "settings",
     }
 
+    home_text = "#4A7BB0" if current_theme() == "light" else "#e6edf3"
     css = "".join(card_css(key, file) for key, file in cards.items())
     css += """
+    [data-testid="stMainBlockContainer"] {
+        color: {home_text} !important;
+    }
+    [data-testid="stMainBlockContainer"] :is(h1, h2, h3, h4, h5, h6, p, li, strong) {
+        color: {home_text} !important;
+        -webkit-text-fill-color: {home_text} !important;
+    }
     .st-key-about_box, .st-key-helps_box {
-                border: 1px solid var(--chart-card-border) !important;
+                border: 2px solid var(--chart-card-border) !important;
                 border-radius: 8px;
     }
-    """
+    [data-testid="stMainBlockContainer"] .st-key-f1 button p,
+    [data-testid="stMainBlockContainer"] .st-key-f2 button p,
+    [data-testid="stMainBlockContainer"] .st-key-f3 button p,
+    [data-testid="stMainBlockContainer"] .st-key-f4 button p {
+        color: white !important;
+        -webkit-text-fill-color: white !important;
+    }
+    """.replace("{home_text}", home_text)
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
     about_col, grid_col = st.columns([1, 2], gap="medium")
