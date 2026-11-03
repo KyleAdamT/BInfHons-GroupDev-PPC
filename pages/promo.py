@@ -22,17 +22,20 @@ from ui import (
 setup_page("PPC Ltd.")
 page_header("Promotions & Pricing")
 
+# matches how discounts are formatted in the db, e.g. 10% is stored as 0.1, not 10.
 STEP = 10
 DISCOUNT_IS_FRACTION = True
+
 PILL_KEY = "promo_selected_brackets"
 
-
+# creates numeric boundaries and labels for the discount brackets, e.g. 0-10%, 10-20%, etc.
 def bracket_scheme(step: int) -> tuple[list[float], list[str]]:
     edges = list(range(0, 101, step))
     labels = [f"{lo}-{lo + step}%" for lo in range(0, 100, step)]
     return edges, labels
 
-
+# handles the date range selection and fetches the data from the db
+# if there is no data, it stops the page with a warning.
 DATA_MIN, DATA_MAX = get_transaction_date_bounds()
 if DATA_MIN is None or DATA_MAX is None:
     st.warning("No transactions found for this Organisation selection.")
@@ -45,6 +48,8 @@ range_start, range_end, view_by = sidebar_date_filter(
     default_range="6 Months",
 )
 
+# convert the local date range to UTC for the db query, then fetch the data. 
+# if there is no data, stop the page with a warning.
 start_utc, end_utc = local_range_to_utc(range_start, range_end)
 summary_rows = fetch_promotion_summary(
     start_utc,
@@ -57,11 +62,15 @@ if not summary_rows:
     st.warning("Not enough transaction data in this date range to draw the chart yet.")
     st.stop()
 
+# create summary dataframe, convert the period_start to datetime and total_sales to numeric 
+# create a list of all periods in the selected range.
 summary = pd.DataFrame(summary_rows)
 summary["period_start"] = pd.to_datetime(summary["period_start"])
 summary["total_sales"] = pd.to_numeric(summary["total_sales"], errors="raise")
 all_periods = all_periods_in_range(range_start, range_end, view_by)
 
+# the db returns one row per period and discount bracket. the pivot creates
+# one chart series per bracket, while reindexing keeps periods with no sales visible.
 _, all_labels = bracket_scheme(STEP)
 totals = (
     summary.pivot(
@@ -79,16 +88,20 @@ if not brackets:
     st.warning("No discounted sales in this data range.")
     st.stop()
 
+
 colours = {
     bracket: CHART_PALETTE[index % len(CHART_PALETTE)]
     for index, bracket in enumerate(brackets)
 }
 
+# keep the current selection aligned with the brackets available in the new
+# date range, removing options that are no longer present.
 def _selected_all() -> None:
     st.session_state[PILL_KEY] = list(brackets)
 
 def _clear_all() -> None:
     st.session_state[PILL_KEY] = []
+
 
 if PILL_KEY not in st.session_state:
     st.session_state[PILL_KEY] = list(brackets)
@@ -167,6 +180,8 @@ with controls_col:
     if not selected:
         st.info("Every bracket is greyed out. Click a bracket above to bring it back into colour.")
 
+# unselected brackets remain on the chart in grey so users can compare them
+# without losing the overall context. convenient.
 line_colours = [colours[b] if b in selected else GREY_01 for b in brackets]
 
 with graph_col:
