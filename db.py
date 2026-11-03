@@ -43,21 +43,35 @@ def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
 
 # apply pharmacy scope to queries based on the user's role and vendor assignment
 def _apply_pharmacy_scope(query):
-    profile = get_user_profile()
+    vendor_id = st.session_state.get("selected_vendor_id")
+    group_id = st.session_state.get("selected_group_id")
 
-    if profile["role"] == "superuser":
-        vendor_id = st.session_state.get("selected_vendor_id")
-    else:
-        vendor_id = profile.get("vendor_id")
-        if vendor_id is None:
-            st.error("Your account is not assigned to a pharmacy.")
-            st.stop()
-
-    # none means a superuser has selected the "All pharmacies" option
     if vendor_id is not None:
         query = query.eq("vendor_id", vendor_id)
+    elif group_id is not None:
+        vendor_ids = _get_group_vendor_ids(group_id)
+        if not vendor_ids:
+            st.error("No branches are assigned to your franchise.")
+            st.stop()
+        query = query.in_("vendor_id", vendor_ids)
+    elif get_user_profile().get("role") != "superuser":
+        st.error("Your account is not assigned to a pharmacy.")
+        st.stop()
 
     return query
+
+
+def _get_group_vendor_ids(group_id: str) -> list[str]:
+    response = (
+        get_user_client()
+        .table("vendor_group_members")
+        .select("vendor_id")
+        .eq("group_id", group_id)
+        .execute()
+    )
+    if response.data is None:
+        raise RuntimeError("Supabase returned no franchise branch data.")
+    return [row["vendor_id"] for row in response.data]
 
 
 def _local_date(value: str):
@@ -187,18 +201,17 @@ def _fetch_scoped_summary(
     parameters: dict,
 ) -> list[dict]:
     profile = get_user_profile()
-    if profile["role"] == "superuser":
-        vendor_id = st.session_state.get("selected_vendor_id")
-    else:
-        vendor_id = profile.get("vendor_id")
-        if vendor_id is None:
-            st.error("Your account is not assigned to a pharmacy.")
-            st.stop()
+    vendor_id = st.session_state.get("selected_vendor_id")
+    group_id = st.session_state.get("selected_group_id")
+    if vendor_id is None and group_id is None and profile["role"] != "superuser":
+        st.error("Your account is not assigned to a pharmacy.")
+        st.stop()
 
     rpc_parameters = {
         "p_start": start_utc,
         "p_end": end_utc,
         "p_vendor_id": vendor_id,
+        "p_group_id": group_id,
         **parameters,
     }
     response = get_user_client().rpc(function_name, rpc_parameters).execute()
