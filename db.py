@@ -38,7 +38,7 @@ def get_user_client():
 def _pharmacy_name(vendor_id: int | str | None, vendors: dict) -> str:
     if vendor_id is None:
         return "Not assigned"
-    return vendors.get(vendor_id, f"Pharmacy {vendor_id}")
+    return vendors.get(vendor_id, f"Organisation {vendor_id}")
 
 
 # apply pharmacy scope to queries based on the user's role and vendor assignment
@@ -55,7 +55,7 @@ def _apply_pharmacy_scope(query):
             st.stop()
         query = query.in_("vendor_id", vendor_ids)
     elif get_user_profile().get("role") != "superuser":
-        st.error("Your account is not assigned to a pharmacy.")
+        st.error("Your account is not assigned to a Organisation.")
         st.stop()
 
     return query
@@ -70,7 +70,7 @@ def _get_group_vendor_ids(group_id: str) -> list[str]:
         .execute()
     )
     if response.data is None:
-        raise RuntimeError("Supabase returned no franchise branch data.")
+        raise RuntimeError("No franchise branch data.")
     return [row["vendor_id"] for row in response.data]
 
 
@@ -140,7 +140,7 @@ def _fetch_all_rows(
         page = response.data
         #raise error if the table or view does not exist, or if the usre has no access to it
         if page is None:
-            raise RuntimeError(f"Supabase returned no data for table or view '{table}'.")
+            raise RuntimeError(f"No data for table or view '{table}'.")
 
         # append the current page of rows to the list
         rows.extend(page)
@@ -204,7 +204,7 @@ def _fetch_scoped_summary(
     vendor_id = st.session_state.get("selected_vendor_id")
     group_id = st.session_state.get("selected_group_id")
     if vendor_id is None and group_id is None and profile["role"] != "superuser":
-        st.error("Your account is not assigned to a pharmacy.")
+        st.error("Your account is not assigned to a Organisation.")
         st.stop()
 
     rpc_parameters = {
@@ -216,7 +216,7 @@ def _fetch_scoped_summary(
     }
     response = get_user_client().rpc(function_name, rpc_parameters).execute()
     if response.data is None:
-        raise RuntimeError(f"Supabase returned no data from '{function_name}'.")
+        raise RuntimeError(f"No data from '{function_name}'.")
     return response.data
 
 
@@ -277,7 +277,7 @@ def fetch_calendar_events() -> list[dict]:
         )
         page = response.data
         if page is None:
-            raise RuntimeError("Supabase returned no data for table 'CALENDAR_EVENT'.")
+            raise RuntimeError("No data for table 'CALENDAR_EVENT'.")
 
         rows.extend(page)
         if len(page) < page_size:

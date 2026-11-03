@@ -188,13 +188,13 @@ if st.session_state.get("logged_in", False):
                         .execute()
                     )
                     if vendor_response.data is None:
-                        raise RuntimeError("Supabase returned no pharmacy data.")
+                        raise RuntimeError("No Organisation data.")
                     vendors = {
                         vendor["id"]: vendor["name"]
                         for vendor in vendor_response.data
                     }
                 except Exception as error:
-                    st.error(f"Could not load pharmacy names: {error}")
+                    st.error(f"Could not load Organisation names: {error}")
                         
             #display relevant account information drawing from supabase, with fallbacks for missing data
             st.subheader(full_name or "Account")
