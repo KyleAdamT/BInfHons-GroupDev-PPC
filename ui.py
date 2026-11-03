@@ -586,7 +586,7 @@ def enable_header_shrink() -> None:
         <script>
         const win = window.parent;
         const doc = win.document;
-        if (win.__ppcShrink) doc.removeEventListener("scroll", win.__ppcShrink, true);
+        if (win.__ppcShrink) doc.removeEventListener("scroll", win.__ppcShrink, true); 
 
         let last = 0;
         win.__ppcShrink = (e) => {
@@ -1049,15 +1049,29 @@ def setup_page(title: str, icon: str = LOGO_BADGE) -> None:
                 key="franchise_pharmacy_choice",
             )
 
-        if choice == ALL_FRANCHISE:
-            st.session_state["selected_vendor_id"] = None
-            st.session_state["selected_group_id"] = current_user["group_id"]
-        else:
+        if choice == ALL_FRANCHISE: #shows data for all vendors in the group
+            st.session_state["selected_vendor_id"] = None 
+            st.session_state["selected_group_id"] = current_user["group_id"] 
+        else: #shows data for a single vendor
             st.session_state["selected_vendor_id"] = choice
             st.session_state["selected_group_id"] = None
     else:
-        st.session_state["selected_vendor_id"] = current_user.get("vendor_id")
+        vendor_id = current_user.get("vendor_id")
+        st.session_state["selected_vendor_id"] = vendor_id
         st.session_state["selected_group_id"] = None
+        vendor_rows = (
+            get_user_client()
+            .table("vendors")
+            .select("name")
+            .eq("id", vendor_id)
+            .execute()
+            .data
+        )
+        if not vendor_rows:
+            st.error("Unable to determine the organisation assigned to your account.")
+            st.stop()
+        with st.sidebar:
+            st.info(f"Showing data for: **{vendor_rows[0]['name']}**")
 
 def page_header(title: str) -> None:
     """Page title on the left."""
